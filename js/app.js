@@ -6483,6 +6483,46 @@ function sanitizeOdooDescriptionHtml(rawHtml) {
   return clean;
 }
 
+// ----------------------------------------------------------------------------
+// GESTIÓN DE PROYECTOS EN INSTALACIÓN (ODOO ERP): COPIA CENTRAL & SYNC BACKGROUND
+// ----------------------------------------------------------------------------
+const ODOO_SESSION_CACHE_KEY = 'wes_odoo_projects_session_cache';
+const ODOO_SESSION_SYNC_KEY = 'wes_odoo_projects_last_sync';
+const ODOO_SESSION_VER_KEY = 'wes_odoo_projects_version';
+
+let isOdooProjectsSyncing = false;
+let lastManualOdooRefreshTime = 0;
+
+function getCachedSessionProjects() {
+  try {
+    const raw = sessionStorage.getItem(ODOO_SESSION_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch(e) {
+    return null;
+  }
+}
+
+function setCachedSessionProjects(projects, syncDate, version) {
+  try {
+    sessionStorage.setItem(ODOO_SESSION_CACHE_KEY, JSON.stringify(projects || []));
+    if (syncDate) sessionStorage.setItem(ODOO_SESSION_SYNC_KEY, syncDate);
+    if (version) sessionStorage.setItem(ODOO_SESSION_VER_KEY, String(version));
+  } catch(e) {}
+}
+
+function clearOdooProjectsSession() {
+  try {
+    sessionStorage.removeItem(ODOO_SESSION_CACHE_KEY);
+    sessionStorage.removeItem(ODOO_SESSION_SYNC_KEY);
+    sessionStorage.removeItem(ODOO_SESSION_VER_KEY);
+  } catch(e) {}
+  odooProjectsCache = [];
+  window.odooProjectsCache = [];
+}
+
+// Limpiar datos sensibles de Odoo al cerrar sesión
+window.addEventListener('wes_user_logout', clearOdooProjectsSession);
+
 async function openInstallationProjectsModal() {
   if (typeof window.closeMobileMenu === 'function') window.closeMobileMenu();
   if (typeof closeMyAccountDropdown === 'function') closeMyAccountDropdown();
@@ -6494,15 +6534,33 @@ async function openInstallationProjectsModal() {
   modal.style.display = 'flex';
   document.body.classList.add('overflow-hidden');
 
-  // Iniciar temporizador de auto-actualización cada 60 segundos
+  // 1. Mostrar de inmediato los datos autorizados en memoria o sesión (0 ms)
+  const sessionCached = getCachedSessionProjects();
+  if (Array.isArray(window.odooProjectsCache) && window.odooProjectsCache.length > 0) {
+    renderInstallationProjectsGrid(window.odooProjectsCache);
+    updateOdooProjectBadges(window.odooProjectsCache.length);
+  } else if (Array.isArray(sessionCached) && sessionCached.length > 0) {
+    odooProjectsCache = sessionCached;
+    window.odooProjectsCache = sessionCached;
+    renderInstallationProjectsGrid(sessionCached);
+    updateOdooProjectBadges(sessionCached.length);
+    const storedDate = sessionStorage.getItem(ODOO_SESSION_SYNC_KEY);
+    if (storedDate) {
+      const lastSyncEl = document.getElementById('odoo-projects-last-sync');
+      if (lastSyncEl) lastSyncEl.textContent = storedDate;
+    }
+  }
+
+  // 2. Iniciar temporizador de sondeo en segundo plano (cada 60 segundos)
   if (odooProjectsPollingInterval) {
     clearInterval(odooProjectsPollingInterval);
   }
   odooProjectsPollingInterval = setInterval(() => {
-    loadInstallationProjects(true);
+    loadInstallationProjects({ silent: true, isBackground: true });
   }, 60000);
 
-  await loadInstallationProjects(false);
+  // 3. Ejecutar sincronización en segundo plano sin vaciar la pantalla
+  await loadInstallationProjects({ silent: false, isBackground: false });
 }
 
 function closeInstallationProjectsModal() {
@@ -6520,7 +6578,46 @@ function closeInstallationProjectsModal() {
   }
 }
 
-async function loadInstallationProjects(silent = false) {
+function updateOdooProjectBadges(count) {
+  const countEl = document.getElementById('odoo-projects-total-count');
+  const pBadge1 = document.getElementById('dropdown-projects-badge');
+  const pBadge2 = document.getElementById('mobile-tech-projects-badge');
+
+  if (countEl) countEl.textContent = typeof count === 'number' ? count : '--';
+  if (pBadge1) {
+    pBadge1.textContent = count;
+    pBadge1.classList.toggle('hidden', !count || count === 0);
+  }
+  if (pBadge2) {
+    pBadge2.textContent = count;
+    pBadge2.classList.toggle('hidden', !count || count === 0);
+  }
+}
+
+function setOdooRefreshButtonSpinning(isSpinning) {
+  const icon = document.getElementById('icon-refresh-odoo-projects');
+  if (icon) {
+    if (isSpinning) {
+      icon.classList.add('fa-spin');
+    } else {
+      icon.classList.remove('fa-spin');
+    }
+  }
+}
+
+async function handleRefreshOdooProjectsManual() {
+  const now = Date.now();
+  if (now - lastManualOdooRefreshTime < 5000) {
+    if (window.showToast) window.showToast('Actualización en curso. Espere un momento.', 'info');
+    return;
+  }
+  lastManualOdooRefreshTime = now;
+  await loadInstallationProjects({ silent: false, isBackground: false, force: true });
+}
+
+async function loadInstallationProjects(options = {}) {
+  const { silent = false, isBackground = false, force = false } = (typeof options === 'object' && options !== null) ? options : { silent: Boolean(options) };
+  
   const grid = document.getElementById('odoo-projects-cards-grid');
   const loading = document.getElementById('odoo-projects-loading');
   const empty = document.getElementById('odoo-projects-empty-state');
@@ -6529,11 +6626,22 @@ async function loadInstallationProjects(silent = false) {
   const alertBox = document.getElementById('odoo-connection-alert');
   const alertText = document.getElementById('odoo-connection-alert-text');
 
-  if (!silent) {
+  const hasExistingData = Array.isArray(window.odooProjectsCache) && window.odooProjectsCache.length > 0;
+
+  // Solo mostrar skeleton loaders si es la primera apertura absoluta y no hay datos previos
+  if (!hasExistingData && !isBackground) {
     if (loading) loading.classList.remove('hidden');
-    if (grid) grid.innerHTML = '';
     if (empty) empty.classList.add('hidden');
+    if (totalCountEl) totalCountEl.textContent = '--';
   }
+
+  setOdooRefreshButtonSpinning(true);
+
+  if (isOdooProjectsSyncing) {
+    // Si ya hay una consulta en vuelo, no duplicar petición
+    return;
+  }
+  isOdooProjectsSyncing = true;
 
   try {
     const user = typeof UserAuth !== 'undefined' ? UserAuth.getCurrentUser() : null;
@@ -6554,136 +6662,240 @@ async function loadInstallationProjects(silent = false) {
         action: 'get_odoo_installation_projects',
         userEmail: userEmail,
         sessionToken: sessionToken,
-        adminToken: adminToken
+        adminToken: adminToken,
+        force: force
       })
     });
 
     const data = await response.json();
 
+    if (data.unauthorized) {
+      clearOdooProjectsSession();
+      if (grid) grid.innerHTML = '';
+      if (empty) empty.classList.remove('hidden');
+      updateOdooProjectBadges(0);
+      if (alertBox && alertText) {
+        alertText.textContent = data.message || 'Acceso restringido: Se requieren permisos técnicos.';
+        alertBox.classList.remove('hidden');
+      }
+      return;
+    }
+
     if (data.success && Array.isArray(data.projects)) {
       odooProjectsCache = data.projects;
       window.odooProjectsCache = data.projects;
-      if (alertBox) alertBox.classList.add('hidden');
-      if (totalCountEl) totalCountEl.textContent = data.projects.length;
 
-      // Actualizar badges
-      const pBadge1 = document.getElementById('dropdown-projects-badge');
-      const pBadge2 = document.getElementById('mobile-tech-projects-badge');
-      if (pBadge1) {
-        pBadge1.textContent = data.projects.length;
-        pBadge1.classList.toggle('hidden', data.projects.length === 0);
-      }
-      if (pBadge2) {
-        pBadge2.textContent = data.projects.length;
-        pBadge2.classList.toggle('hidden', data.projects.length === 0);
-      }
+      // Guardar en sesión
+      setCachedSessionProjects(data.projects, data.timestamp, data.version);
 
-      if (lastSyncEl) {
-        const now = new Date();
-        const dateStr = now.toLocaleDateString('es-DO', { day: '2-digit', month: '2-digit', year: 'numeric' });
-        const timeStr = now.toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-        lastSyncEl.textContent = `${dateStr}, ${timeStr}`;
+      if (alertBox) {
+        if (data.fromFallback) {
+          if (alertText) alertText.textContent = data.warning || 'No se pudo actualizar. Mostrando la última información disponible.';
+          alertBox.classList.remove('hidden');
+          alertBox.style.display = 'flex';
+        } else {
+          alertBox.classList.add('hidden');
+          alertBox.style.display = 'none';
+        }
       }
 
-      renderInstallationProjectsGrid(odooProjectsCache);
+      updateOdooProjectBadges(data.projects.length);
+
+      // Mostrar la fecha oficial de la última sincronización con Odoo
+      if (lastSyncEl && data.timestamp) {
+        lastSyncEl.textContent = data.timestamp;
+      }
+
+      // Reconciliación diferencial inteligente sin parpadeo ni reseteo de scroll
+      reconcileInstallationProjectsGrid(data.projects);
+
     } else {
       console.warn('[Odoo Projects Sync Warning]:', data.message);
       if (alertBox && alertText) {
-        alertText.textContent = 'No fue posible actualizar la información desde Odoo: ' + (data.message || 'Error de conexión');
+        alertText.textContent = 'No se pudo actualizar. Mostrando la última información disponible.';
         alertBox.classList.remove('hidden');
+        alertBox.style.display = 'flex';
       }
-      // Si ya teníamos datos previos en caché, mantenerlos para no dejar en blanco
-      if (odooProjectsCache.length > 0) {
-        renderInstallationProjectsGrid(odooProjectsCache);
+      if (hasExistingData) {
+        reconcileInstallationProjectsGrid(window.odooProjectsCache);
       } else {
         if (grid) grid.innerHTML = '';
         if (empty) empty.classList.remove('hidden');
+        updateOdooProjectBadges(0);
       }
     }
   } catch (err) {
     console.error('Error cargando proyectos de Odoo:', err);
     if (alertBox && alertText) {
-      alertText.textContent = 'No fue posible conectar con el servidor para actualizar los proyectos. Se mantendrá el reintento automático.';
+      alertText.textContent = 'No se pudo actualizar. Mostrando la última información disponible.';
       alertBox.classList.remove('hidden');
+      alertBox.style.display = 'flex';
     }
-    if (odooProjectsCache.length > 0) {
-      renderInstallationProjectsGrid(odooProjectsCache);
+    if (hasExistingData) {
+      reconcileInstallationProjectsGrid(window.odooProjectsCache);
     } else {
       if (grid) grid.innerHTML = '';
       if (empty) empty.classList.remove('hidden');
+      updateOdooProjectBadges(0);
     }
   } finally {
+    isOdooProjectsSyncing = false;
+    setOdooRefreshButtonSpinning(false);
     if (loading) loading.classList.add('hidden');
   }
 }
 
-function renderInstallationProjectsGrid(projects) {
+/**
+ * Reconciliación diferencial de tarjetas por ID de Odoo.
+ * Mantiene la posición del scroll, respeta el filtro activo y previene reconstrucción total.
+ */
+function reconcileInstallationProjectsGrid(projects) {
   const grid = document.getElementById('odoo-projects-cards-grid');
   const empty = document.getElementById('odoo-projects-empty-state');
   if (!grid) return;
 
-  grid.innerHTML = '';
+  const searchInput = document.getElementById('odoo-projects-search-input');
+  const query = (searchInput && searchInput.value ? searchInput.value : '').toLowerCase().trim();
 
-  if (!projects || projects.length === 0) {
+  let displayedProjects = projects || [];
+  if (query) {
+    displayedProjects = displayedProjects.filter(p => {
+      const name = (p.name || '').toLowerCase();
+      const client = (p.client || '').toLowerCase();
+      const desc = (p.description || '').toLowerCase();
+      return name.includes(query) || client.includes(query) || desc.includes(query);
+    });
+  }
+
+  if (displayedProjects.length === 0) {
+    grid.innerHTML = '';
     if (empty) empty.classList.remove('hidden');
     return;
   }
   if (empty) empty.classList.add('hidden');
 
-  projects.forEach(p => {
-    const card = document.createElement('div');
-    card.className = 'bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md hover:border-amber-300 transition flex flex-col p-4 sm:p-5 relative overflow-hidden group space-y-3';
+  // Mapa de elementos existentes en el DOM indexados por ID
+  const existingCards = {};
+  const currentCardEls = Array.from(grid.querySelectorAll('[data-odoo-id]'));
+  currentCardEls.forEach(el => {
+    existingCards[el.getAttribute('data-odoo-id')] = el;
+  });
 
-    // Barra de acento institucional
-    const accent = document.createElement('div');
-    accent.className = 'absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-wes-gold via-amber-500 to-wes-blue';
-    card.appendChild(accent);
+  const targetIds = new Set(displayedProjects.map(p => String(p.id)));
 
-    // 1. Encabezado del proyecto
-    const headerWrapper = document.createElement('div');
-    headerWrapper.className = 'space-y-1';
-    
-    const titleEl = document.createElement('h4');
-    titleEl.className = 'text-xs sm:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 tracking-tight group-hover:text-wes-blue transition';
+  // 1. Retirar tarjetas que ya no existen en el conjunto destino
+  currentCardEls.forEach(el => {
+    const id = el.getAttribute('data-odoo-id');
+    if (!targetIds.has(id)) {
+      el.remove();
+    }
+  });
+
+  // 2. Añadir nuevas o actualizar existentes conservando orden
+  displayedProjects.forEach(p => {
+    const strId = String(p.id);
+    let card = existingCards[strId];
+
+    if (!card) {
+      card = createProjectCardElement(p);
+      grid.appendChild(card);
+    } else {
+      updateProjectCardElement(card, p);
+    }
+  });
+
+  if (!query) {
+    odooProjectsCache = projects;
+    window.odooProjectsCache = projects;
+  }
+}
+
+function createProjectCardElement(p) {
+  const card = document.createElement('div');
+  card.setAttribute('data-odoo-id', String(p.id));
+  card.className = 'bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md hover:border-amber-300 transition flex flex-col p-4 sm:p-5 relative overflow-hidden group space-y-3';
+
+  // Barra de acento
+  const accent = document.createElement('div');
+  accent.className = 'absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-wes-gold via-amber-500 to-wes-blue';
+  card.appendChild(accent);
+
+  // Encabezado
+  const headerWrapper = document.createElement('div');
+  headerWrapper.className = 'space-y-1';
+  
+  const titleEl = document.createElement('h4');
+  titleEl.className = 'card-project-title text-xs sm:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 tracking-tight group-hover:text-wes-blue transition';
+  titleEl.textContent = p.name || 'Proyecto sin título';
+  titleEl.title = p.name || '';
+  headerWrapper.appendChild(titleEl);
+
+  const clientWrapper = document.createElement('div');
+  clientWrapper.className = 'card-project-client flex items-center space-x-1.5 text-xs text-slate-600 font-semibold';
+  clientWrapper.innerHTML = '<i class="fas fa-user-tie text-[11px] text-amber-600 shrink-0"></i><span class="truncate">' + escapeHtml(p.client || 'Cliente no especificado') + '</span>';
+  headerWrapper.appendChild(clientWrapper);
+
+  card.appendChild(headerWrapper);
+
+  // Separador
+  const sep = document.createElement('div');
+  sep.className = 'border-t border-slate-100 pt-2';
+  card.appendChild(sep);
+
+  // Descripción
+  const descContainer = document.createElement('div');
+  descContainer.className = 'card-project-desc flex-1 text-xs text-slate-700 leading-relaxed overflow-y-auto max-h-56 pr-1 custom-scrollbar';
+
+  if (p.description && typeof p.description === 'string' && p.description.trim() !== '' && p.description !== 'false') {
+    const sanitizedDesc = sanitizeOdooDescriptionHtml(p.description);
+    descContainer.innerHTML = '<div class="prose prose-xs max-w-none text-slate-700 space-y-1.5 leading-relaxed">' + sanitizedDesc + '</div>';
+  } else {
+    descContainer.innerHTML = '<p class="text-slate-400 italic text-[11px] flex items-center space-x-1.5"><i class="fas fa-info-circle text-[10px]"></i><span>Sin descripción registrada</span></p>';
+  }
+
+  card.appendChild(descContainer);
+  return card;
+}
+
+function updateProjectCardElement(card, p) {
+  const titleEl = card.querySelector('.card-project-title');
+  if (titleEl && titleEl.textContent !== (p.name || 'Proyecto sin título')) {
     titleEl.textContent = p.name || 'Proyecto sin título';
     titleEl.title = p.name || '';
-    headerWrapper.appendChild(titleEl);
+  }
 
-    // 2. Cliente asociado
-    const clientWrapper = document.createElement('div');
-    clientWrapper.className = 'flex items-center space-x-1.5 text-xs text-slate-600 font-semibold';
-    clientWrapper.innerHTML = '<i class="fas fa-user-tie text-[11px] text-amber-600 shrink-0"></i><span class="truncate">' + escapeHtml(p.client || 'Cliente no especificado') + '</span>';
-    headerWrapper.appendChild(clientWrapper);
+  const clientEl = card.querySelector('.card-project-client span');
+  if (clientEl && clientEl.textContent !== (p.client || 'Cliente no especificado')) {
+    clientEl.textContent = p.client || 'Cliente no especificado';
+  }
 
-    card.appendChild(headerWrapper);
-
-    // Separador sutil
-    const sep = document.createElement('div');
-    sep.className = 'border-t border-slate-100 pt-2';
-    card.appendChild(sep);
-
-    // 3. Descripción completa
-    const descContainer = document.createElement('div');
-    descContainer.className = 'flex-1 text-xs text-slate-700 leading-relaxed overflow-y-auto max-h-56 pr-1 custom-scrollbar';
-
+  const descContainer = card.querySelector('.card-project-desc');
+  if (descContainer) {
     if (p.description && typeof p.description === 'string' && p.description.trim() !== '' && p.description !== 'false') {
       const sanitizedDesc = sanitizeOdooDescriptionHtml(p.description);
-      descContainer.innerHTML = '<div class="prose prose-xs max-w-none text-slate-700 space-y-1.5 leading-relaxed">' + sanitizedDesc + '</div>';
+      const newInner = '<div class="prose prose-xs max-w-none text-slate-700 space-y-1.5 leading-relaxed">' + sanitizedDesc + '</div>';
+      if (descContainer.innerHTML !== newInner) {
+        descContainer.innerHTML = newInner;
+      }
     } else {
-      descContainer.innerHTML = '<p class="text-slate-400 italic text-[11px] flex items-center space-x-1.5"><i class="fas fa-info-circle text-[10px]"></i><span>Sin descripción registrada</span></p>';
+      const emptyInner = '<p class="text-slate-400 italic text-[11px] flex items-center space-x-1.5"><i class="fas fa-info-circle text-[10px]"></i><span>Sin descripción registrada</span></p>';
+      if (descContainer.innerHTML !== emptyInner) {
+        descContainer.innerHTML = emptyInner;
+      }
     }
+  }
+}
 
-    card.appendChild(descContainer);
-
-    grid.appendChild(card);
-  });
+function renderInstallationProjectsGrid(projects) {
+  reconcileInstallationProjectsGrid(projects);
 }
 
 function handleInstallationProjectsSearch(rawQuery) {
   const cache = Array.isArray(window.odooProjectsCache) ? window.odooProjectsCache : (Array.isArray(odooProjectsCache) ? odooProjectsCache : []);
   const query = (rawQuery || '').toLowerCase().trim();
+  
   if (!query) {
-    renderInstallationProjectsGrid(cache);
+    reconcileInstallationProjectsGrid(cache);
     const countEl = document.getElementById('odoo-projects-total-count');
     if (countEl) countEl.textContent = cache.length;
     return;
@@ -6696,7 +6908,7 @@ function handleInstallationProjectsSearch(rawQuery) {
     return name.includes(query) || client.includes(query) || desc.includes(query);
   });
 
-  renderInstallationProjectsGrid(filtered);
+  reconcileInstallationProjectsGrid(filtered);
   const countEl = document.getElementById('odoo-projects-total-count');
   if (countEl) countEl.textContent = filtered.length;
 }
@@ -6705,3 +6917,5 @@ window.openInstallationProjectsModal = openInstallationProjectsModal;
 window.closeInstallationProjectsModal = closeInstallationProjectsModal;
 window.loadInstallationProjects = loadInstallationProjects;
 window.handleInstallationProjectsSearch = handleInstallationProjectsSearch;
+window.handleRefreshOdooProjectsManual = handleRefreshOdooProjectsManual;
+

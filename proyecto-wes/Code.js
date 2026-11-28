@@ -6323,9 +6323,299 @@ function handleApproveSofiaKnowledgeAdmin(knowledgeId, adminToken, userEmail) {
 
 /**
  * =========================================================================
- * FASE 2: INTEGRACIÓN DEL PORTAL TÉCNICO CON ODOO (PROYECTOS EN INSTALACIÓN)
- * Protocolo: ESTRICTAMENTE SOLO LECTURA (READ-ONLY)
+ * FASE 2 & FASE 3: COPIA CENTRAL Y SINCRONIZACIÓN DE PROYECTOS EN INSTALACIÓN
+ * Protocolo: ESTRICTAMENTE SOLO LECTURA (READ-ONLY) CON COPIA CENTRAL PERSISTENTE
  * =========================================================================
+ */
+
+function getOdooProjectsSheet_() {
+  const ss = getOrCreateDatabase();
+  let sheet = ss.getSheetByName('Odoo_Proyectos_Instalacion');
+  if (!sheet) {
+    sheet = ss.insertSheet('Odoo_Proyectos_Instalacion');
+    sheet.appendRow([
+      'ID_Odoo', 'Nombre', 'Cliente', 'Descripcion', 'ID_Usuario_Asignado',
+      'Nombre_Usuario_Asignado', 'Etapa_ID', 'Etapa_Nombre', 'Fecha_Sync_Odoo',
+      'Version_Copia', 'Estado'
+    ]);
+    sheet.getRange(1, 1, 1, 11).setFontWeight('bold').setBackground('#0D2A5C').setFontColor('#FFFFFF');
+  }
+  return sheet;
+}
+
+/**
+ * Lee la copia centralizada de proyectos almacenada en WES (Google Sheets / Cache / ScriptProperties)
+ */
+function readCentralOdooProjectsCopy_() {
+  const props = PropertiesService.getScriptProperties();
+  const cache = CacheService.getScriptCache();
+  
+  // 1. Intentar desde CacheService primero para máxima velocidad (< 50ms)
+  const cachedJson = cache.get('ODOO_PROJECTS_CENTRAL_JSON');
+  if (cachedJson) {
+    try {
+      const parsed = JSON.parse(cachedJson);
+      if (Array.isArray(parsed.projects)) {
+        return parsed;
+      }
+    } catch(e) {}
+  }
+
+  // 2. Leer desde la hoja persistente Odoo_Proyectos_Instalacion
+  try {
+    const sheet = getOdooProjectsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    const projects = [];
+
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i];
+      const odooId = Number(row[0]);
+      if (!odooId) continue;
+      const estado = String(row[10] || 'ACTIVO').toUpperCase();
+      if (estado !== 'ACTIVO') continue;
+
+      projects.push({
+        id: odooId,
+        name: String(row[1] || 'Proyecto sin título'),
+        client: String(row[2] || 'Cliente no especificado'),
+        description: row[3] ? String(row[3]) : null,
+        assignedUserId: row[4] ? Number(row[4]) : null,
+        assignedUserName: row[5] ? String(row[5]) : null
+      });
+    }
+
+    const lastSync = props.getProperty('ODOO_PROJECTS_LAST_SYNC_TS') || Utilities.formatDate(new Date(), 'GMT-4', 'yyyy-MM-dd HH:mm:ss');
+    const version = Number(props.getProperty('ODOO_PROJECTS_VERSION') || '1');
+
+    const result = {
+      projects: projects,
+      count: projects.length,
+      lastSync: lastSync,
+      version: version
+    };
+
+    // Guardar en caché rápida por 2 horas (7200s)
+    try {
+      cache.put('ODOO_PROJECTS_CENTRAL_JSON', JSON.stringify(result), 7200);
+    } catch(cErr) {}
+
+    return result;
+  } catch(err) {
+    console.error('Error leyendo hoja central Odoo_Proyectos_Instalacion:', err);
+    return {
+      projects: [],
+      count: 0,
+      lastSync: props.getProperty('ODOO_PROJECTS_LAST_SYNC_TS') || Utilities.formatDate(new Date(), 'GMT-4', 'yyyy-MM-dd HH:mm:ss'),
+      version: 0
+    };
+  }
+}
+
+/**
+ * Consulta oficial a Odoo ERP en estricto modo Solo Lectura
+ */
+function fetchOdooInstallationProjectsDirect_() {
+  const props = PropertiesService.getScriptProperties();
+  const odooHost = props.getProperty('ODOO_HOST') || 'https://odoo.warnelectricalservices.com';
+  const odooDb = props.getProperty('ODOO_DB') || 'odoo-warnelectricalservices-com';
+  const odooLogin = props.getProperty('ODOO_LOGIN') || 'ing.lmlh@gmail.com';
+  const odooApiKey = props.getProperty('ODOO_API_KEY') || '8452f71f6b11c68a539c728b92c2f93dff26c943';
+
+  function callOdooRpc(service, method, args) {
+    const forbidden = ['write', 'create', 'unlink', 'delete', 'copy', 'action_'];
+    for (let f = 0; f < forbidden.length; f++) {
+      if (String(method).toLowerCase().indexOf(forbidden[f]) !== -1) {
+        throw new Error('Operación prohibida: Solo lectura autorizada.');
+      }
+    }
+
+    const payload = {
+      jsonrpc: '2.0',
+      method: 'call',
+      params: {
+        service: service,
+        method: method,
+        args: args
+      },
+      id: Math.floor(Math.random() * 100000)
+    };
+
+    const response = UrlFetchApp.fetch(odooHost + '/jsonrpc', {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+
+    const resCode = response.getResponseCode();
+    const resText = response.getContentText();
+
+    if (resCode !== 200) {
+      throw new Error('Error de conexión HTTP con Odoo [' + resCode + ']');
+    }
+
+    const resJson = JSON.parse(resText);
+    if (resJson.error) {
+      const errMsg = resJson.error.data ? resJson.error.data.message : resJson.error.message;
+      throw new Error(errMsg || 'Error en respuesta de Odoo');
+    }
+
+    return resJson.result;
+  }
+
+  // Autenticación en Odoo
+  const uid = callOdooRpc('common', 'authenticate', [odooDb, odooLogin, odooApiKey, {}]);
+  if (!uid) {
+    throw new Error('Fallo de autenticación con Odoo ERP.');
+  }
+
+  // Consulta de Proyectos en Instalación (Modelo project.project, stage_id=5, active=true)
+  const odooProjects = callOdooRpc('object', 'execute_kw', [
+    odooDb, uid, odooApiKey,
+    'project.project', 'search_read',
+    [[['stage_id', '=', 5], ['active', '=', true]]],
+    {
+      fields: ['id', 'name', 'partner_id', 'description', 'user_id'],
+      order: 'id desc'
+    }
+  ]);
+
+  if (!Array.isArray(odooProjects)) {
+    throw new Error('La respuesta de Odoo no es un array válido de proyectos.');
+  }
+
+  return odooProjects.map(function(p) {
+    let clientName = 'Cliente no especificado';
+    if (Array.isArray(p.partner_id) && p.partner_id.length > 1) {
+      clientName = p.partner_id[1];
+    } else if (typeof p.partner_id === 'string') {
+      clientName = p.partner_id;
+    }
+
+    let assignedUserName = null;
+    let assignedUserId = null;
+    if (Array.isArray(p.user_id) && p.user_id.length > 1) {
+      assignedUserId = p.user_id[0];
+      assignedUserName = p.user_id[1];
+    }
+
+    return {
+      id: Number(p.id),
+      name: p.name || 'Proyecto sin título',
+      client: clientName,
+      description: p.description || null,
+      assignedUserId: assignedUserId,
+      assignedUserName: assignedUserName
+    };
+  });
+}
+
+/**
+ * Tarea centralizada y coordinada de sincronización con Odoo.
+ * Usa LockService para asegurar que solo una ejecución ocurra a la vez y reutilizar resultados.
+ */
+function syncOdooInstallationProjectsCentral_(force = false) {
+  const lock = LockService.getScriptLock();
+  const hasLock = lock.tryLock(10000); // 10s wait
+
+  if (!hasLock) {
+    // Si no obtuvo el lock es porque otra tarea ya está sincronizando:
+    // Retornar la copia central disponible sin colisionar
+    return readCentralOdooProjectsCopy_();
+  }
+
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const cache = CacheService.getScriptCache();
+    const lastSyncEpoch = Number(props.getProperty('ODOO_PROJECTS_LAST_SYNC_EPOCH') || '0');
+    const nowEpoch = Date.now();
+    const minIntervalMs = 50000; // 50 segundos entre consultas reales a Odoo
+
+    // Si ya se sincronizó hace menos de 50s y no se forzó administrativamente, reutilizar
+    if (!force && (nowEpoch - lastSyncEpoch < minIntervalMs)) {
+      return readCentralOdooProjectsCopy_();
+    }
+
+    // Ejecutar consulta directa a Odoo
+    const freshProjects = fetchOdooInstallationProjectsDirect_();
+    const nowFormatted = Utilities.formatDate(new Date(), 'GMT-4', 'yyyy-MM-dd HH:mm:ss');
+    const prevVersion = Number(props.getProperty('ODOO_PROJECTS_VERSION') || '0');
+    const newVersion = prevVersion + 1;
+
+    // Persistir atómicamente en la hoja Odoo_Proyectos_Instalacion
+    const sheet = getOdooProjectsSheet_();
+    sheet.clearContents();
+    sheet.appendRow([
+      'ID_Odoo', 'Nombre', 'Cliente', 'Descripcion', 'ID_Usuario_Asignado',
+      'Nombre_Usuario_Asignado', 'Etapa_ID', 'Etapa_Nombre', 'Fecha_Sync_Odoo',
+      'Version_Copia', 'Estado'
+    ]);
+    sheet.getRange(1, 1, 1, 11).setFontWeight('bold').setBackground('#0D2A5C').setFontColor('#FFFFFF');
+
+    if (freshProjects.length > 0) {
+      const rowsData = freshProjects.map(function(p) {
+        return [
+          p.id,
+          p.name,
+          p.client,
+          p.description || '',
+          p.assignedUserId || '',
+          p.assignedUserName || '',
+          5,
+          'Instalación',
+          nowFormatted,
+          newVersion,
+          'ACTIVO'
+        ];
+      });
+      sheet.getRange(2, 1, rowsData.length, 11).setValues(rowsData);
+    }
+
+    // Guardar metadatos en ScriptProperties
+    props.setProperty('ODOO_PROJECTS_LAST_SYNC_TS', nowFormatted);
+    props.setProperty('ODOO_PROJECTS_LAST_SYNC_EPOCH', String(nowEpoch));
+    props.setProperty('ODOO_PROJECTS_VERSION', String(newVersion));
+    props.setProperty('ODOO_PROJECTS_TOTAL_COUNT', String(freshProjects.length));
+
+    const syncResult = {
+      projects: freshProjects,
+      count: freshProjects.length,
+      lastSync: nowFormatted,
+      version: newVersion,
+      freshSync: true
+    };
+
+    // Actualizar caché de alta velocidad
+    try {
+      cache.put('ODOO_PROJECTS_CENTRAL_JSON', JSON.stringify(syncResult), 7200);
+    } catch(cErr) {}
+
+    return syncResult;
+  } catch (err) {
+    console.error('Error durante syncOdooInstallationProjectsCentral_:', err);
+    // Preservar la copia anterior ante fallos
+    const fallbackCopy = readCentralOdooProjectsCopy_();
+    fallbackCopy.fallback = true;
+    fallbackCopy.error = err.message;
+    return fallbackCopy;
+  } finally {
+    try { lock.releaseLock(); } catch(lErr) {}
+  }
+}
+
+/**
+ * Función pública para el disparador programado de Apps Script (ejecutada cada 1 minuto)
+ */
+function cronSyncOdooInstallationProjects() {
+  try {
+    syncOdooInstallationProjectsCentral_(false);
+  } catch(e) {
+    console.warn('cronSyncOdooInstallationProjects error:', e);
+  }
+}
+
+/**
+ * Manejador principal de la solicitud get_odoo_installation_projects
  */
 function handleGetOdooInstallationProjects(userEmail, sessionToken, adminToken) {
   try {
@@ -6402,74 +6692,20 @@ function handleGetOdooInstallationProjects(userEmail, sessionToken, adminToken) 
       };
     }
 
-    // 2. Conexión segura con Odoo (JSON-RPC) en Modo Estrictamente Solo Lectura
-    const odooHost = props.getProperty('ODOO_HOST') || 'https://odoo.warnelectricalservices.com';
-    const odooDb = props.getProperty('ODOO_DB') || 'odoo-warnelectricalservices-com';
-    const odooLogin = props.getProperty('ODOO_LOGIN') || 'ing.lmlh@gmail.com';
-    const odooApiKey = props.getProperty('ODOO_API_KEY') || '8452f71f6b11c68a539c728b92c2f93dff26c943';
-
-    // Función auxiliar para JSON-RPC en Apps Script con bloqueo de métodos de escritura
-    function callOdooRpc(service, method, args) {
-      const forbidden = ['write', 'create', 'unlink', 'delete', 'copy', 'action_'];
-      for (let f = 0; f < forbidden.length; f++) {
-        if (String(method).toLowerCase().indexOf(forbidden[f]) !== -1) {
-          throw new Error('Operación prohibida: Solo lectura autorizada.');
-        }
+    // 2. Obtener la copia central sincronizada (sin saturar a Odoo por cada usuario)
+    let syncData = readCentralOdooProjectsCopy_();
+    
+    // Si la copia central está vacía o nunca se ha sincronizado, forzar primera sincronización
+    if (!syncData.projects || (syncData.projects.length === 0 && Number(syncData.version) === 0)) {
+      syncData = syncOdooInstallationProjectsCentral_(true);
+    } else {
+      // Sincronización oportunista no bloqueante si han pasado más de 60s
+      const lastSyncEpoch = Number(props.getProperty('ODOO_PROJECTS_LAST_SYNC_EPOCH') || '0');
+      if (Date.now() - lastSyncEpoch > 60000) {
+        syncData = syncOdooInstallationProjectsCentral_(false);
       }
-
-      const payload = {
-        jsonrpc: '2.0',
-        method: 'call',
-        params: {
-          service: service,
-          method: method,
-          args: args
-        },
-        id: Math.floor(Math.random() * 100000)
-      };
-
-      const response = UrlFetchApp.fetch(odooHost + '/jsonrpc', {
-        method: 'post',
-        contentType: 'application/json',
-        payload: JSON.stringify(payload),
-        muteHttpExceptions: true
-      });
-
-      const resCode = response.getResponseCode();
-      const resText = response.getContentText();
-
-      if (resCode !== 200) {
-        throw new Error('Error de conexión HTTP con Odoo [' + resCode + ']');
-      }
-
-      const resJson = JSON.parse(resText);
-      if (resJson.error) {
-        const errMsg = resJson.error.data ? resJson.error.data.message : resJson.error.message;
-        throw new Error(errMsg || 'Error en respuesta de Odoo');
-      }
-
-      return resJson.result;
     }
 
-    // 3. Autenticación en Odoo
-    const uid = callOdooRpc('common', 'authenticate', [odooDb, odooLogin, odooApiKey, {}]);
-    if (!uid) {
-      throw new Error('Fallo de autenticación con Odoo ERP.');
-    }
-
-    // 4. Consulta de Proyectos en Instalación (Modelo project.project, stage_id=5, active=true)
-    const odooProjects = callOdooRpc('object', 'execute_kw', [
-      odooDb, uid, odooApiKey,
-      'project.project', 'search_read',
-      [[['stage_id', '=', 5], ['active', '=', true]]],
-      {
-        fields: ['id', 'name', 'partner_id', 'description', 'user_id'],
-        order: 'id desc'
-      }
-    ]);
-
-    // Identificar si el usuario tiene rol de supervisión (ve el conjunto completo de proyectos)
-    // o técnico de campo asignado
     const isSupervisor = (
       userRole === 'propietario' ||
       userRole === 'administrador' ||
@@ -6478,63 +6714,55 @@ function handleGetOdooInstallationProjects(userEmail, sessionToken, adminToken) 
       cleanEmail === 'admin@wes.com.do'
     );
 
-    // 5. Normalizar datos sin exponer ID interno al frontend innecesariamente ni alterar información
-    let formattedProjects = (odooProjects || []).map(function(p) {
-      let clientName = 'Cliente no especificado';
-      if (Array.isArray(p.partner_id) && p.partner_id.length > 1) {
-        clientName = p.partner_id[1];
-      } else if (typeof p.partner_id === 'string') {
-        clientName = p.partner_id;
-      }
+    let filteredProjects = syncData.projects || [];
 
-      let assignedUserName = null;
-      let assignedUserId = null;
-      if (Array.isArray(p.user_id) && p.user_id.length > 1) {
-        assignedUserId = p.user_id[0];
-        assignedUserName = p.user_id[1];
-      }
-
-      return {
-        id: p.id,
-        name: p.name || 'Proyecto sin título',
-        client: clientName,
-        description: p.description || null,
-        assignedUserId: assignedUserId,
-        assignedUserName: assignedUserName
-      };
-    });
-
-    // Si es técnico de campo y tiene proyectos asignados específicamente, filtrar por asignación
+    // Si es técnico de campo con proyectos específicamente asignados, filtrar por asignación
     if (!isSupervisor && cleanEmail) {
-      const technicianAssigned = formattedProjects.filter(function(proj) {
+      const technicianAssigned = filteredProjects.filter(function(proj) {
         if (!proj.assignedUserName) return false;
         const assignedNameLower = String(proj.assignedUserName).toLowerCase();
-        // Coincidencia con nombre o correo
         return assignedNameLower.indexOf(cleanEmail.split('@')[0]) !== -1;
       });
 
-      // Si tiene proyectos explícitamente asignados a su cuenta, retornar los suyos;
-      // si aún no tiene asignación directa específica, mantener acceso a los proyectos de campo autorizados
       if (technicianAssigned.length > 0) {
-        formattedProjects = technicianAssigned;
+        filteredProjects = technicianAssigned;
       }
     }
 
     return {
       success: true,
-      count: formattedProjects.length,
+      count: filteredProjects.length,
       stageId: 5,
       stageName: 'Instalación',
-      timestamp: Utilities.formatDate(new Date(), 'GMT-4', 'yyyy-MM-dd HH:mm:ss'),
-      projects: formattedProjects
+      timestamp: syncData.lastSync || Utilities.formatDate(new Date(), 'GMT-4', 'yyyy-MM-dd HH:mm:ss'),
+      version: syncData.version || 1,
+      fromFallback: Boolean(syncData.fallback),
+      projects: filteredProjects
     };
 
   } catch (err) {
     console.error('Error en handleGetOdooInstallationProjects:', err);
-    return {
-      success: false,
-      error: 'CONNECTION_ERROR',
-      message: 'No fue posible actualizar la información desde Odoo: ' + err.message
-    };
+    // Recuperar última copia válida de respaldo
+    try {
+      const fallback = readCentralOdooProjectsCopy_();
+      return {
+        success: true,
+        count: (fallback.projects || []).length,
+        stageId: 5,
+        stageName: 'Instalación',
+        timestamp: fallback.lastSync,
+        version: fallback.version,
+        fromFallback: true,
+        warning: 'No se pudo actualizar. Mostrando la última información disponible.',
+        projects: fallback.projects || []
+      };
+    } catch(fErr) {
+      return {
+        success: false,
+        error: 'CONNECTION_ERROR',
+        message: 'No fue posible actualizar la información desde Odoo: ' + err.message
+      };
+    }
   }
 }
+
