@@ -295,6 +295,10 @@ function doPost(e) {
         response = handleGetOdooInstallationProjects(payload.userEmail, payload.sessionToken, payload.adminToken);
         break;
 
+      case 'setup_odoo_trigger':
+        response = setupOdooInstallationProjectsTrigger();
+        break;
+
       default:
         response = { success: false, message: 'Acción no reconocida: ' + payload.action };
     }
@@ -6512,31 +6516,46 @@ function fetchOdooInstallationProjectsDirect_() {
 
 /**
  * Tarea centralizada y coordinada de sincronización con Odoo.
- * Usa LockService para asegurar que solo una ejecución ocurra a la vez y reutilizar resultados.
+ * Implementa el patrón Double-Checked Locking con LockService:
+ * 1. Intenta adquirir el lock con timeout breve (3s). Si no lo obtiene (sincronización en curso),
+ *    retorna de inmediato la copia central disponible sin retrasar a los lectores.
+ * 2. Inmediatamente después de adquirir el bloqueo, vuelve a comprobar ODOO_PROJECTS_LAST_SYNC_EPOCH
+ *    para evitar que procesos que estaban esperando repitan la consulta a Odoo.
+ * 3. Si Odoo devuelve legítimamente 0 proyectos, actualiza la copia vacía con nueva versión consistente.
+ * 4. Ante fallo de Odoo, preserva intacta la última copia válida y reporta advertencia.
  */
 function syncOdooInstallationProjectsCentral_(force = false) {
   const lock = LockService.getScriptLock();
-  const hasLock = lock.tryLock(10000); // 10s wait
+  let hasLock = false;
+
+  try {
+    hasLock = lock.tryLock(3000); // 3 segundos de timeout
+  } catch(e) {
+    hasLock = false;
+  }
 
   if (!hasLock) {
     // Si no obtuvo el lock es porque otra tarea ya está sincronizando:
-    // Retornar la copia central disponible sin colisionar
+    // Servir de inmediato la copia central disponible sin bloquear al usuario
     return readCentralOdooProjectsCopy_();
   }
 
   try {
     const props = PropertiesService.getScriptProperties();
     const cache = CacheService.getScriptCache();
+    const minIntervalMs = 50000; // Ventana mínima de 50 segundos entre consultas reales a Odoo
+
+    // RE-COMPROBACIÓN TRAS ADQUIRIR EL LOCK (Double-Checked Locking)
     const lastSyncEpoch = Number(props.getProperty('ODOO_PROJECTS_LAST_SYNC_EPOCH') || '0');
     const nowEpoch = Date.now();
-    const minIntervalMs = 50000; // 50 segundos entre consultas reales a Odoo
 
-    // Si ya se sincronizó hace menos de 50s y no se forzó administrativamente, reutilizar
     if (!force && (nowEpoch - lastSyncEpoch < minIntervalMs)) {
+      // Otro proceso que tenía el lock ya completó la sincronización hace instantes.
+      // Retornar de inmediato la copia fresca central sin tocar Odoo.
       return readCentralOdooProjectsCopy_();
     }
 
-    // Ejecutar consulta directa a Odoo
+    // Ejecutar consulta directa a Odoo en estricto modo Solo Lectura
     const freshProjects = fetchOdooInstallationProjectsDirect_();
     const nowFormatted = Utilities.formatDate(new Date(), 'GMT-4', 'yyyy-MM-dd HH:mm:ss');
     const prevVersion = Number(props.getProperty('ODOO_PROJECTS_VERSION') || '0');
@@ -6552,7 +6571,8 @@ function syncOdooInstallationProjectsCentral_(force = false) {
     ]);
     sheet.getRange(1, 1, 1, 11).setFontWeight('bold').setBackground('#0D2A5C').setFontColor('#FFFFFF');
 
-    if (freshProjects.length > 0) {
+    // Manejar casos donde freshProjects tenga elementos o sea una lista vacía legítima (0 proyectos)
+    if (freshProjects && freshProjects.length > 0) {
       const rowsData = freshProjects.map(function(p) {
         return [
           p.id,
@@ -6575,11 +6595,11 @@ function syncOdooInstallationProjectsCentral_(force = false) {
     props.setProperty('ODOO_PROJECTS_LAST_SYNC_TS', nowFormatted);
     props.setProperty('ODOO_PROJECTS_LAST_SYNC_EPOCH', String(nowEpoch));
     props.setProperty('ODOO_PROJECTS_VERSION', String(newVersion));
-    props.setProperty('ODOO_PROJECTS_TOTAL_COUNT', String(freshProjects.length));
+    props.setProperty('ODOO_PROJECTS_TOTAL_COUNT', String((freshProjects || []).length));
 
     const syncResult = {
-      projects: freshProjects,
-      count: freshProjects.length,
+      projects: freshProjects || [],
+      count: (freshProjects || []).length,
       lastSync: nowFormatted,
       version: newVersion,
       freshSync: true
@@ -6593,7 +6613,7 @@ function syncOdooInstallationProjectsCentral_(force = false) {
     return syncResult;
   } catch (err) {
     console.error('Error durante syncOdooInstallationProjectsCentral_:', err);
-    // Preservar la copia anterior ante fallos
+    // Preservar la última copia válida ante fallos
     const fallbackCopy = readCentralOdooProjectsCopy_();
     fallbackCopy.fallback = true;
     fallbackCopy.error = err.message;
@@ -6612,6 +6632,48 @@ function cronSyncOdooInstallationProjects() {
   } catch(e) {
     console.warn('cronSyncOdooInstallationProjects error:', e);
   }
+}
+
+/**
+ * Configuración e inspección idempotente del Activador (Trigger) minutero para Odoo.
+ * Garantiza que exista un único trigger activo sin duplicados.
+ */
+function setupOdooInstallationProjectsTrigger() {
+  const functionName = 'cronSyncOdooInstallationProjects';
+  const existingTriggers = ScriptApp.getProjectTriggers();
+  let found = 0;
+
+  for (let i = 0; i < existingTriggers.length; i++) {
+    const trigger = existingTriggers[i];
+    if (trigger.getHandlerFunction() === functionName) {
+      if (found === 0) {
+        found++;
+      } else {
+        // Eliminar duplicados si existieran
+        ScriptApp.deleteTrigger(trigger);
+      }
+    }
+  }
+
+  if (found === 0) {
+    ScriptApp.newTrigger(functionName)
+      .timeBased()
+      .everyMinutes(1)
+      .create();
+  }
+
+  const updatedTriggers = ScriptApp.getProjectTriggers();
+  const odooTriggers = updatedTriggers.filter(function(t) {
+    return t.getHandlerFunction() === functionName;
+  });
+
+  return {
+    success: true,
+    totalTriggers: updatedTriggers.length,
+    odooTriggerActive: odooTriggers.length > 0,
+    odooTriggerCount: odooTriggers.length,
+    handlerFunction: functionName
+  };
 }
 
 /**

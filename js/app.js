@@ -6486,16 +6486,28 @@ function sanitizeOdooDescriptionHtml(rawHtml) {
 // ----------------------------------------------------------------------------
 // GESTIÓN DE PROYECTOS EN INSTALACIÓN (ODOO ERP): COPIA CENTRAL & SYNC BACKGROUND
 // ----------------------------------------------------------------------------
-const ODOO_SESSION_CACHE_KEY = 'wes_odoo_projects_session_cache';
-const ODOO_SESSION_SYNC_KEY = 'wes_odoo_projects_last_sync';
-const ODOO_SESSION_VER_KEY = 'wes_odoo_projects_version';
-
 let isOdooProjectsSyncing = false;
 let lastManualOdooRefreshTime = 0;
 
+function getOdooSessionUserKey_() {
+  try {
+    const user = typeof UserAuth !== 'undefined' ? UserAuth.getCurrentUser() : null;
+    if (user && (user.id || user.email)) {
+      return (user.id || user.email).toLowerCase().trim();
+    }
+    const adminSession = JSON.parse(sessionStorage.getItem('wes_admin_session') || '{}');
+    if (adminSession && adminSession.email) {
+      return adminSession.email.toLowerCase().trim();
+    }
+  } catch(e) {}
+  return 'anonymous';
+}
+
 function getCachedSessionProjects() {
   try {
-    const raw = sessionStorage.getItem(ODOO_SESSION_CACHE_KEY);
+    const userKey = getOdooSessionUserKey_();
+    if (userKey === 'anonymous') return null;
+    const raw = sessionStorage.getItem('wes_odoo_projects_cache_' + userKey);
     return raw ? JSON.parse(raw) : null;
   } catch(e) {
     return null;
@@ -6504,20 +6516,32 @@ function getCachedSessionProjects() {
 
 function setCachedSessionProjects(projects, syncDate, version) {
   try {
-    sessionStorage.setItem(ODOO_SESSION_CACHE_KEY, JSON.stringify(projects || []));
-    if (syncDate) sessionStorage.setItem(ODOO_SESSION_SYNC_KEY, syncDate);
-    if (version) sessionStorage.setItem(ODOO_SESSION_VER_KEY, String(version));
+    const userKey = getOdooSessionUserKey_();
+    if (userKey === 'anonymous') return;
+    sessionStorage.setItem('wes_odoo_projects_cache_' + userKey, JSON.stringify(projects || []));
+    if (syncDate) sessionStorage.setItem('wes_odoo_projects_last_sync_' + userKey, syncDate);
+    if (version) sessionStorage.setItem('wes_odoo_projects_version_' + userKey, String(version));
   } catch(e) {}
 }
 
 function clearOdooProjectsSession() {
   try {
-    sessionStorage.removeItem(ODOO_SESSION_CACHE_KEY);
-    sessionStorage.removeItem(ODOO_SESSION_SYNC_KEY);
-    sessionStorage.removeItem(ODOO_SESSION_VER_KEY);
+    // Purgar todas las claves relacionadas con proyectos de Odoo en sessionStorage
+    const keysToRemove = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith('wes_odoo_projects_')) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach(k => sessionStorage.removeItem(k));
   } catch(e) {}
   odooProjectsCache = [];
   window.odooProjectsCache = [];
+  window.odooProjectsUserKey = null;
+  const grid = document.getElementById('odoo-projects-cards-grid');
+  if (grid) grid.innerHTML = '';
+  updateOdooProjectBadges('--');
 }
 
 // Limpiar datos sensibles de Odoo al cerrar sesión
@@ -6534,21 +6558,40 @@ async function openInstallationProjectsModal() {
   modal.style.display = 'flex';
   document.body.classList.add('overflow-hidden');
 
-  // 1. Mostrar de inmediato los datos autorizados en memoria o sesión (0 ms)
+  // 1. Mostrar de inmediato los datos autorizados en memoria o sesión vinculados al usuario actual
+  const currentUserKey = getOdooSessionUserKey_();
   const sessionCached = getCachedSessionProjects();
-  if (Array.isArray(window.odooProjectsCache) && window.odooProjectsCache.length > 0) {
+
+  // Si el usuario en memoria no coincide con el usuario activo, vaciar la caché en memoria
+  if (window.odooProjectsUserKey !== currentUserKey) {
+    odooProjectsCache = [];
+    window.odooProjectsCache = [];
+    window.odooProjectsUserKey = currentUserKey;
+  }
+
+  // Validar si la caché en memoria corresponde a la sesión actual
+  if (currentUserKey !== 'anonymous' && Array.isArray(window.odooProjectsCache) && window.odooProjectsCache.length > 0) {
     renderInstallationProjectsGrid(window.odooProjectsCache);
     updateOdooProjectBadges(window.odooProjectsCache.length);
-  } else if (Array.isArray(sessionCached) && sessionCached.length > 0) {
+  } else if (currentUserKey !== 'anonymous' && Array.isArray(sessionCached) && sessionCached.length > 0) {
     odooProjectsCache = sessionCached;
     window.odooProjectsCache = sessionCached;
+    window.odooProjectsUserKey = currentUserKey;
     renderInstallationProjectsGrid(sessionCached);
     updateOdooProjectBadges(sessionCached.length);
-    const storedDate = sessionStorage.getItem(ODOO_SESSION_SYNC_KEY);
+    const storedDate = sessionStorage.getItem('wes_odoo_projects_last_sync_' + currentUserKey);
     if (storedDate) {
       const lastSyncEl = document.getElementById('odoo-projects-last-sync');
       if (lastSyncEl) lastSyncEl.textContent = storedDate;
     }
+  } else {
+    // Si no hay datos previos del usuario, restablecer estado limpio
+    odooProjectsCache = [];
+    window.odooProjectsCache = [];
+    window.odooProjectsUserKey = currentUserKey;
+    const grid = document.getElementById('odoo-projects-cards-grid');
+    if (grid) grid.innerHTML = '';
+    updateOdooProjectBadges('--');
   }
 
   // 2. Iniciar temporizador de sondeo en segundo plano (cada 60 segundos)
@@ -6637,8 +6680,8 @@ async function loadInstallationProjects(options = {}) {
 
   setOdooRefreshButtonSpinning(true);
 
-  if (isOdooProjectsSyncing) {
-    // Si ya hay una consulta en vuelo, no duplicar petición
+  if (isOdooProjectsSyncing && !force) {
+    // Si ya hay una consulta en vuelo y no es forzada, no duplicar petición
     return;
   }
   isOdooProjectsSyncing = true;
@@ -6674,9 +6717,10 @@ async function loadInstallationProjects(options = {}) {
       if (grid) grid.innerHTML = '';
       if (empty) empty.classList.remove('hidden');
       updateOdooProjectBadges(0);
-      if (alertBox && alertText) {
-        alertText.textContent = data.message || 'Acceso restringido: Se requieren permisos técnicos.';
+      if (alertBox) {
+        if (alertText) alertText.textContent = data.message || 'Acceso restringido: Se requieren permisos técnicos.';
         alertBox.classList.remove('hidden');
+        alertBox.style.display = 'flex';
       }
       return;
     }
