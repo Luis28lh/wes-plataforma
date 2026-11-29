@@ -35,6 +35,7 @@ function initApp() {
   initInteractiveMap();
   applyFeatureFlags();
   renderProducts();
+  renderHomeFeaturedProducts();
   setupEventListeners();
   updateCartBadge();
   setupSupportImageUploader();
@@ -708,6 +709,11 @@ function renderProducts() {
       `;
     }
   }
+
+  // Sincronizar también destacados del inicio si la función existe
+  if (typeof renderHomeFeaturedProducts === 'function') {
+    renderHomeFeaturedProducts();
+  }
 }
 
 function loadMoreProducts() {
@@ -928,6 +934,197 @@ function filterByBrand(brandName) {
   }
 }
 window.filterByBrand = filterByBrand;
+
+// ============================================================================
+// FUNCIONES DEL INICIO COMERCIAL WES (BUSCADOR, DESTACADOS, SOLUCIONES)
+// ============================================================================
+
+/**
+ * Disparador de búsqueda comercial desde el input visible del inicio
+ */
+function triggerHomeSearch() {
+  const homeInput = document.getElementById('home-search-input');
+  if (!homeInput) return;
+  const query = (homeInput.value || '').trim();
+  
+  // Sincronizar con el estado global de búsqueda
+  AppState.searchQuery = query;
+  AppState.selectedCategory = 'all';
+  AppState.selectedSubcategory = null;
+  AppState.catalogVisibleCount = AppState.catalogPageSize || 24;
+
+  const catalogSearchInput = document.getElementById('search-input');
+  if (catalogSearchInput) catalogSearchInput.value = query;
+
+  const catSelect = document.getElementById('category-filter');
+  if (catSelect) catSelect.value = 'all';
+
+  syncCategoryPillsUI('all');
+  renderProducts();
+
+  // Scroll suave al catálogo para ver resultados completos
+  const storeSection = document.getElementById('tienda');
+  if (storeSection) {
+    storeSection.scrollIntoView({ behavior: 'smooth' });
+  }
+}
+window.triggerHomeSearch = triggerHomeSearch;
+
+/**
+ * Filtro directo de soluciones por necesidad en el inicio
+ * @param {string} solutionKey - Clave de la solución seleccionada
+ */
+function handleSolutionFilter(solutionKey) {
+  if (solutionKey === 'respaldo-electrico') {
+    filterByCategory('Energía y Respaldo');
+  } else if (solutionKey === 'seguridad-negocio') {
+    filterByCategory('Cámaras de Seguridad');
+  } else if (solutionKey === 'porton-automatico') {
+    filterByCategory('Controles de Acceso');
+  } else if (solutionKey === 'wifi-redes') {
+    filterByCategory('Redes y Conectividad');
+  } else {
+    filterByCategory('all');
+  }
+}
+window.handleSolutionFilter = handleSolutionFilter;
+
+/**
+ * Renderiza la cuadrícula de productos destacados y promociones en el inicio
+ */
+function renderHomeFeaturedProducts() {
+  const grid = document.getElementById('home-featured-grid');
+  if (!grid) return;
+
+  let products = StorageService.getProducts();
+  if (!products || products.length === 0) {
+    products = (typeof INITIAL_PRODUCTS !== 'undefined' ? INITIAL_PRODUCTS : []);
+  }
+
+  const flags = (typeof FeatureFlags !== 'undefined') 
+    ? FeatureFlags.getFlags() 
+    : (window.FeatureFlags ? window.FeatureFlags.getFlags() : { showPrices: true, enableQuotes: true });
+
+  // Selección honesta de productos destacados WES (administrables o representativos con foto clara y alta demanda)
+  const configuredFeaturedSkus = Array.isArray(flags.featuredSkus) && flags.featuredSkus.length > 0 
+    ? flags.featuredSkus 
+    : ['FUB-1270', 'FUB-1245', 'RG-RAP2260G', 'RG-EG105G-V2', 'DH-CS4018-16ET-190', 'CS4010-8ET-110', 'BKV20RGS', 'BX-800KG'];
+
+  let featuredList = products.filter(p => {
+    const sku = String(p.code || p.codigo || '');
+    return configuredFeaturedSkus.some(pref => sku.includes(pref) || pref === sku) || p.destacado || p.featured;
+  });
+
+  // Asegurar diversidad de categorías y limitar a 4 u 8 productos
+  if (featuredList.length < 4) {
+    featuredList = products.slice(0, 8);
+  } else {
+    featuredList = featuredList.slice(0, 8);
+  }
+
+  grid.innerHTML = featuredList.map(product => {
+    const isAvail = product.availability === 'Disponible';
+    const sku = product.code || product.codigo || '';
+
+    let priceHtml = '';
+    if (flags.showPrices && product.price) {
+      priceHtml = `<span class="text-xs sm:text-base font-extrabold text-wes-blue font-brand">RD$ ${Number(product.price).toLocaleString()}</span>`;
+    } else {
+      priceHtml = `<span class="text-[11px] sm:text-xs text-slate-500 font-semibold italic">Consultar precio</span>`;
+    }
+
+    return `
+      <div onclick="openProductDetailModal('${product.id}')" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-4 flex flex-col justify-between group cursor-pointer hover:border-wes-blue/40">
+        <div>
+          <!-- Contenedor de Fotografía Nítida -->
+          <div class="relative h-32 sm:h-40 bg-white rounded-xl flex items-center justify-center p-2 mb-2 sm:mb-3 overflow-hidden border border-slate-100 group-hover:bg-slate-50/50 transition">
+            <img src="${product.image}" alt="${product.name}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300" loading="lazy">
+            <span class="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 bg-slate-900/80 text-white rounded">
+              ${product.brand || 'WES'}
+            </span>
+          </div>
+
+          <div class="text-[9px] font-mono font-bold text-slate-400 uppercase truncate mb-0.5">
+            SKU: ${sku}
+          </div>
+          <h3 class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-wes-blue transition min-h-[32px] sm:min-h-[36px]">
+            ${product.name}
+          </h3>
+        </div>
+
+        <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2" onclick="event.stopPropagation()">
+          <div class="min-w-0">
+            ${priceHtml}
+          </div>
+          <button type="button" 
+                  onclick="addToQuote('${product.id}', event)" 
+                  class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-wes-blue hover:bg-wes-dark text-white text-xs font-bold transition flex items-center justify-center space-x-1.5 shadow-2xs active:scale-95 shrink-0"
+                  title="Agregar a cotización">
+            <i class="fas fa-cart-plus text-xs"></i>
+            <span>Cotizar</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // 5. Renderizado de Promociones Verificadas (Si existen ofertas activas)
+  const promoSection = document.getElementById('home-promotions-section');
+  const promoGrid = document.getElementById('home-promotions-grid');
+  if (promoSection && promoGrid) {
+    const verifiedOffers = products.filter(p => !!(p.en_oferta || p.is_offer || p.tipo_promocion === 'oferta'));
+    if (verifiedOffers.length > 0) {
+      promoSection.classList.remove('hidden');
+      promoGrid.innerHTML = verifiedOffers.slice(0, 4).map(product => {
+        const sku = product.code || product.codigo || '';
+        const hasDiscount = product.precio_anterior && product.precio_anterior > (product.price || 0);
+        const discountPct = hasDiscount ? Math.round((1 - (product.price / product.precio_anterior)) * 100) : null;
+
+        return `
+          <div onclick="openProductDetailModal('${product.id}')" class="bg-white rounded-2xl border border-rose-200/90 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-4 flex flex-col justify-between group cursor-pointer hover:border-rose-400">
+            <div>
+              <div class="relative h-32 sm:h-40 bg-white rounded-xl flex items-center justify-center p-2 mb-2 sm:mb-3 overflow-hidden border border-rose-100 group-hover:bg-rose-50/30 transition">
+                <img src="${product.image}" alt="${product.name}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300" loading="lazy">
+                <span class="absolute top-1.5 left-1.5 text-[9px] font-black px-1.5 py-0.5 rounded-full bg-rose-600 text-white shadow-xs flex items-center space-x-0.5 animate-pulse">
+                  <i class="fas fa-fire-alt text-amber-300 text-[9px]"></i>
+                  <span>${discountPct ? `-${discountPct}%` : 'OFERTA'}</span>
+                </span>
+                <span class="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 bg-slate-900/80 text-white rounded">
+                  ${product.brand || 'WES'}
+                </span>
+              </div>
+
+              <div class="text-[9px] font-mono font-bold text-slate-400 uppercase truncate mb-0.5">
+                SKU: ${sku}
+              </div>
+              <h3 class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-rose-600 transition min-h-[32px] sm:min-h-[36px]">
+                ${product.name}
+              </h3>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2" onclick="event.stopPropagation()">
+              <div class="flex flex-col">
+                ${hasDiscount ? `<span class="text-[10px] line-through text-slate-400 font-bold leading-none">RD$ ${Number(product.precio_anterior).toLocaleString()}</span>` : ''}
+                <span class="text-xs sm:text-base font-black text-rose-600 font-brand leading-tight">RD$ ${Number(product.price || 0).toLocaleString()}</span>
+              </div>
+              <button type="button" 
+                      onclick="addToQuote('${product.id}', event)" 
+                      class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center justify-center space-x-1.5 shadow-2xs active:scale-95 shrink-0"
+                      title="Agregar oferta a cotización">
+                <i class="fas fa-cart-plus text-xs"></i>
+                <span>Cotizar</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } else {
+      promoSection.classList.add('hidden');
+    }
+  }
+}
+window.renderHomeFeaturedProducts = renderHomeFeaturedProducts;
+
 
 // 3. Sistema de Carrito / Lista de Cotización
 function addToQuote(productId, event) {
@@ -1846,6 +2043,17 @@ function setupEventListeners() {
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
       AppState.searchQuery = e.target.value;
+      AppState.catalogVisibleCount = AppState.catalogPageSize || 24;
+      renderProducts();
+    });
+  }
+
+  const homeSearchInput = document.getElementById('home-search-input');
+  if (homeSearchInput) {
+    homeSearchInput.addEventListener('input', (e) => {
+      const q = e.target.value;
+      if (searchInput) searchInput.value = q;
+      AppState.searchQuery = q;
       AppState.catalogVisibleCount = AppState.catalogPageSize || 24;
       renderProducts();
     });

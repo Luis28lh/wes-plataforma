@@ -13,6 +13,10 @@ const DEFAULT_FEATURE_FLAGS = {
   showFounders: true,
   showMap: true,
   showWhatsAppButton: false,
+  featuredSkus: [
+    'FUB-1270', 'FUB-1245', 'RG-RAP2260G', 'RG-EG105G-V2',
+    'DH-CS4018-16ET-190', 'CS4010-8ET-110', 'BKV20RGS', 'BX-800KG'
+  ],
   activeCategories: [
     "Cámaras de Seguridad",
     "CCTV y Cámaras",

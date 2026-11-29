@@ -4925,10 +4925,22 @@ const AdminApp = {
               <textarea id="support-notice-input" rows="2" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl">${flags.supportNotice || ''}</textarea>
             </div>
           </div>
-          <div class="text-right">
-            <button onclick="AdminApp.saveNoticeMessages()" class="px-4 py-2 bg-wes-blue hover:bg-wes-dark text-white font-bold rounded-xl text-xs transition">
-              Guardar Mensajes de Pausa
-            </button>
+          <!-- Gestión de Productos Destacados en el Inicio -->
+          <div class="pt-4 border-t border-slate-200">
+            <h4 class="text-xs font-bold text-slate-800 mb-1 flex items-center space-x-1.5">
+              <i class="fas fa-star text-amber-500"></i>
+              <span>Productos Destacados en el Inicio (SKUs prioritarios)</span>
+            </h4>
+            <p class="text-[11px] text-slate-500 mb-2">Ingresa los SKUs o códigos de los productos separados por comas. Se mostrarán prioritariamente en la cuadrícula comercial de inicio.</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" id="admin-featured-skus-input" 
+                     value="${Array.isArray(flags.featuredSkus) ? flags.featuredSkus.join(', ') : 'FUB-1270, FUB-1245, RG-RAP2260G, RG-EG105G-V2, DH-CS4018-16ET-190, CS4010-8ET-110, BKV20RGS, BX-800KG'}" 
+                     class="flex-1 p-2.5 text-xs font-mono border border-slate-300 rounded-xl" 
+                     placeholder="Ej: FUB-1270, RG-RAP2260G, DH-CS4018-16ET-190">
+              <button type="button" onclick="AdminApp.saveFeaturedSkus()" class="px-4 py-2 bg-wes-blue hover:bg-wes-dark text-white font-bold rounded-xl text-xs transition shrink-0">
+                Guardar Destacados
+              </button>
+            </div>
           </div>
         </div>
 
@@ -5400,6 +5412,20 @@ const AdminApp = {
       supportNotice: sNotice
     });
     showToast('Mensajes de aviso guardados correctamente.', 'success');
+  },
+
+  saveFeaturedSkus() {
+    if (!PermissionsManager.checkOrAlert('ajustes', 'configurar')) return;
+    const input = document.getElementById('admin-featured-skus-input');
+    if (!input) return;
+
+    const raw = input.value.trim();
+    const skus = raw.split(',').map(s => s.trim()).filter(s => s.length > 0);
+
+    FeatureFlags.saveFlags({
+      featuredSkus: skus
+    });
+    showToast(`Guardados ${skus.length} SKUs para productos destacados en el inicio.`, 'success');
   },
 
   // ========================================================================

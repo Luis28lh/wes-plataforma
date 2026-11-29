@@ -365,222 +365,222 @@
 
   <main>
     <!-- ========================================================= -->
-    <!-- 1. PORTADA E INICIO (HERO SECTION)                        -->
+    <!-- 1. PORTADA COMERCIAL CENTRADA EN PRODUCTOS (INICIO WES)   -->
     <!-- ========================================================= -->
-    <section id="inicio" class="relative min-h-[620px] flex items-center justify-center bg-slate-900 text-white overflow-hidden">
-      <!-- Fondo fotográfico con overlay corporativo -->
-      <div class="absolute inset-0 z-0">
-        <img src="https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=1920&q=80" alt="Tecnología y Seguridad" class="w-full h-full object-cover opacity-25">
-        <div class="absolute inset-0 hero-gradient"></div>
-      </div>
+    <section id="inicio" class="pt-4 pb-8 sm:pt-6 sm:pb-12 bg-white border-b border-slate-200/90">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <!-- 1. BUSCADOR VISIBLE COMERCIAL -->
+        <div class="max-w-2xl mx-auto mb-5 sm:mb-7">
+          <form id="home-search-form" onsubmit="event.preventDefault(); triggerHomeSearch();" class="relative group">
+            <div class="relative flex items-center shadow-md hover:shadow-lg transition-all rounded-full bg-white border-2 border-wes-blue overflow-hidden">
+              <i class="fas fa-search text-wes-blue text-base sm:text-lg pl-4 sm:pl-5 pr-2 pointer-events-none"></i>
+              <input type="text" 
+                     id="home-search-input" 
+                     placeholder="Buscar productos, marcas o modelos..." 
+                     autocomplete="off"
+                     class="w-full py-3 sm:py-3.5 pr-12 text-xs sm:text-sm text-slate-800 placeholder-slate-400 bg-transparent focus:outline-none font-medium">
+              <button type="submit" 
+                      class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 bg-wes-blue hover:bg-wes-dark text-white rounded-full flex items-center justify-center transition active:scale-95"
+                      title="Buscar" 
+                      aria-label="Buscar en el catálogo">
+                <i class="fas fa-arrow-right text-xs"></i>
+              </button>
+            </div>
+          </form>
 
-      <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
-        <div class="max-w-3xl">
-          
-          <div class="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-wes-gold/20 text-wes-gold text-xs font-bold mb-6 border border-wes-gold/30">
-            <i class="fas fa-bolt text-wes-gold"></i>
-            <span>Líderes en Seguridad e Instalaciones Eléctricas en Espaillat</span>
+          <!-- Subtítulo sutil de confianza con acento WES -->
+          <div class="flex items-center justify-center space-x-2 mt-2.5 text-center">
+            <span class="w-8 sm:w-12 h-0.5 bg-wes-gold rounded-full"></span>
+            <span class="text-[11px] sm:text-xs font-semibold text-slate-500 italic">Equipos, instalación y soporte técnico</span>
+            <span class="w-8 sm:w-12 h-0.5 bg-wes-gold rounded-full"></span>
           </div>
+        </div>
 
-          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight sm:leading-tight lg:leading-tight mb-6 font-brand">
-            Soluciones tecnológicas que <span class="text-wes-gold">protegen y conectan</span> lo que más valoras.
-          </h1>
+        <!-- 2. CATEGORÍAS VISUALES COMPACTAS (EXPLORA POR CATEGORÍA) -->
+        <div class="mb-6 sm:mb-8">
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 font-brand tracking-tight mb-3 sm:mb-4">
+            Explora por categoría
+          </h2>
 
-          <p class="text-base sm:text-lg text-slate-300 font-normal leading-relaxed mb-8">
-            Ofrecemos productos confiables, instalaciones organizadas y soporte técnico especializado para hogares, comercios y empresas. Nuestro objetivo es ayudarte a encontrar una solución eficiente y adaptada a tus necesidades reales.
-          </p>
-
-          <!-- 3 Botones Principales -->
-          <div class="flex flex-wrap gap-3 sm:gap-4">
-            <a href="#tienda" class="px-6 py-3.5 bg-wes-gold hover:bg-wes-gold-light text-wes-dark font-extrabold rounded-xl text-sm transition shadow-lg hover:shadow-wes-gold/30 flex items-center space-x-2">
-              <i class="fas fa-store"></i>
-              <span>Ver productos</span>
-            </a>
-            <button onclick="openQuoteModal()" class="px-6 py-3.5 bg-white hover:bg-slate-100 text-wes-blue font-bold rounded-xl text-sm transition shadow-lg flex items-center space-x-2">
-              <i class="fas fa-file-invoice"></i>
-              <span>Solicitar cotización</span>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-4">
+            
+            <!-- 1. Cámaras -->
+            <button type="button" onclick="filterByCategory('Cámaras de Seguridad')" class="group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
+                <img src="https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=200&q=80" alt="Cámaras de Seguridad" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
+              </div>
+              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Cámaras</span>
             </button>
-            <a href="#soporte" class="px-6 py-3.5 bg-slate-800/80 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm border border-slate-700 transition flex items-center space-x-2">
-              <i class="fas fa-wrench text-wes-gold"></i>
-              <span>Solicitar soporte</span>
-            </a>
+
+            <!-- 2. Redes -->
+            <button type="button" onclick="filterByCategory('Redes y Conectividad')" class="group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
+                <img src="https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=200&q=80" alt="Redes y Conectividad" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
+              </div>
+              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Redes</span>
+            </button>
+
+            <!-- 3. Energía -->
+            <button type="button" onclick="filterByCategory('Energía y Respaldo')" class="group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
+                <img src="assets/products/bateria-12v-7a-frontal.png" alt="Energía y Respaldo" class="w-full h-full object-contain p-2 group-hover:scale-110 transition duration-300" loading="lazy">
+              </div>
+              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Energía</span>
+            </button>
+
+            <!-- 4. Eléctrico -->
+            <button type="button" onclick="filterByCategory('Material Eléctrico')" class="group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
+                <img src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=200&q=80" alt="Material Eléctrico" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
+              </div>
+              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Eléctrico</span>
+            </button>
+
+            <!-- 5. Iluminación -->
+            <button type="button" onclick="filterByCategory('Iluminación')" class="group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
+                <img src="https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=200&q=80" alt="Iluminación" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
+              </div>
+              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Iluminación</span>
+            </button>
+
+            <!-- 6. Acceso -->
+            <button type="button" onclick="filterByCategory('Controles de Acceso')" class="group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
+                <img src="assets/came-bxv1000kg.jpg" alt="Controles de Acceso y Portones" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
+              </div>
+              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Acceso</span>
+            </button>
+
           </div>
-
-          <!-- Métricas de Confianza -->
-          <div class="mt-10 sm:mt-12 pt-6 sm:pt-8 border-t border-slate-800/80">
-            <div class="grid grid-cols-3 gap-2 sm:gap-6 text-center sm:text-left items-start">
-              
-              <!-- Métrica 1: +8 Años -->
-              <div class="flex flex-col items-center sm:items-start">
-                <div class="text-base sm:text-2xl lg:text-3xl font-extrabold text-white font-brand tracking-tight flex items-baseline justify-center sm:justify-start gap-1">
-                  <span>+8</span>
-                  <span class="text-xs sm:text-base lg:text-xl font-bold text-slate-200">Años</span>
-                </div>
-                <div class="text-[10px] sm:text-xs text-slate-400 mt-1 leading-tight text-center sm:text-left">
-                  Trayectoria desde 2017
-                </div>
-              </div>
-
-              <!-- Métrica 2: 15 Especialistas -->
-              <div class="flex flex-col items-center sm:items-start border-x border-slate-800/80 sm:border-0 px-1 sm:px-0">
-                <div class="text-base sm:text-2xl lg:text-3xl font-extrabold text-wes-gold font-brand tracking-tight flex items-baseline justify-center sm:justify-start gap-1">
-                  <span>15</span>
-                  <span class="text-xs sm:text-base lg:text-xl font-bold text-wes-gold">Especialistas</span>
-                </div>
-                <div class="text-[10px] sm:text-xs text-slate-400 mt-1 leading-tight text-center sm:text-left">
-                  Equipo técnico y ventas
-                </div>
-              </div>
-
-              <!-- Métrica 3: 100% Garantía -->
-              <div class="flex flex-col items-center sm:items-start">
-                <div class="text-base sm:text-2xl lg:text-3xl font-extrabold text-white font-brand tracking-tight flex items-baseline justify-center sm:justify-start gap-1">
-                  <span>100%</span>
-                  <span class="text-xs sm:text-base lg:text-xl font-bold text-slate-200">Garantía</span>
-                </div>
-                <div class="text-[10px] sm:text-xs text-slate-400 mt-1 leading-tight text-center sm:text-left">
-                  Instalación profesional
-                </div>
-              </div>
-
-            </div>
-          </div>
-
         </div>
-      </div>
-    </section>
 
-    <!-- ========================================================= -->
-    <!-- TRES BENEFICIOS PRINCIPALES                               -->
-    <!-- ========================================================= -->
-    <section class="py-16 bg-white border-b border-slate-200">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- 3. ACCESOS COMPACTOS (SOLICITAR COTIZACIÓN / SOLICITAR SOPORTE) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8 sm:mb-10">
+          <button type="button" 
+                  onclick="openQuoteModal()" 
+                  class="w-full py-3 sm:py-3.5 px-4 rounded-2xl bg-wes-blue hover:bg-wes-dark text-white font-extrabold text-xs sm:text-sm flex items-center justify-center space-x-2.5 shadow-md hover:shadow-lg transition active:scale-98">
+            <i class="fas fa-file-invoice text-sm sm:text-base"></i>
+            <span>Solicitar cotización</span>
+          </button>
           
-          <div class="p-8 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-wes-blue/30 transition-all duration-300 hover:shadow-lg group">
-            <div class="w-14 h-14 rounded-xl bg-blue-100/70 text-wes-blue flex items-center justify-center text-2xl mb-6 group-hover:bg-wes-blue group-hover:text-white transition">
-              <i class="fas fa-comments"></i>
-            </div>
-            <h3 class="text-lg font-bold text-slate-900 mb-2 font-brand uppercase tracking-wide">Asesoría Personalizada</h3>
-            <p class="text-sm text-slate-600 leading-relaxed">
-              Analizamos las necesidades de cada cliente para recomendarle los productos y servicios más adecuados, optimizando su inversión.
-            </p>
-          </div>
-
-          <div class="p-8 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-wes-blue/30 transition-all duration-300 hover:shadow-lg group">
-            <div class="w-14 h-14 rounded-xl bg-amber-100/70 text-amber-700 flex items-center justify-center text-2xl mb-6 group-hover:bg-wes-gold group-hover:text-wes-dark transition">
-              <i class="fas fa-tools"></i>
-            </div>
-            <h3 class="text-lg font-bold text-slate-900 mb-2 font-brand uppercase tracking-wide">Instalación Profesional</h3>
-            <p class="text-sm text-slate-600 leading-relaxed">
-              Realizamos instalaciones organizadas, seguras y adaptadas a las condiciones de cada espacio residencial, comercial o industrial.
-            </p>
-          </div>
-
-          <div class="p-8 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-wes-blue/30 transition-all duration-300 hover:shadow-lg group">
-            <div class="w-14 h-14 rounded-xl bg-emerald-100/70 text-emerald-700 flex items-center justify-center text-2xl mb-6 group-hover:bg-emerald-600 group-hover:text-white transition">
-              <i class="fas fa-shield-alt"></i>
-            </div>
-            <h3 class="text-lg font-bold text-slate-900 mb-2 font-brand uppercase tracking-wide">Soporte Técnico Continuo</h3>
-            <p class="text-sm text-slate-600 leading-relaxed">
-              Acompañamos al cliente antes, durante y después de cada instalación, garantizando la operatividad continua de sus equipos.
-            </p>
-          </div>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- CATEGORÍAS DESTACADAS Y CTA INTERMEDIO                    -->
-    <!-- ========================================================= -->
-    <section class="py-16 bg-slate-100/70">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-12">
-          <span class="text-xs font-bold tracking-widest text-wes-blue uppercase">Gama de Soluciones</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 font-brand">Categorías Destacadas</h2>
-          <p class="text-sm text-slate-600 mt-2">Tecnología de vanguardia para la seguridad, el control y la eficiencia.</p>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          
-          <div onclick="scrollToSection('tienda')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-wes-blue transition group">
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-wes-blue flex items-center justify-center text-xl mb-4 group-hover:bg-wes-blue group-hover:text-white transition">
-              <i class="fas fa-video"></i>
-            </div>
-            <h4 class="font-bold text-sm text-slate-900 group-hover:text-wes-blue transition">Cámaras y CCTV</h4>
-            <p class="text-xs text-slate-500 mt-1">IP, HD, domo y PTZ</p>
-          </div>
-
-          <div onclick="scrollToSection('tienda')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-wes-blue transition group">
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-wes-blue flex items-center justify-center text-xl mb-4 group-hover:bg-wes-blue group-hover:text-white transition">
-              <i class="fas fa-id-card"></i>
-            </div>
-            <h4 class="font-bold text-sm text-slate-900 group-hover:text-wes-blue transition">Controles de Acceso</h4>
-            <p class="text-xs text-slate-500 mt-1">Facial, huella y RFID</p>
-          </div>
-
-          <div onclick="scrollToSection('tienda')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-wes-blue transition group">
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-wes-blue flex items-center justify-center text-xl mb-4 group-hover:bg-wes-blue group-hover:text-white transition">
-              <i class="fas fa-lock"></i>
-            </div>
-            <h4 class="font-bold text-sm text-slate-900 group-hover:text-wes-blue transition">Cerraduras Inteligentes</h4>
-            <p class="text-xs text-slate-500 mt-1">Digitales y magnéticas</p>
-          </div>
-
-          <div onclick="scrollToSection('tienda')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-wes-blue transition group">
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-wes-blue flex items-center justify-center text-xl mb-4 group-hover:bg-wes-blue group-hover:text-white transition">
-              <i class="fas fa-microchip"></i>
-            </div>
-            <h4 class="font-bold text-sm text-slate-900 group-hover:text-wes-blue transition">Automatización</h4>
-            <p class="text-xs text-slate-500 mt-1">Domótica y control remoto</p>
-          </div>
-
-          <div onclick="scrollToSection('tienda')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-wes-blue transition group">
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-wes-blue flex items-center justify-center text-xl mb-4 group-hover:bg-wes-blue group-hover:text-white transition">
-              <i class="fas fa-network-wired"></i>
-            </div>
-            <h4 class="font-bold text-sm text-slate-900 group-hover:text-wes-blue transition">Redes y Conectividad</h4>
-            <p class="text-xs text-slate-500 mt-1">Switches PoE y cableado</p>
-          </div>
-
-          <div onclick="scrollToSection('tienda')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-wes-blue transition group">
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-wes-blue flex items-center justify-center text-xl mb-4 group-hover:bg-wes-blue group-hover:text-white transition">
-              <i class="fas fa-ethernet"></i>
-            </div>
-            <h4 class="font-bold text-sm text-slate-900 group-hover:text-wes-blue transition">Cables y Conectores</h4>
-            <p class="text-xs text-slate-500 mt-1">UTP Cat6 100% cobre</p>
-          </div>
-
-          <div onclick="scrollToSection('tienda')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-wes-blue transition group">
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-wes-blue flex items-center justify-center text-xl mb-4 group-hover:bg-wes-blue group-hover:text-white transition">
-              <i class="fas fa-plug"></i>
-            </div>
-            <h4 class="font-bold text-sm text-slate-900 group-hover:text-wes-blue transition">Fuentes y Respaldo</h4>
-            <p class="text-xs text-slate-500 mt-1">Cajas de poder y baterías</p>
-          </div>
-
-          <div onclick="scrollToSection('tienda')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-wes-blue transition group">
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-wes-blue flex items-center justify-center text-xl mb-4 group-hover:bg-wes-blue group-hover:text-white transition">
-              <i class="fas fa-bell"></i>
-            </div>
-            <h4 class="font-bold text-sm text-slate-900 group-hover:text-wes-blue transition">Alarmas y Sensores</h4>
-            <p class="text-xs text-slate-500 mt-1">Kits inalámbricos WiFi/GSM</p>
-          </div>
-
-        </div>
-
-        <!-- Banner de Llamado a la Acción -->
-        <div class="mt-12 bg-wes-blue text-white rounded-2xl p-8 sm:p-10 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
-          <div class="max-w-xl text-center md:text-left">
-            <h3 class="text-xl sm:text-2xl font-bold font-brand text-wes-gold">¿Necesitas ayuda para seleccionar la solución correcta?</h3>
-            <p class="text-sm text-slate-200 mt-2">
-              Cuéntanos qué deseas proteger, controlar o automatizar. Nuestro equipo evaluará tu necesidad y preparará una recomendación personalizada sin compromiso.
-            </p>
-          </div>
-          <a href="#contacto" class="px-6 py-3.5 bg-wes-gold hover:bg-wes-gold-light text-wes-dark font-extrabold rounded-xl text-sm transition shadow-lg whitespace-nowrap">
-            Solicitar asesoría
+          <a href="#soporte" 
+             class="w-full py-3 sm:py-3.5 px-4 rounded-2xl bg-[#F5B300] hover:bg-[#e0a400] text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center space-x-2.5 shadow-md hover:shadow-lg transition active:scale-98">
+            <i class="fas fa-headset text-sm sm:text-base"></i>
+            <span>Solicitar soporte</span>
           </a>
+        </div>
+
+        <!-- 4. PRODUCTOS DESTACADOS (SELECCIÓN WES) -->
+        <div class="mb-10 sm:mb-12">
+          <div class="flex items-center justify-between mb-3 sm:mb-4">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 font-brand tracking-tight">
+              Productos destacados
+            </h2>
+            <button type="button" 
+                    onclick="scrollToSection('tienda')" 
+                    class="text-xs sm:text-sm font-bold text-wes-blue hover:text-wes-dark flex items-center space-x-1 group">
+              <span>Ver todos</span>
+              <i class="fas fa-chevron-right text-[10px] group-hover:translate-x-0.5 transition-transform"></i>
+            </button>
+          </div>
+
+          <!-- Cuadrícula 2 columnas móvil y 4 en escritorio -->
+          <div id="home-featured-grid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            <!-- Renderizado dinámicamente mediante renderHomeFeaturedProducts() en app.js -->
+          </div>
+        </div>
+
+        <!-- 5. PROMOCIONES ACTIVAS (Visible solo si hay ofertas verificadas) -->
+        <div id="home-promotions-section" class="hidden mb-10 sm:mb-12 bg-rose-50/70 border border-rose-200/90 rounded-2xl p-4 sm:p-6 shadow-xs">
+          <div class="flex items-center justify-between mb-3 sm:mb-4">
+            <div class="flex items-center space-x-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse"></span>
+              <h2 class="text-base sm:text-lg font-extrabold text-rose-950 font-brand tracking-tight">
+                Promociones verificadas
+              </h2>
+            </div>
+            <button type="button" 
+                    onclick="filterByCategory('ofertas')" 
+                    class="text-xs sm:text-sm font-bold text-rose-700 hover:text-rose-900 flex items-center space-x-1 group">
+              <span>Ver todas las ofertas</span>
+              <i class="fas fa-chevron-right text-[10px] group-hover:translate-x-0.5 transition-transform"></i>
+            </button>
+          </div>
+
+          <div id="home-promotions-grid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            <!-- Renderizado dinámicamente con promociones verificadas -->
+          </div>
+        </div>
+
+        <!-- 6. SOLUCIONES POR NECESIDAD -->
+        <div class="mb-8 sm:mb-10">
+          <div class="flex items-center justify-between mb-3 sm:mb-4">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 font-brand tracking-tight">
+              Soluciones para ti
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            
+            <!-- Solución 1: Respaldo eléctrico -->
+            <button type="button" 
+                    onclick="handleSolutionFilter('respaldo-electrico')" 
+                    class="group p-4 rounded-2xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-wes-blue/40 shadow-xs hover:shadow-md transition text-left flex items-center justify-between overflow-hidden">
+              <div class="pr-3">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900 block font-brand leading-tight group-hover:text-wes-blue transition">
+                  Respaldo eléctrico
+                </span>
+                <span class="w-6 h-0.5 bg-wes-gold block mt-1.5 rounded-full"></span>
+                <span class="text-[11px] text-slate-500 mt-1 block">Inversores, baterías y UPS</span>
+              </div>
+              <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+                <img src="assets/products/bateria-12v-7a-frontal.png" alt="Respaldo Eléctrico" class="max-h-full max-w-full object-contain group-hover:scale-105 transition" loading="lazy">
+              </div>
+            </button>
+
+            <!-- Solución 2: Seguridad para tu negocio -->
+            <button type="button" 
+                    onclick="handleSolutionFilter('seguridad-negocio')" 
+                    class="group p-4 rounded-2xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-wes-blue/40 shadow-xs hover:shadow-md transition text-left flex items-center justify-between overflow-hidden">
+              <div class="pr-3">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900 block font-brand leading-tight group-hover:text-wes-blue transition">
+                  Seguridad para tu negocio
+                </span>
+                <span class="w-6 h-0.5 bg-wes-gold block mt-1.5 rounded-full"></span>
+                <span class="text-[11px] text-slate-500 mt-1 block">CCTV, domos y biométricos</span>
+              </div>
+              <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+                <img src="https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=200&q=80" alt="Seguridad para tu Negocio" class="max-h-full max-w-full object-cover group-hover:scale-105 transition" loading="lazy">
+              </div>
+            </button>
+
+            <!-- Solución 3: Automatización de Portones -->
+            <button type="button" 
+                    onclick="handleSolutionFilter('porton-automatico')" 
+                    class="group p-4 rounded-2xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-wes-blue/40 shadow-xs hover:shadow-md transition text-left flex items-center justify-between overflow-hidden">
+              <div class="pr-3">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900 block font-brand leading-tight group-hover:text-wes-blue transition">
+                  Automatización de portón
+                </span>
+                <span class="w-6 h-0.5 bg-wes-gold block mt-1.5 rounded-full"></span>
+                <span class="text-[11px] text-slate-500 mt-1 block">Motores CAME y controles</span>
+              </div>
+              <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+                <img src="assets/came-bxv1000kg.jpg" alt="Motores de Portón" class="max-h-full max-w-full object-cover group-hover:scale-105 transition" loading="lazy">
+              </div>
+            </button>
+
+          </div>
+        </div>
+
+        <!-- 7. INFORMACIÓN BREVE DE CONFIANZA -->
+        <div class="flex items-center justify-center py-2.5 px-4 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
+          <div class="flex items-center space-x-2 text-xs font-semibold text-slate-600">
+            <i class="fas fa-map-marker-alt text-amber-500"></i>
+            <span>Atención en Moca · Instalación y soporte técnico profesional</span>
+          </div>
         </div>
 
       </div>
