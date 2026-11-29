@@ -778,7 +778,13 @@ function syncCategoryPillsUI(categoryName) {
 function filterByCategory(categoryName, subcategoryOrSlug = null, skipScroll = false) {
   AppState.selectedCategory = categoryName || 'all';
   AppState.selectedSubcategory = subcategoryOrSlug || null;
+  AppState.searchQuery = ''; // Limpiar búsqueda previa para no interferir con la categoría seleccionada
   AppState.catalogVisibleCount = AppState.catalogPageSize || 24;
+
+  const catalogSearchInput = document.getElementById('search-input');
+  if (catalogSearchInput) catalogSearchInput.value = '';
+  const homeSearchInput = document.getElementById('home-search-input');
+  if (homeSearchInput) homeSearchInput.value = '';
 
   const catSelect = document.getElementById('category-filter');
   if (catSelect) {
@@ -975,17 +981,19 @@ window.triggerHomeSearch = triggerHomeSearch;
  * @param {string} solutionKey - Clave de la solución seleccionada
  */
 function handleSolutionFilter(solutionKey) {
-  if (solutionKey === 'respaldo-electrico') {
-    filterByCategory('Energía y Respaldo');
-  } else if (solutionKey === 'seguridad-negocio') {
-    filterByCategory('Cámaras de Seguridad');
-  } else if (solutionKey === 'porton-automatico') {
-    filterByCategory('Controles de Acceso');
-  } else if (solutionKey === 'wifi-redes') {
-    filterByCategory('Redes y Conectividad');
-  } else {
-    filterByCategory('all');
-  }
+  const flags = (typeof FeatureFlags !== 'undefined') 
+    ? FeatureFlags.getFlags() 
+    : (window.FeatureFlags ? window.FeatureFlags.getFlags() : {});
+
+  const mapping = flags.solutionFilters || {
+    'respaldo-electrico': 'Energía y Respaldo',
+    'seguridad-negocio': 'Cámaras de Seguridad',
+    'porton-automatico': 'Controles de Acceso',
+    'wifi-redes': 'Redes y Conectividad'
+  };
+
+  const targetCategory = mapping[solutionKey] || 'all';
+  filterByCategory(targetCategory);
 }
 window.handleSolutionFilter = handleSolutionFilter;
 
@@ -996,28 +1004,78 @@ function renderHomeFeaturedProducts() {
   const grid = document.getElementById('home-featured-grid');
   if (!grid) return;
 
-  let products = StorageService.getProducts();
-  if (!products || products.length === 0) {
-    products = (typeof INITIAL_PRODUCTS !== 'undefined' ? INITIAL_PRODUCTS : []);
+  let rawProducts = StorageService.getProducts();
+  if (!rawProducts || rawProducts.length === 0) {
+    rawProducts = (typeof INITIAL_PRODUCTS !== 'undefined' ? INITIAL_PRODUCTS : []);
   }
+
+  // Filtrar solo productos activos y no retirados del catálogo comercial
+  const products = rawProducts.filter(p => p.active !== false && p.activo !== false);
 
   const flags = (typeof FeatureFlags !== 'undefined') 
     ? FeatureFlags.getFlags() 
     : (window.FeatureFlags ? window.FeatureFlags.getFlags() : { showPrices: true, enableQuotes: true });
+
+  const homeSections = flags.homeSections || {
+    search: true,
+    categories: true,
+    quickActions: true,
+    featured: true,
+    promotions: true,
+    solutions: true,
+    trustBanner: true
+  };
+
+  // Visibilidad de bloques en el inicio según Feature Flags
+  const searchBlock = document.getElementById('home-search-form')?.parentElement;
+  if (searchBlock) searchBlock.style.display = homeSections.search ? '' : 'none';
+
+  const catBlock = document.querySelector('#inicio .grid-cols-3')?.parentElement;
+  if (catBlock) catBlock.style.display = homeSections.categories ? '' : 'none';
+
+  const quickActionsBlock = document.querySelector('#inicio button[onclick="openQuoteModal()"]')?.parentElement;
+  if (quickActionsBlock) quickActionsBlock.style.display = homeSections.quickActions ? '' : 'none';
+
+  const featuredContainer = grid.parentElement;
+  if (featuredContainer) featuredContainer.style.display = homeSections.featured ? '' : 'none';
+
+  const solutionsBlock = document.querySelector('#inicio button[onclick^="handleSolutionFilter"]')?.closest('.mb-8, .sm\\:mb-10');
+  if (solutionsBlock) solutionsBlock.style.display = homeSections.solutions ? '' : 'none';
+
+  const trustBannerBlock = document.querySelector('#inicio .fa-map-marker-alt')?.closest('.py-2\\.5, .rounded-xl');
+  if (trustBannerBlock) trustBannerBlock.style.display = homeSections.trustBanner ? '' : 'none';
 
   // Selección honesta de productos destacados WES (administrables o representativos con foto clara y alta demanda)
   const configuredFeaturedSkus = Array.isArray(flags.featuredSkus) && flags.featuredSkus.length > 0 
     ? flags.featuredSkus 
     : ['FUB-1270', 'FUB-1245', 'RG-RAP2260G', 'RG-EG105G-V2', 'DH-CS4018-16ET-190', 'CS4010-8ET-110', 'BKV20RGS', 'BX-800KG'];
 
-  let featuredList = products.filter(p => {
-    const sku = String(p.code || p.codigo || '');
-    return configuredFeaturedSkus.some(pref => sku.includes(pref) || pref === sku) || p.destacado || p.featured;
+  // Preservar orden configurado explícitamente en el arreglo de SKUs
+  let featuredList = [];
+  configuredFeaturedSkus.forEach(skuCode => {
+    const found = products.find(p => {
+      const code = String(p.code || p.codigo || '');
+      return code === skuCode || code.includes(skuCode);
+    });
+    if (found && !featuredList.includes(found)) {
+      featuredList.push(found);
+    }
   });
 
-  // Asegurar diversidad de categorías y limitar a 4 u 8 productos
+  // Si faltan, completar con otros marcados como destacados en el catálogo
+  products.forEach(p => {
+    if ((p.destacado || p.featured) && !featuredList.includes(p)) {
+      featuredList.push(p);
+    }
+  });
+
+  // Asegurar diversidad de categorías y limitar a 8 productos
   if (featuredList.length < 4) {
-    featuredList = products.slice(0, 8);
+    products.forEach(p => {
+      if (!featuredList.includes(p) && featuredList.length < 8) {
+        featuredList.push(p);
+      }
+    });
   } else {
     featuredList = featuredList.slice(0, 8);
   }
@@ -1068,58 +1126,79 @@ function renderHomeFeaturedProducts() {
     `;
   }).join('');
 
-  // 5. Renderizado de Promociones Verificadas (Si existen ofertas activas)
+  // 5. Renderizado de Promociones Verificadas (Con verificación de vencimiento)
   const promoSection = document.getElementById('home-promotions-section');
   const promoGrid = document.getElementById('home-promotions-grid');
   if (promoSection && promoGrid) {
-    const verifiedOffers = products.filter(p => !!(p.en_oferta || p.is_offer || p.tipo_promocion === 'oferta'));
-    if (verifiedOffers.length > 0) {
-      promoSection.classList.remove('hidden');
-      promoGrid.innerHTML = verifiedOffers.slice(0, 4).map(product => {
-        const sku = product.code || product.codigo || '';
-        const hasDiscount = product.precio_anterior && product.precio_anterior > (product.price || 0);
-        const discountPct = hasDiscount ? Math.round((1 - (product.price / product.precio_anterior)) * 100) : null;
-
-        return `
-          <div onclick="openProductDetailModal('${product.id}')" class="bg-white rounded-2xl border border-rose-200/90 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-4 flex flex-col justify-between group cursor-pointer hover:border-rose-400">
-            <div>
-              <div class="relative h-32 sm:h-40 bg-white rounded-xl flex items-center justify-center p-2 mb-2 sm:mb-3 overflow-hidden border border-rose-100 group-hover:bg-rose-50/30 transition">
-                <img src="${product.image}" alt="${product.name}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300" loading="lazy">
-                <span class="absolute top-1.5 left-1.5 text-[9px] font-black px-1.5 py-0.5 rounded-full bg-rose-600 text-white shadow-xs flex items-center space-x-0.5 animate-pulse">
-                  <i class="fas fa-fire-alt text-amber-300 text-[9px]"></i>
-                  <span>${discountPct ? `-${discountPct}%` : 'OFERTA'}</span>
-                </span>
-                <span class="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 bg-slate-900/80 text-white rounded">
-                  ${product.brand || 'WES'}
-                </span>
-              </div>
-
-              <div class="text-[9px] font-mono font-bold text-slate-400 uppercase truncate mb-0.5">
-                SKU: ${sku}
-              </div>
-              <h3 class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-rose-600 transition min-h-[32px] sm:min-h-[36px]">
-                ${product.name}
-              </h3>
-            </div>
-
-            <div class="mt-3 pt-2.5 border-t border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2" onclick="event.stopPropagation()">
-              <div class="flex flex-col">
-                ${hasDiscount ? `<span class="text-[10px] line-through text-slate-400 font-bold leading-none">RD$ ${Number(product.precio_anterior).toLocaleString()}</span>` : ''}
-                <span class="text-xs sm:text-base font-black text-rose-600 font-brand leading-tight">RD$ ${Number(product.price || 0).toLocaleString()}</span>
-              </div>
-              <button type="button" 
-                      onclick="addToQuote('${product.id}', event)" 
-                      class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center justify-center space-x-1.5 shadow-2xs active:scale-95 shrink-0"
-                      title="Agregar oferta a cotización">
-                <i class="fas fa-cart-plus text-xs"></i>
-                <span>Cotizar</span>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    } else {
+    if (!homeSections.promotions) {
       promoSection.classList.add('hidden');
+    } else {
+      const now = new Date();
+      const verifiedOffers = products.filter(p => {
+        const isOffer = !!(p.en_oferta || p.is_offer || p.tipo_promocion === 'oferta');
+        if (!isOffer) return false;
+
+        // Ocultar promociones con fecha de inicio futura o de vencimiento expirada
+        if (p.fecha_inicio_promo) {
+          const start = new Date(p.fecha_inicio_promo);
+          if (!isNaN(start.getTime()) && now < start) return false;
+        }
+        if (p.fecha_fin_promo || p.vencimiento_promo) {
+          const end = new Date(p.fecha_fin_promo || p.vencimiento_promo);
+          if (!isNaN(end.getTime()) && now > end) return false;
+        }
+        return true;
+      });
+
+      if (verifiedOffers.length > 0) {
+        promoSection.classList.remove('hidden');
+        const maxPromos = flags.promotionsConfig?.maxPromos || 4;
+        promoGrid.innerHTML = verifiedOffers.slice(0, maxPromos).map(product => {
+          const sku = product.code || product.codigo || '';
+          const hasDiscount = product.precio_anterior && product.precio_anterior > (product.price || 0);
+          const discountPct = hasDiscount ? Math.round((1 - (product.price / product.precio_anterior)) * 100) : null;
+
+          return `
+            <div onclick="openProductDetailModal('${product.id}')" class="bg-white rounded-2xl border border-rose-200/90 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-4 flex flex-col justify-between group cursor-pointer hover:border-rose-400">
+              <div>
+                <div class="relative h-32 sm:h-40 bg-white rounded-xl flex items-center justify-center p-2 mb-2 sm:mb-3 overflow-hidden border border-rose-100 group-hover:bg-rose-50/30 transition">
+                  <img src="${product.image}" alt="${product.name}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300" loading="lazy">
+                  <span class="absolute top-1.5 left-1.5 text-[9px] font-black px-1.5 py-0.5 rounded-full bg-rose-600 text-white shadow-xs flex items-center space-x-0.5 animate-pulse">
+                    <i class="fas fa-fire-alt text-amber-300 text-[9px]"></i>
+                    <span>${discountPct ? `-${discountPct}%` : 'OFERTA'}</span>
+                  </span>
+                  <span class="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 bg-slate-900/80 text-white rounded">
+                    ${product.brand || 'WES'}
+                  </span>
+                </div>
+
+                <div class="text-[9px] font-mono font-bold text-slate-400 uppercase truncate mb-0.5">
+                  SKU: ${sku}
+                </div>
+                <h3 class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-rose-600 transition min-h-[32px] sm:min-h-[36px]">
+                  ${product.name}
+                </h3>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2" onclick="event.stopPropagation()">
+                <div class="flex flex-col">
+                  ${hasDiscount ? `<span class="text-[10px] line-through text-slate-400 font-bold leading-none">RD$ ${Number(product.precio_anterior).toLocaleString()}</span>` : ''}
+                  <span class="text-xs sm:text-base font-black text-rose-600 font-brand leading-tight">RD$ ${Number(product.price || 0).toLocaleString()}</span>
+                </div>
+                <button type="button" 
+                        onclick="addToQuote('${product.id}', event)" 
+                        class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center justify-center space-x-1.5 shadow-2xs active:scale-95 shrink-0"
+                        title="Agregar oferta a cotización">
+                  <i class="fas fa-cart-plus text-xs"></i>
+                  <span>Cotizar</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        promoSection.classList.add('hidden');
+      }
     }
   }
 }

@@ -91,8 +91,10 @@ const WesDB = (function() {
         'alarmas': 'Alarmas y Sensores',
         'automatizacion': 'Automatización y Domótica',
         'grabadores': 'Grabadores DVR y NVR',
-        'intercom': 'Videoporteros e Intercomunicadores',
         'accesorios': 'Accesorios de Instalación',
+        'electrico': 'Material Eléctrico',
+        'material-electrico': 'Material Eléctrico',
+        'iluminacion': 'Iluminación',
         'otros': 'Accesorios de Instalación'
       };
 
@@ -139,8 +141,10 @@ const WesDB = (function() {
                   codigo: p.codigo,
                   brand: (localRef && localRef.brand && localRef.brand !== 'WES') ? localRef.brand : (p.marca || 'WES'),
                   marca: (localRef && localRef.marca && localRef.marca !== 'WES') ? localRef.marca : (p.marca || 'WES'),
-                  category: catName,
-                  categoria_id: p.categoria_id,
+                  category: (localRef && localRef.category) ? localRef.category : catName,
+                  categoria_id: (localRef && localRef.categoria_id) ? localRef.categoria_id : p.categoria_id,
+                  category_ids: (localRef && localRef.category_ids) ? localRef.category_ids : (p.category_ids || []),
+                  subcategoria_id: (localRef && localRef.subcategoria_id) ? localRef.subcategoria_id : (p.subcategoria_id || null),
                   description: (localRef && localRef.description && localRef.description.length > (p.descripcion || '').length) ? localRef.description : (p.descripcion || ''),
                   descripcion: (localRef && localRef.descripcion && localRef.descripcion.length > (p.descripcion || '').length) ? localRef.descripcion : (p.descripcion || ''),
                   features: Array.isArray(p.caracteristicas) && p.caracteristicas.length > 0 ? p.caracteristicas : ((localRef && localRef.features) || []),

@@ -4929,10 +4929,10 @@ const AdminApp = {
           <div class="pt-4 border-t border-slate-200">
             <h4 class="text-xs font-bold text-slate-800 mb-1 flex items-center space-x-1.5">
               <i class="fas fa-star text-amber-500"></i>
-              <span>Productos Destacados en el Inicio (SKUs prioritarios)</span>
+              <span>Productos Destacados en el Inicio (SKUs prioritarios y orden)</span>
             </h4>
-            <p class="text-[11px] text-slate-500 mb-2">Ingresa los SKUs o códigos de los productos separados por comas. Se mostrarán prioritariamente en la cuadrícula comercial de inicio.</p>
-            <div class="flex flex-col sm:flex-row gap-2">
+            <p class="text-[11px] text-slate-500 mb-2">Ingresa los SKUs o códigos de los productos separados por comas. El orden en el que los escribas determinará el orden en la cuadrícula comercial.</p>
+            <div class="flex flex-col sm:flex-row gap-2 mb-4">
               <input type="text" id="admin-featured-skus-input" 
                      value="${Array.isArray(flags.featuredSkus) ? flags.featuredSkus.join(', ') : 'FUB-1270, FUB-1245, RG-RAP2260G, RG-EG105G-V2, DH-CS4018-16ET-190, CS4010-8ET-110, BKV20RGS, BX-800KG'}" 
                      class="flex-1 p-2.5 text-xs font-mono border border-slate-300 rounded-xl" 
@@ -4940,6 +4940,37 @@ const AdminApp = {
               <button type="button" onclick="AdminApp.saveFeaturedSkus()" class="px-4 py-2 bg-wes-blue hover:bg-wes-dark text-white font-bold rounded-xl text-xs transition shrink-0">
                 Guardar Destacados
               </button>
+            </div>
+
+            <!-- Visibilidad de Secciones del Inicio -->
+            <div class="mt-4 pt-3 border-t border-slate-100">
+              <h5 class="text-xs font-bold text-slate-700 mb-2">Visibilidad de Bloques Comerciales en el Inicio</h5>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded-lg border border-slate-200 cursor-pointer">
+                  <input type="checkbox" id="admin-section-search" ${(flags.homeSections?.search !== false) ? 'checked' : ''} onchange="AdminApp.updateHomeSectionToggle('search', this.checked)">
+                  <span class="font-medium text-slate-700">Buscador</span>
+                </label>
+                <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded-lg border border-slate-200 cursor-pointer">
+                  <input type="checkbox" id="admin-section-categories" ${(flags.homeSections?.categories !== false) ? 'checked' : ''} onchange="AdminApp.updateHomeSectionToggle('categories', this.checked)">
+                  <span class="font-medium text-slate-700">Categorías</span>
+                </label>
+                <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded-lg border border-slate-200 cursor-pointer">
+                  <input type="checkbox" id="admin-section-quick" ${(flags.homeSections?.quickActions !== false) ? 'checked' : ''} onchange="AdminApp.updateHomeSectionToggle('quickActions', this.checked)">
+                  <span class="font-medium text-slate-700">Cotizar / Soporte</span>
+                </label>
+                <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded-lg border border-slate-200 cursor-pointer">
+                  <input type="checkbox" id="admin-section-featured" ${(flags.homeSections?.featured !== false) ? 'checked' : ''} onchange="AdminApp.updateHomeSectionToggle('featured', this.checked)">
+                  <span class="font-medium text-slate-700">Destacados</span>
+                </label>
+                <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded-lg border border-slate-200 cursor-pointer">
+                  <input type="checkbox" id="admin-section-promos" ${(flags.homeSections?.promotions !== false) ? 'checked' : ''} onchange="AdminApp.updateHomeSectionToggle('promotions', this.checked)">
+                  <span class="font-medium text-slate-700">Promociones</span>
+                </label>
+                <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded-lg border border-slate-200 cursor-pointer">
+                  <input type="checkbox" id="admin-section-solutions" ${(flags.homeSections?.solutions !== false) ? 'checked' : ''} onchange="AdminApp.updateHomeSectionToggle('solutions', this.checked)">
+                  <span class="font-medium text-slate-700">Soluciones</span>
+                </label>
+              </div>
             </div>
           </div>
         </div>
@@ -5426,6 +5457,18 @@ const AdminApp = {
       featuredSkus: skus
     });
     showToast(`Guardados ${skus.length} SKUs para productos destacados en el inicio.`, 'success');
+  },
+
+  updateHomeSectionToggle(sectionKey, isVisible) {
+    if (!PermissionsManager.checkOrAlert('ajustes', 'configurar')) return;
+    const currentFlags = FeatureFlags.getFlags();
+    const currentSections = Object.assign({}, currentFlags.homeSections || {});
+    currentSections[sectionKey] = isVisible;
+
+    FeatureFlags.saveFlags({
+      homeSections: currentSections
+    });
+    showToast(`Visibilidad del bloque [${sectionKey}] actualizada.`, 'info');
   },
 
   // ========================================================================

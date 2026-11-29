@@ -17,6 +17,25 @@ const DEFAULT_FEATURE_FLAGS = {
     'FUB-1270', 'FUB-1245', 'RG-RAP2260G', 'RG-EG105G-V2',
     'DH-CS4018-16ET-190', 'CS4010-8ET-110', 'BKV20RGS', 'BX-800KG'
   ],
+  homeSections: {
+    search: true,
+    categories: true,
+    quickActions: true,
+    featured: true,
+    promotions: true,
+    solutions: true,
+    trustBanner: true
+  },
+  promotionsConfig: {
+    autoHideExpired: true,
+    maxPromos: 4
+  },
+  solutionFilters: {
+    'respaldo-electrico': 'Energía y Respaldo',
+    'seguridad-negocio': 'Cámaras de Seguridad',
+    'porton-automatico': 'Controles de Acceso',
+    'wifi-redes': 'Redes y Conectividad'
+  },
   activeCategories: [
     "Cámaras de Seguridad",
     "CCTV y Cámaras",
@@ -130,16 +149,22 @@ const FeatureFlags = {
   }
 };
 
-window.FeatureFlags = FeatureFlags;
+if (typeof window !== 'undefined') {
+  window.FeatureFlags = FeatureFlags;
 
-// Escuchar cambios entre pestañas (StorageEvent)
-window.addEventListener('storage', (e) => {
-  if (e.key === FeatureFlags.STORAGE_KEY) {
-    try {
-      const updated = JSON.parse(e.newValue || '{}');
-      window.dispatchEvent(new CustomEvent('wes_flags_changed', { detail: updated }));
-    } catch (err) {
-      // ignore
+  // Escuchar cambios entre pestañas (StorageEvent)
+  window.addEventListener('storage', (e) => {
+    if (e.key === FeatureFlags.STORAGE_KEY) {
+      try {
+        const updated = JSON.parse(e.newValue || '{}');
+        window.dispatchEvent(new CustomEvent('wes_flags_changed', { detail: updated }));
+      } catch (err) {
+        // ignore
+      }
     }
-  }
-});
+  });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { DEFAULT_FEATURE_FLAGS, FeatureFlags };
+}
