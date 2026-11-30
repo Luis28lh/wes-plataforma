@@ -262,6 +262,38 @@ function applyFeatureFlags() {
       supportNoticeBox.classList.add('hidden');
     }
   }
+
+  // Control de menú lateral móvil (drawer) y botón de tres líneas (hamburguesa)
+  const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenuDrawer = document.getElementById('mobile-menu-drawer');
+  const isDrawerEnabled = flags.enableMobileDrawer !== false;
+
+  if (mobileMenuBtn) {
+    if (isDrawerEnabled) {
+      mobileMenuBtn.style.display = '';
+      mobileMenuBtn.classList.remove('hidden');
+      mobileMenuBtn.removeAttribute('aria-hidden');
+    } else {
+      mobileMenuBtn.style.display = 'none';
+      mobileMenuBtn.classList.add('hidden');
+      mobileMenuBtn.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  if (mobileMenuDrawer) {
+    if (isDrawerEnabled) {
+      mobileMenuDrawer.style.display = '';
+      mobileMenuDrawer.classList.remove('hidden', 'pointer-events-none');
+    } else {
+      mobileMenuDrawer.style.display = 'none';
+      mobileMenuDrawer.classList.add('hidden', 'pointer-events-none', 'translate-x-full');
+      mobileMenuDrawer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('overflow-hidden');
+      if (document.body.style.overflow === 'hidden') {
+        document.body.style.overflow = '';
+      }
+    }
+  }
 }
 
 // Función utilitaria precisa para emparejar categorías y subcategorías reales
@@ -2177,6 +2209,9 @@ function setupEventListeners() {
 
   // Menú móvil
   window.openMobileMenu = function() {
+    if (window.FeatureFlags && window.FeatureFlags.getFlags().enableMobileDrawer === false) {
+      return false;
+    }
     const mobileMenuDrawer = document.getElementById('mobile-menu-drawer');
     if (mobileMenuDrawer) {
       mobileMenuDrawer.classList.remove('translate-x-full');
@@ -2189,6 +2224,9 @@ function setupEventListeners() {
     if (mobileMenuDrawer) {
       mobileMenuDrawer.classList.add('translate-x-full');
       document.body.classList.remove('overflow-hidden');
+      if (document.body.style.overflow === 'hidden') {
+        document.body.style.overflow = '';
+      }
     }
   };
 
@@ -5502,12 +5540,13 @@ window.closeClientQuotesModal = closeClientQuotesModal;
 window.openClientSupportModal = openClientSupportModal;
 window.closeClientSupportModal = closeClientSupportModal;
 window.openMobileMenu = window.openMobileMenu || function() {
+  if (window.FeatureFlags && window.FeatureFlags.getFlags().enableMobileDrawer === false) return false;
   const d = document.getElementById('mobile-menu-drawer');
   if (d) { d.classList.remove('translate-x-full'); document.body.classList.add('overflow-hidden'); }
 };
 window.closeMobileMenu = window.closeMobileMenu || function() {
   const d = document.getElementById('mobile-menu-drawer');
-  if (d) { d.classList.add('translate-x-full'); document.body.classList.remove('overflow-hidden'); }
+  if (d) { d.classList.add('translate-x-full'); document.body.classList.remove('overflow-hidden'); if (document.body.style.overflow === 'hidden') document.body.style.overflow = ''; }
 };
 
 // ============================================================================
