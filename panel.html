@@ -321,6 +321,49 @@
             <input type="number" name="precio_anterior" step="0.01" placeholder="Ej: 1350.00" class="w-full p-2.5 border border-amber-300 rounded-xl bg-white focus:ring-1 focus:ring-wes-blue">
           </div>
         </div>
+        <!-- SECCIÓN: EMPRESA DE DISTRIBUCIÓN / PROVEEDOR DE REFERENCIA -->
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="block font-bold text-slate-800 flex items-center text-xs">
+              <i class="fas fa-truck text-wes-blue mr-1.5"></i>
+              <span>Empresa de Distribución / Mayorista</span>
+            </label>
+            <span class="text-[10px] text-slate-400 font-medium">Verificación de existencias</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-0.5">Empresa de Distribución / Proveedor</label>
+              <div class="relative">
+                <input list="distributors-datalist" type="text" name="distributor_name" id="product-distributor-name" placeholder="TVC en Línea, Dahua Oficial, u otro..." class="w-full p-2 border border-slate-300 rounded-xl bg-white text-xs focus:ring-1 focus:ring-wes-blue">
+                <datalist id="distributors-datalist">
+                  <option value="TVC en Línea">
+                  <option value="Dahua Oficial (Fabricante)">
+                  <option value="Otro proveedor">
+                  <option value="Mayoristas Locales RD (especificar empresa)">
+                </datalist>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-0.5">Referencia / SKU en Distribuidor</label>
+              <input type="text" name="distributor_sku" id="product-distributor-sku" placeholder="Ej: DAC124018 o modelo exacto" class="w-full p-2 border border-slate-300 rounded-xl bg-white text-xs font-mono focus:ring-1 focus:ring-wes-blue">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-0.5">Enlace a la Fuente Oficial del Producto</label>
+            <div class="flex items-center space-x-1.5">
+              <input type="text" name="distributor_url" id="product-distributor-url" placeholder="https://tvc.mx/products/... o https://..." class="w-full p-2 border border-slate-300 rounded-xl bg-white text-xs font-mono focus:ring-1 focus:ring-wes-blue">
+              <button type="button" onclick="AdminApp.checkProductAtDistributor()" class="px-3 py-2 bg-wes-blue hover:bg-wes-dark text-white rounded-xl text-xs font-bold shrink-0 transition flex items-center space-x-1 shadow-xs" title="Verificar en la fuente externa del distribuidor">
+                <i class="fas fa-external-link-alt text-xs"></i>
+                <span>Verificar en distribuidor</span>
+              </button>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">Abre directamente la fuente del distribuidor/fabricante para consultar existencias. No altera la disponibilidad en WES.</p>
+          </div>
+        </div>
+
         <div>
           <label class="block font-bold text-slate-700 mb-1">Disponibilidad Inmediata *</label>
           <select name="availability" class="w-full p-2.5 border border-slate-300 rounded-xl font-medium">

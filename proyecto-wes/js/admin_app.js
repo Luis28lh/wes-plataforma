@@ -374,6 +374,7 @@ const AdminApp = {
       { id: 'contactos', name: 'Mensajes Contacto', icon: 'fa-envelope-open-text', module: 'contactos' },
       { header: 'Inventario y Contenido' },
       { id: 'productos', name: 'Catálogo Productos', icon: 'fa-boxes', module: 'productos' },
+      { id: 'propuestas_fotos', name: 'Galería de Fotos (Aprobación)', icon: 'fa-camera', module: 'productos' },
       { id: 'categorias', name: 'Categorías', icon: 'fa-tags', module: 'categorias' },
       { header: 'Control y Configuración' },
       { id: 'usuarios', name: 'Usuarios y Roles', icon: 'fa-users-cog', module: 'usuarios' },
@@ -430,7 +431,7 @@ const AdminApp = {
     const user = AdminAuth.getCurrentUser();
     
     // Verificar permiso para el módulo solicitado
-    const mappedModule = (moduleId === 'permisos') ? 'usuarios' : (moduleId === 'correos' || moduleId === 'ia_config') ? 'ajustes' : (moduleId === 'sofia_solicitudes') ? 'soportes' : moduleId;
+    const mappedModule = (moduleId === 'permisos') ? 'usuarios' : (moduleId === 'propuestas_fotos') ? 'productos' : (moduleId === 'correos' || moduleId === 'ia_config') ? 'ajustes' : (moduleId === 'sofia_solicitudes') ? 'soportes' : moduleId;
     if (mappedModule !== 'dashboard' && !PermissionsManager.hasPermission(mappedModule, 'ver', user)) {
       showToast('No tienes autorización para realizar esta acción', 'error');
       return;
@@ -447,6 +448,7 @@ const AdminApp = {
       soportes: 'Tickets de Soporte Técnico',
       contactos: 'Mensajes de Contacto y Consultas',
       productos: 'Gestión de Productos e Inventario',
+      propuestas_fotos: 'Galería de Propuestas Fotográficas (Control de Calidad)',
       categorias: 'Gestión de Categorías',
       usuarios: 'Directorio de Usuarios y Roles',
       permisos: 'Matriz Interactiva de Permisos (RBAC)',
@@ -485,6 +487,9 @@ const AdminApp = {
         break;
       case 'productos':
         this.renderProductos(container);
+        break;
+      case 'propuestas_fotos':
+        this.renderPropuestasFotos(container);
         break;
       case 'categorias':
         this.renderCategorias(container);
@@ -1718,6 +1723,11 @@ const AdminApp = {
                         `}
                       </td>
                       <td class="p-3.5 text-right space-x-1 whitespace-nowrap">
+                        ${(p.distributor_url || p.url_distribuidor || p.distributor_name || p.distribuidor) ? `
+                          <button onclick="AdminApp.verifyProductDistributorDirect('${safeId}')" class="p-2 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded-lg transition" title="Verificar existencias y ficha en Distribuidor (${escapeHtml(p.distributor_name || p.distribuidor || 'Distribuidor')})">
+                            <i class="fas fa-truck text-xs"></i>
+                          </button>
+                        ` : ''}
                         <button onclick="AdminApp.shareProductWhatsApp('${code}')" class="p-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition" title="Compartir con Cliente por WhatsApp">
                           <i class="fab fa-whatsapp text-sm"></i>
                         </button>
@@ -1852,6 +1862,9 @@ const AdminApp = {
         form.precio_anterior.value = product.precio_anterior || '';
 
         form.availability.value = product.availability || product.disponibilidad || 'Disponible';
+        if (form.distributor_name) form.distributor_name.value = product.distributor_name || product.distribuidor || '';
+        if (form.distributor_sku) form.distributor_sku.value = product.distributor_sku || product.sku_distribuidor || '';
+        if (form.distributor_url) form.distributor_url.value = product.distributor_url || product.url_distribuidor || '';
         form.image.value = product.image || product.imagen_url || '';
         const thumb = document.getElementById('product-modal-image-thumb');
         const icon = document.getElementById('product-modal-image-icon');
@@ -1874,6 +1887,9 @@ const AdminApp = {
       title.textContent = 'Nuevo Producto en Catálogo';
       if (form.promotional_status) form.promotional_status.value = 'none';
       if (form.precio_anterior) form.precio_anterior.value = '';
+      if (form.distributor_name) form.distributor_name.value = '';
+      if (form.distributor_sku) form.distributor_sku.value = '';
+      if (form.distributor_url) form.distributor_url.value = '';
       const thumb = document.getElementById('product-modal-image-thumb');
       const icon = document.getElementById('product-modal-image-icon');
       if (thumb && icon) {
@@ -1887,6 +1903,44 @@ const AdminApp = {
     this.toggleDocFormVisibility(false);
 
     modal.classList.remove('hidden');
+  },
+
+  // Comprueba la existencia o ficha del producto en la empresa de distribución
+  checkProductAtDistributor(productId = null) {
+    const form = document.getElementById('product-form');
+    let url = form && form.distributor_url ? form.distributor_url.value.trim() : '';
+    const sku = form && form.distributor_sku ? form.distributor_sku.value.trim() : (form && form.code ? form.code.value.trim() : '');
+    const brand = form && form.brand ? form.brand.value.trim() : '';
+    const name = form && form.name ? form.name.value.trim() : '';
+    const distName = form && form.distributor_name ? form.distributor_name.value.trim().toLowerCase() : '';
+
+    if (url) {
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'https://' + url;
+      }
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    // Si no tiene URL directa, buscar en el distribuidor configurado
+    const query = (brand ? brand + ' ' : '') + (sku || name);
+    if (!query.trim()) {
+      alert('Ingresa el código, marca o nombre del producto para verificar con el distribuidor.');
+      return;
+    }
+
+    if (distName.includes('tvc')) {
+      window.open(`https://tvc.mx/search?q=${encodeURIComponent(query)}`, '_blank');
+    } else if (distName.includes('dahua')) {
+      window.open(`https://www.dahuasecurity.com/la/search/products?keyword=${encodeURIComponent(sku || query)}`, '_blank');
+    } else if (distName.includes('contera')) {
+      window.open(`https://conteragroup.pt/recherche?controller=search&s=${encodeURIComponent(sku || query)}`, '_blank');
+    } else if (distName.includes('came')) {
+      window.open(`https://www.came.com/es/search?search_api_fulltext=${encodeURIComponent(sku || query)}`, '_blank');
+    } else {
+      // Búsqueda inteligente directa para proveedores comerciales
+      window.open(`https://www.google.com/search?q=${encodeURIComponent(query + ' distribuidor oficial ficha tecnica')}`, '_blank');
+    }
   },
 
   closeProductModal() {
@@ -2086,6 +2140,9 @@ const AdminApp = {
     const features = form.features.value.split('\n').map(f => f.trim()).filter(Boolean);
 
     const promoStatus = form.promotional_status ? form.promotional_status.value : 'none';
+    const distributorName = form.distributor_name ? form.distributor_name.value.trim() : '';
+    const distributorSku = form.distributor_sku ? form.distributor_sku.value.trim() : '';
+    const distributorUrl = form.distributor_url ? form.distributor_url.value.trim() : '';
     const precioAnterior = form.precio_anterior ? (parseFloat(form.precio_anterior.value) || null) : null;
     const isOffer = (promoStatus === 'oferta' || promoStatus === 'ambos');
     const isNovelty = (promoStatus === 'novedad' || promoStatus === 'ambos');
@@ -2127,6 +2184,12 @@ const AdminApp = {
       novedad: isNovelty,
       is_new: isNovelty,
       precio_anterior: precioAnterior,
+      distributor_name: distributorName || (existingProduct && (existingProduct.distributor_name || existingProduct.distribuidor)) || '',
+      distribuidor: distributorName || (existingProduct && (existingProduct.distribuidor || existingProduct.distributor_name)) || '',
+      distributor_sku: distributorSku || (existingProduct && (existingProduct.distributor_sku || existingProduct.sku_distribuidor)) || '',
+      sku_distribuidor: distributorSku || (existingProduct && (existingProduct.sku_distribuidor || existingProduct.distributor_sku)) || '',
+      distributor_url: distributorUrl || (existingProduct && (existingProduct.distributor_url || existingProduct.url_distribuidor)) || '',
+      url_distribuidor: distributorUrl || (existingProduct && (existingProduct.url_distribuidor || existingProduct.distributor_url)) || '',
       gallery_images: (existingProduct && Array.isArray(existingProduct.gallery_images)) ? existingProduct.gallery_images : [],
       key_attributes: (existingProduct && existingProduct.key_attributes) ? existingProduct.key_attributes : {},
       manual_url: (existingProduct && (existingProduct.manual_url || existingProduct.manualUrl)) ? (existingProduct.manual_url || existingProduct.manualUrl) : null,
@@ -2205,6 +2268,480 @@ const AdminApp = {
 
     showToast('Producto eliminado del catálogo.', 'info');
     this.refreshCurrentView();
+  },
+
+  // ========================================================================
+  // VISTA: GALERÍA DE REVISIÓN Y APROBACIÓN DE FOTOGRAFÍAS COMERCIALES
+  // ========================================================================
+  selectedProposalFilter: 'all',
+
+  renderPropuestasFotos(container) {
+    if (typeof ImageProposalsManager === 'undefined') {
+      container.innerHTML = '<div class="p-8 text-center text-slate-500 font-bold">Cargando gestor de propuestas fotográficas...</div>';
+      return;
+    }
+
+    const proposals = ImageProposalsManager.getAll();
+    const counts = {
+      all: proposals.length,
+      pendiente: proposals.filter(p => p.status === 'Pendiente' || p.status.includes('Pendiente')).length,
+      aprobada: proposals.filter(p => p.status === 'Aprobada').length,
+      rechazada: proposals.filter(p => p.status === 'Rechazada').length
+    };
+
+    const filtered = proposals.filter(p => {
+      if (this.selectedProposalFilter === 'all') return true;
+      if (this.selectedProposalFilter === 'Pendiente') return p.status === 'Pendiente' || p.status.includes('Pendiente');
+      return p.status === this.selectedProposalFilter;
+    });
+
+    container.innerHTML = `
+      <div class="space-y-6">
+        <!-- Encabezado de la Galería -->
+        <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="px-2.5 py-1 bg-wes-blue text-white text-[10px] font-black uppercase tracking-wider rounded-lg">Control de Calidad Fotográfica</span>
+              <span class="text-xs text-slate-400 font-medium">Lote Oficial 1 (10 Productos)</span>
+            </div>
+            <h2 class="text-lg font-black text-slate-900 font-brand mt-1">Galería de Propuestas Fotográficas</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Revisión previa obligatoria antes de sustituir fotografías en el catálogo público.
+            </p>
+          </div>
+
+          <!-- Filtros de Estado -->
+          <div class="flex items-center space-x-1.5 bg-slate-100 p-1.5 rounded-2xl shrink-0">
+            <button onclick="AdminApp.filterProposalStatus('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${this.selectedProposalFilter === 'all' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+              Todos (${counts.all})
+            </button>
+            <button onclick="AdminApp.filterProposalStatus('Pendiente')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${this.selectedProposalFilter === 'Pendiente' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+              Pendientes (${counts.pendiente})
+            </button>
+            <button onclick="AdminApp.filterProposalStatus('Aprobada')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${this.selectedProposalFilter === 'Aprobada' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+              Aprobadas (${counts.aprobada})
+            </button>
+            <button onclick="AdminApp.filterProposalStatus('Rechazada')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${this.selectedProposalFilter === 'Rechazada' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+              Rechazadas (${counts.rechazada})
+            </button>
+          </div>
+        </div>
+
+        <!-- Tarjetas de Propuestas Fotográficas -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          ${filtered.map((item, idx) => {
+            const isApproved = item.status === 'Aprobada';
+            const isRejected = item.status === 'Rechazada';
+            const statusBadge = isApproved 
+              ? '<span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full text-[10px] font-black uppercase tracking-wider"><i class="fas fa-check-circle mr-1"></i>Aprobada</span>'
+              : (isRejected
+                ? '<span class="px-2.5 py-1 bg-rose-100 text-rose-800 border border-rose-300 rounded-full text-[10px] font-black uppercase tracking-wider"><i class="fas fa-times-circle mr-1"></i>Rechazada</span>'
+                : '<span class="px-2.5 py-1 bg-amber-100 text-amber-800 border border-amber-300 rounded-full text-[10px] font-black uppercase tracking-wider"><i class="fas fa-clock mr-1"></i>Pendiente de Aprobación</span>');
+
+            return `
+              <div class="bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between">
+                <div>
+                  <!-- Encabezado de Tarjeta -->
+                  <div class="p-5 border-b border-slate-100 bg-slate-50/50 flex items-start justify-between gap-3">
+                    <div>
+                      <div class="flex items-center space-x-2">
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-mono">#${idx + 1}</span>
+                        <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">SKU WES: ${escapeHtml(item.productSku)}</span>
+                        <span class="text-[10px] font-bold text-wes-blue bg-blue-50 px-2 py-0.5 rounded">Marca: ${escapeHtml(item.brand)}</span>
+                      </div>
+                      <h3 class="text-sm font-bold text-slate-900 mt-1 leading-snug">${escapeHtml(item.productName)}</h3>
+                      <div class="text-[11px] text-slate-600 mt-0.5 font-medium">
+                        <i class="fas fa-barcode text-slate-400 mr-1"></i> Modelo fabricante identificado: <strong class="text-slate-800">${escapeHtml(item.identifiedModel)}</strong>
+                      </div>
+                    </div>
+                    <div>${statusBadge}</div>
+                  </div>
+
+                  <!-- Comparativa Visual (Actual vs Propuesta) -->
+                  <div class="p-5 grid grid-cols-2 gap-4 bg-slate-50/20">
+                    <!-- Foto Actual -->
+                    <div class="bg-white p-3 rounded-2xl border border-slate-200 flex flex-col items-center">
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center">
+                        <i class="fas fa-image mr-1 text-slate-400"></i> Fotografía Actual (Catálogo)
+                      </div>
+                      <div class="w-full h-36 rounded-xl overflow-hidden bg-slate-100 flex items-center justify-center border border-slate-100 relative group cursor-pointer" onclick="AdminApp.previewImageModal('${escapeHtml(item.currentImage)}', '${escapeHtml(item.productName)} (Actual)')">
+                        <img src="${escapeHtml(item.currentImage)}" alt="Actual" class="w-full h-full object-contain p-1 group-hover:scale-105 transition" onerror="this.src='assets/logo-wes.png'">
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold">
+                          <i class="fas fa-search-plus mr-1"></i> Ampliar
+                        </div>
+                      </div>
+                      <span class="text-[10px] text-rose-500 font-medium mt-2 flex items-center">
+                        <i class="fas fa-exclamation-triangle mr-1"></i> Genérica / Unsplash
+                      </span>
+                    </div>
+
+                    <!-- Foto Propuesta -->
+                    <div class="bg-white p-3 rounded-2xl border-2 border-wes-blue/40 shadow-sm flex flex-col items-center relative">
+                      <div class="text-[10px] font-black uppercase tracking-wider text-wes-blue mb-2 flex items-center">
+                        <i class="fas fa-sparkles mr-1 text-wes-gold"></i> Fotografía Comercial Propuesta
+                      </div>
+                      <div class="w-full h-36 rounded-xl overflow-hidden bg-white flex items-center justify-center border border-slate-100 relative group cursor-pointer" onclick="AdminApp.previewImageModal('${escapeHtml(item.proposedImage)}', '${escapeHtml(item.productName)} (Propuesta Oficial)')">
+                        <img src="${escapeHtml(item.proposedImage)}" alt="Propuesta" class="w-full h-full object-contain p-1 group-hover:scale-110 transition" onerror="this.src='assets/logo-wes.png'">
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold">
+                          <i class="fas fa-search-plus mr-1"></i> Ampliar
+                        </div>
+                      </div>
+                      <span class="text-[10px] text-emerald-600 font-bold mt-2 flex items-center">
+                        <i class="fas fa-check mr-1"></i> ${escapeHtml(item.matchType)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Trazabilidad Técnica y Fuente -->
+                  <div class="px-5 py-3 border-t border-slate-100 text-xs space-y-1.5 bg-white">
+                    <div class="flex items-center justify-between text-[11px] text-slate-500">
+                      <span><strong>Fuente:</strong> ${escapeHtml(item.sourceName)}</span>
+                      <span><strong>Búsqueda:</strong> ${new Date(item.searchDate).toLocaleDateString('es-DO')}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100 leading-relaxed">
+                      <strong>Observaciones:</strong> ${escapeHtml(item.notes)}
+                    </div>
+                    <div class="flex items-center justify-between pt-1 text-[11px]">
+                      <a href="${escapeHtml(item.sourcePageUrl)}" target="_blank" rel="noopener noreferrer" class="text-wes-blue hover:underline font-bold flex items-center">
+                        <i class="fas fa-external-link-alt mr-1"></i> Ver en página del fabricante / distribuidor
+                      </a>
+                      <a href="${escapeHtml(item.proposedImage)}" target="_blank" rel="noopener noreferrer" class="text-slate-500 hover:text-slate-800 flex items-center font-mono text-[10px]">
+                        <i class="fas fa-link mr-1"></i> URL Directa de Imagen
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Barra de Acciones de Aprobación -->
+                <div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                  <div class="text-[11px] text-slate-500">
+                    ${item.approvedBy ? `<span><strong>Auditoría:</strong> ${escapeHtml(item.approvedBy)} (${new Date(item.approvalDate).toLocaleDateString('es-DO')})</span>` : '<span>Requiere autorización del Propietario</span>'}
+                  </div>
+                  <div class="flex items-center space-x-2">
+                    <button onclick="AdminApp.handleRejectImageProposal('${item.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-100 bg-rose-50 transition border border-rose-200 flex items-center space-x-1" ${isRejected ? 'disabled opacity-50' : ''}>
+                      <i class="fas fa-times"></i>
+                      <span>Rechazar</span>
+                    </button>
+                    <button onclick="AdminApp.handleRequestOtherImageProposal('${item.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-200 bg-slate-100 transition border border-slate-300 flex items-center space-x-1">
+                      <i class="fas fa-redo"></i>
+                      <span>Buscar otra</span>
+                    </button>
+                    <button onclick="AdminApp.handleApproveImageProposal('${item.id}')" class="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow flex items-center space-x-1.5" ${isApproved ? 'disabled opacity-50' : ''}>
+                      <i class="fas fa-check"></i>
+                      <span>${isApproved ? 'Aprobada' : 'Aprobar'}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  },
+
+  filterProposalStatus(status) {
+    this.selectedProposalFilter = status;
+    this.refreshCurrentView();
+  },
+
+  handleApproveImageProposal(propId) {
+    if (typeof ImageProposalsManager === 'undefined') return;
+    const ok = ImageProposalsManager.approveProposal(propId);
+    if (ok) {
+      showToast('Propuesta aprobada formalmente. Conservada para su posterior incorporación autorizada.', 'success');
+      this.refreshCurrentView();
+    }
+  },
+
+  handleRejectImageProposal(propId) {
+    if (typeof ImageProposalsManager === 'undefined') return;
+    const reason = prompt('Motivo del rechazo de la fotografía (ej: ángulo no representativo, variante incorrecta):');
+    if (reason === null) return;
+    const ok = ImageProposalsManager.rejectProposal(propId, 'Luis Miguel Lizardo (Propietario)', reason || 'Rechazada');
+    if (ok) {
+      showToast('Propuesta rechazada y registrada en bitácora.', 'info');
+      this.refreshCurrentView();
+    }
+  },
+
+  handleRequestOtherImageProposal(propId) {
+    if (typeof ImageProposalsManager === 'undefined') return;
+    const ok = ImageProposalsManager.requestOtherImage(propId);
+    if (ok) {
+      showToast('Marcado para buscar imagen alternativa.', 'warning');
+      this.refreshCurrentView();
+    }
+  },
+
+  previewImageModal(imgUrl, title) {
+    let modal = document.getElementById('admin-image-zoom-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'admin-image-zoom-modal';
+      modal.className = 'fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4';
+      modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+      document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `
+      <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative flex flex-col items-center">
+        <button onclick="document.getElementById('admin-image-zoom-modal').remove()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-800 p-2 text-xl font-bold">
+          <i class="fas fa-times"></i>
+        </button>
+        <h3 class="text-sm font-bold text-slate-800 font-brand mb-4 text-center">${escapeHtml(title)}</h3>
+        <div class="w-full h-80 bg-white rounded-2xl flex items-center justify-center p-2 border border-slate-100 overflow-hidden">
+          <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(title)}" class="max-w-full max-h-full object-contain">
+        </div>
+        <div class="mt-4 flex items-center space-x-3">
+          <a href="${escapeHtml(imgUrl)}" target="_blank" class="px-4 py-2 bg-wes-blue text-white rounded-xl text-xs font-bold hover:bg-wes-dark transition shadow">
+            <i class="fas fa-external-link-alt mr-1"></i> Abrir en resolución completa
+          </a>
+          <button onclick="document.getElementById('admin-image-zoom-modal').remove()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  // ========================================================================
+  // VISTA: GALERÍA DE REVISIÓN Y APROBACIÓN DE FOTOGRAFÍAS COMERCIALES
+  // ========================================================================
+  selectedProposalFilter: 'all',
+
+  renderPropuestasFotos(container) {
+    if (typeof ImageProposalsManager === 'undefined') {
+      container.innerHTML = '<div class="p-8 text-center text-slate-500 font-bold">Cargando gestor de propuestas fotográficas...</div>';
+      return;
+    }
+
+    const proposals = ImageProposalsManager.getAll();
+    const counts = {
+      all: proposals.length,
+      pendiente: proposals.filter(p => p.status === 'Pendiente' || p.status.includes('Pendiente')).length,
+      aprobada: proposals.filter(p => p.status === 'Aprobada').length,
+      rechazada: proposals.filter(p => p.status === 'Rechazada').length
+    };
+
+    const filtered = proposals.filter(p => {
+      if (this.selectedProposalFilter === 'all') return true;
+      if (this.selectedProposalFilter === 'Pendiente') return p.status === 'Pendiente' || p.status.includes('Pendiente');
+      return p.status === this.selectedProposalFilter;
+    });
+
+    container.innerHTML = `
+      <div class="space-y-6">
+        <!-- Encabezado de la Galería -->
+        <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="px-2.5 py-1 bg-wes-blue text-white text-[10px] font-black uppercase tracking-wider rounded-lg">Control de Calidad Fotográfica</span>
+              <span class="text-xs text-slate-400 font-medium">Lote Oficial 1 (10 Productos)</span>
+            </div>
+            <h2 class="text-lg font-black text-slate-900 font-brand mt-1">Galería de Propuestas Fotográficas</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Revisión previa obligatoria antes de sustituir fotografías en el catálogo público.
+            </p>
+          </div>
+
+          <!-- Filtros de Estado -->
+          <div class="flex items-center space-x-1.5 bg-slate-100 p-1.5 rounded-2xl shrink-0">
+            <button onclick="AdminApp.filterProposalStatus('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${this.selectedProposalFilter === 'all' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+              Todos (${counts.all})
+            </button>
+            <button onclick="AdminApp.filterProposalStatus('Pendiente')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${this.selectedProposalFilter === 'Pendiente' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+              Pendientes (${counts.pendiente})
+            </button>
+            <button onclick="AdminApp.filterProposalStatus('Aprobada')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${this.selectedProposalFilter === 'Aprobada' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+              Aprobadas (${counts.aprobada})
+            </button>
+            <button onclick="AdminApp.filterProposalStatus('Rechazada')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${this.selectedProposalFilter === 'Rechazada' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+              Rechazadas (${counts.rechazada})
+            </button>
+          </div>
+        </div>
+
+        <!-- Tarjetas de Propuestas Fotográficas -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          ${filtered.map((item, idx) => {
+            const isApproved = item.status === 'Aprobada';
+            const isRejected = item.status === 'Rechazada';
+            const statusBadge = isApproved 
+              ? '<span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full text-[10px] font-black uppercase tracking-wider"><i class="fas fa-check-circle mr-1"></i>Aprobada</span>'
+              : (isRejected
+                ? '<span class="px-2.5 py-1 bg-rose-100 text-rose-800 border border-rose-300 rounded-full text-[10px] font-black uppercase tracking-wider"><i class="fas fa-times-circle mr-1"></i>Rechazada</span>'
+                : '<span class="px-2.5 py-1 bg-amber-100 text-amber-800 border border-amber-300 rounded-full text-[10px] font-black uppercase tracking-wider"><i class="fas fa-clock mr-1"></i>Pendiente de Aprobación</span>');
+
+            return `
+              <div class="bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between">
+                <div>
+                  <!-- Encabezado de Tarjeta -->
+                  <div class="p-5 border-b border-slate-100 bg-slate-50/50 flex items-start justify-between gap-3">
+                    <div>
+                      <div class="flex items-center space-x-2">
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-mono">#${idx + 1}</span>
+                        <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">SKU WES: ${escapeHtml(item.productSku)}</span>
+                        <span class="text-[10px] font-bold text-wes-blue bg-blue-50 px-2 py-0.5 rounded">Marca: ${escapeHtml(item.brand)}</span>
+                      </div>
+                      <h3 class="text-sm font-bold text-slate-900 mt-1 leading-snug">${escapeHtml(item.productName)}</h3>
+                      <div class="text-[11px] text-slate-600 mt-0.5 font-medium">
+                        <i class="fas fa-barcode text-slate-400 mr-1"></i> Modelo fabricante identificado: <strong class="text-slate-800">${escapeHtml(item.identifiedModel)}</strong>
+                      </div>
+                    </div>
+                    <div>${statusBadge}</div>
+                  </div>
+
+                  <!-- Comparativa Visual (Actual vs Propuesta) -->
+                  <div class="p-5 grid grid-cols-2 gap-4 bg-slate-50/20">
+                    <!-- Foto Actual -->
+                    <div class="bg-white p-3 rounded-2xl border border-slate-200 flex flex-col items-center">
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center">
+                        <i class="fas fa-image mr-1 text-slate-400"></i> Fotografía Actual (Catálogo)
+                      </div>
+                      <div class="w-full h-36 rounded-xl overflow-hidden bg-slate-100 flex items-center justify-center border border-slate-100 relative group cursor-pointer" onclick="AdminApp.previewImageModal('${escapeHtml(item.currentImage)}', '${escapeHtml(item.productName)} (Actual)')">
+                        <img src="${escapeHtml(item.currentImage)}" alt="Actual" class="w-full h-full object-contain p-1 group-hover:scale-105 transition" onerror="this.src='assets/logo-wes.png'">
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold">
+                          <i class="fas fa-search-plus mr-1"></i> Ampliar
+                        </div>
+                      </div>
+                      <span class="text-[10px] text-rose-500 font-medium mt-2 flex items-center">
+                        <i class="fas fa-exclamation-triangle mr-1"></i> Genérica / Unsplash
+                      </span>
+                    </div>
+
+                    <!-- Foto Propuesta -->
+                    <div class="bg-white p-3 rounded-2xl border-2 border-wes-blue/40 shadow-sm flex flex-col items-center relative">
+                      <div class="text-[10px] font-black uppercase tracking-wider text-wes-blue mb-2 flex items-center">
+                        <i class="fas fa-sparkles mr-1 text-wes-gold"></i> Fotografía Comercial Propuesta
+                      </div>
+                      <div class="w-full h-36 rounded-xl overflow-hidden bg-white flex items-center justify-center border border-slate-100 relative group cursor-pointer" onclick="AdminApp.previewImageModal('${escapeHtml(item.proposedImage)}', '${escapeHtml(item.productName)} (Propuesta Oficial)')">
+                        <img src="${escapeHtml(item.proposedImage)}" alt="Propuesta" class="w-full h-full object-contain p-1 group-hover:scale-110 transition" onerror="this.src='assets/logo-wes.png'">
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold">
+                          <i class="fas fa-search-plus mr-1"></i> Ampliar
+                        </div>
+                      </div>
+                      <span class="text-[10px] text-emerald-600 font-bold mt-2 flex items-center">
+                        <i class="fas fa-check mr-1"></i> ${escapeHtml(item.matchType)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Trazabilidad Técnica y Fuente -->
+                  <div class="px-5 py-3 border-t border-slate-100 text-xs space-y-1.5 bg-white">
+                    <div class="flex items-center justify-between text-[11px] text-slate-500">
+                      <span><strong>Fuente:</strong> ${escapeHtml(item.sourceName)}</span>
+                      <span><strong>Búsqueda:</strong> ${new Date(item.searchDate).toLocaleDateString('es-DO')}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100 leading-relaxed">
+                      <strong>Observaciones:</strong> ${escapeHtml(item.notes)}
+                    </div>
+                    <div class="flex items-center justify-between pt-1 text-[11px]">
+                      <a href="${escapeHtml(item.sourcePageUrl)}" target="_blank" rel="noopener noreferrer" class="text-wes-blue hover:underline font-bold flex items-center">
+                        <i class="fas fa-external-link-alt mr-1"></i> Ver en página del fabricante / distribuidor
+                      </a>
+                      <a href="${escapeHtml(item.proposedImage)}" target="_blank" rel="noopener noreferrer" class="text-slate-500 hover:text-slate-800 flex items-center font-mono text-[10px]">
+                        <i class="fas fa-link mr-1"></i> URL Directa de Imagen
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Barra de Acciones de Aprobación -->
+                <div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                  <div class="text-[11px] text-slate-500">
+                    ${item.approvedBy ? `<span><strong>Auditoría:</strong> ${escapeHtml(item.approvedBy)} (${new Date(item.approvalDate).toLocaleDateString('es-DO')})</span>` : '<span>Requiere autorización del Propietario</span>'}
+                  </div>
+                  <div class="flex items-center space-x-2">
+                    <button onclick="AdminApp.handleRejectImageProposal('${item.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-100 bg-rose-50 transition border border-rose-200 flex items-center space-x-1" ${isRejected ? 'disabled opacity-50' : ''}>
+                      <i class="fas fa-times"></i>
+                      <span>Rechazar</span>
+                    </button>
+                    <button onclick="AdminApp.handleRequestOtherImageProposal('${item.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-200 bg-slate-100 transition border border-slate-300 flex items-center space-x-1">
+                      <i class="fas fa-redo"></i>
+                      <span>Buscar otra</span>
+                    </button>
+                    <button onclick="AdminApp.handleApproveImageProposal('${item.id}')" class="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow flex items-center space-x-1.5" ${isApproved ? 'disabled opacity-50' : ''}>
+                      <i class="fas fa-check"></i>
+                      <span>${isApproved ? 'Aprobada' : 'Aprobar'}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  },
+
+  filterProposalStatus(status) {
+    this.selectedProposalFilter = status;
+    const container = document.getElementById('admin-content-container');
+    if (container) this.renderPropuestasFotos(container);
+  },
+
+  handleApproveImageProposal(propId) {
+    if (typeof ImageProposalsManager === 'undefined') return;
+    const ok = ImageProposalsManager.approveProposal(propId);
+    if (ok) {
+      showToast('Propuesta aprobada formalmente. Conservada para su posterior incorporación autorizada.', 'success');
+      const container = document.getElementById('admin-content-container');
+      if (container) this.renderPropuestasFotos(container);
+    }
+  },
+
+  handleRejectImageProposal(propId) {
+    if (typeof ImageProposalsManager === 'undefined') return;
+    const reason = prompt('Motivo del rechazo de la fotografía (ej: ángulo no representativo, variante incorrecta):');
+    if (reason === null) return;
+    const ok = ImageProposalsManager.rejectProposal(propId, 'Luis Miguel Lizardo (Propietario)', reason || 'Rechazada');
+    if (ok) {
+      showToast('Propuesta rechazada y registrada en bitácora.', 'info');
+      const container = document.getElementById('admin-content-container');
+      if (container) this.renderPropuestasFotos(container);
+    }
+  },
+
+  handleRequestOtherImageProposal(propId) {
+    if (typeof ImageProposalsManager === 'undefined') return;
+    const ok = ImageProposalsManager.requestOtherImage(propId);
+    if (ok) {
+      showToast('Marcado para buscar imagen alternativa.', 'warning');
+      const container = document.getElementById('admin-content-container');
+      if (container) this.renderPropuestasFotos(container);
+    }
+  },
+
+  previewImageModal(imgUrl, title) {
+    let modal = document.getElementById('admin-image-zoom-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'admin-image-zoom-modal';
+      modal.className = 'fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4';
+      modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+      document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `
+      <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative flex flex-col items-center">
+        <button onclick="document.getElementById('admin-image-zoom-modal').remove()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-800 p-2 text-xl font-bold">
+          <i class="fas fa-times"></i>
+        </button>
+        <h3 class="text-sm font-bold text-slate-800 font-brand mb-4 text-center">${escapeHtml(title)}</h3>
+        <div class="w-full h-80 bg-white rounded-2xl flex items-center justify-center p-2 border border-slate-100 overflow-hidden">
+          <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(title)}" class="max-w-full max-h-full object-contain">
+        </div>
+        <div class="mt-4 flex items-center space-x-3">
+          <a href="${escapeHtml(imgUrl)}" target="_blank" class="px-4 py-2 bg-wes-blue text-white rounded-xl text-xs font-bold hover:bg-wes-dark transition shadow">
+            <i class="fas fa-external-link-alt mr-1"></i> Abrir en resolución completa
+          </a>
+          <button onclick="document.getElementById('admin-image-zoom-modal').remove()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    `;
   },
 
   // ========================================================================

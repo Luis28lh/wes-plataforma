@@ -179,8 +179,8 @@ const INITIAL_PRODUCTS = [
     "disponibilidad": "Disponible",
     "availability": "Disponible",
     "stock": 8,
-    "imagen_url": "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=600&q=80",
-    "image": "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-dh-cs4010-8et-110.png",
+    "image": "assets/products/dahua-dh-cs4010-8et-110.png",
     "code": "DH-CS4010-8ET-110",
     "name": "SWITCH 8 PUERTOS POE FAST ETHERNET + 2 GIGABIT DAHUA (110W CLOUD)",
     "brand": "Dahua",
@@ -191,7 +191,21 @@ const INITIAL_PRODUCTS = [
     "en_oferta": true,
     "is_offer": true,
     "tipo_promocion": "oferta",
-    "precio_anterior": 5500
+    "precio_anterior": 5500,
+    "distributor_name": "RXTX Security (Distribuidor Autorizado Dahua)",
+    "distribuidor": "RXTX Security (Distribuidor Autorizado Dahua)",
+    "distributor_sku": "DH-CS4010-8ET-110",
+    "sku_distribuidor": "DH-CS4010-8ET-110",
+    "distributor_url": "https://rxtx.com.au/product/dahua-dh-cs4010-8et-110/",
+    "url_distribuidor": "https://rxtx.com.au/product/dahua-dh-cs4010-8et-110/",
+    "gallery_images": [
+      {
+        "url": "assets/products/dahua-dh-cs4010-8et-110.png",
+        "title": "SWITCH 8 PUERTOS POE FAST ETHERNET + 2 GIGABIT DAHUA (110W CLOUD)",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-96",
@@ -7255,7 +7269,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 7,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-dh-pfa130-e.png",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -7266,7 +7280,7 @@ const INITIAL_PRODUCTS = [
     "price": 1065.62,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-dh-pfa130-e.png",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 113 - DH-PFA130-E",
@@ -7283,7 +7297,21 @@ const INITIAL_PRODUCTS = [
       "sub-cam-accesorios"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-accesorios"
+    "subcategoria_id": "sub-cam-accesorios",
+    "distributor_name": "TVC en Línea",
+    "distribuidor": "TVC en Línea",
+    "distributor_sku": "DAC124018",
+    "sku_distribuidor": "DAC124018",
+    "distributor_url": "https://tvc.mx/products/1421298",
+    "url_distribuidor": "https://tvc.mx/products/1421298",
+    "gallery_images": [
+      {
+        "url": "assets/products/dahua-dh-pfa130-e.png",
+        "title": "BASE DAHUA P/CAMARA DH-PFA130-E",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18256",
@@ -7303,7 +7331,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 20,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-dh-pfa13a-e.png",
     "destacado": true,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -7314,7 +7342,7 @@ const INITIAL_PRODUCTS = [
     "price": 683.42,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-dh-pfa13a-e.png",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2110 - DH-PFA13A-E",
@@ -7331,7 +7359,21 @@ const INITIAL_PRODUCTS = [
       "sub-cam-domos"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-domos"
+    "subcategoria_id": "sub-cam-domos",
+    "distributor_name": "TVC en Línea",
+    "distribuidor": "TVC en Línea",
+    "distributor_sku": "2062703",
+    "sku_distribuidor": "2062703",
+    "distributor_url": "https://tvc.mx/products/2062703",
+    "url_distribuidor": "https://tvc.mx/products/2062703",
+    "gallery_images": [
+      {
+        "url": "assets/products/dahua-dh-pfa13a-e.png",
+        "title": "BASE DAHUA P/CAMARA DOMO DH-PFA13A-A",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18257",
@@ -7351,7 +7393,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 19,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-dh-pfa134.png",
     "destacado": true,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -7362,7 +7404,7 @@ const INITIAL_PRODUCTS = [
     "price": 496.73,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-dh-pfa134.png",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 4356",
@@ -7379,7 +7421,21 @@ const INITIAL_PRODUCTS = [
       "sub-cam-accesorios"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-accesorios"
+    "subcategoria_id": "sub-cam-accesorios",
+    "distributor_name": "TVC en Línea",
+    "distribuidor": "TVC en Línea",
+    "distributor_sku": "DAH124018",
+    "sku_distribuidor": "DAH124018",
+    "distributor_url": "https://tvc.mx/products/1428718",
+    "url_distribuidor": "https://tvc.mx/products/1428718",
+    "gallery_images": [
+      {
+        "url": "assets/products/dahua-dh-pfa134.png",
+        "title": "BASE DAHUA P/CAMARA C/TAPA PFA134",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18261",
@@ -7472,8 +7528,8 @@ const INITIAL_PRODUCTS = [
   {
     "id": "odoo-18265",
     "codigo": "3098",
-    "nombre": "CAMARA 2MPX VERSA FULL-COLOR, WIFI SPEA",
-    "marca": "WES",
+    "nombre": "CÁMARA 2MPX VERSA FULL-COLOR, WIFI SPEA (IMOU IPC-C22FP-C)",
+    "marca": "IMOU",
     "categoria_id": "camaras",
     "descripcion": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "caracteristicas": [
@@ -7485,18 +7541,18 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/imou-versa-c22fp.png",
     "destacado": false,
     "activo": true,
     "manual_url": null,
     "code": "3098",
-    "name": "CAMARA 2MPX VERSA FULL-COLOR, WIFI SPEA",
-    "brand": "WES",
+    "name": "CÁMARA 2MPX VERSA FULL-COLOR, WIFI SPEA (IMOU IPC-C22FP-C)",
+    "brand": "IMOU",
     "category": "Cámaras de Seguridad",
     "price": 3024.46,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/imou-versa-c22fp.png",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3098",
@@ -7511,7 +7567,15 @@ const INITIAL_PRODUCTS = [
       "sub-cam-wifi"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-wifi"
+    "subcategoria_id": "sub-cam-wifi",
+    "gallery_images": [
+      {
+        "url": "assets/products/imou-versa-c22fp.png",
+        "title": "CÁMARA 2MPX VERSA FULL-COLOR, WIFI SPEA (IMOU IPC-C22FP-C)",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18271",
@@ -7579,7 +7643,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 8,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-dh-hac-b1a21n.png",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -7590,7 +7654,7 @@ const INITIAL_PRODUCTS = [
     "price": 1201.2,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-dh-hac-b1a21n.png",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 995 - DH-HAC-B1A21N",
@@ -7607,13 +7671,27 @@ const INITIAL_PRODUCTS = [
       "sub-cam-bullet"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-bullet"
+    "subcategoria_id": "sub-cam-bullet",
+    "distributor_name": "TVC en Línea",
+    "distribuidor": "TVC en Línea",
+    "distributor_sku": "2349309",
+    "sku_distribuidor": "2349309",
+    "distributor_url": "https://tvc.mx/products/2349309",
+    "url_distribuidor": "https://tvc.mx/products/2349309",
+    "gallery_images": [
+      {
+        "url": "assets/products/dahua-dh-hac-b1a21n.png",
+        "title": "CAMARA BULLET 2MPX- DAHUA 1080P COOPER- B1A21N PLASTICA",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18274",
     "codigo": "4447",
-    "nombre": "CAMARA BULLET 3MPX IMOU WIFI",
-    "marca": "WES",
+    "nombre": "CÁMARA BULLET 3MPX IMOU WIFI (BULLET 3 / IPC-S3EP)",
+    "marca": "IMOU",
     "categoria_id": "camaras",
     "descripcion": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "caracteristicas": [
@@ -7625,18 +7703,18 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 3,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/imou-bullet-3-3mp.png",
     "destacado": false,
     "activo": true,
     "manual_url": null,
     "code": "4447",
-    "name": "CAMARA BULLET 3MPX IMOU WIFI",
-    "brand": "WES",
+    "name": "CÁMARA BULLET 3MPX IMOU WIFI (BULLET 3 / IPC-S3EP)",
+    "brand": "IMOU",
     "category": "Cámaras de Seguridad",
     "price": 4137.24,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/imou-bullet-3-3mp.png",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 4447",
@@ -7651,7 +7729,15 @@ const INITIAL_PRODUCTS = [
       "sub-cam-wifi"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-wifi"
+    "subcategoria_id": "sub-cam-wifi",
+    "gallery_images": [
+      {
+        "url": "assets/products/imou-bullet-3-3mp.png",
+        "title": "CÁMARA BULLET 3MPX IMOU WIFI (BULLET 3 / IPC-S3EP)",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18275",
@@ -7752,7 +7838,7 @@ const INITIAL_PRODUCTS = [
   {
     "id": "odoo-18282",
     "codigo": "2491",
-    "nombre": "CAMARA BULLET DAHUA IP 2MPX",
+    "nombre": "CÁMARA BULLET DAHUA IP 2MPX (IPC-HFW1230S1)",
     "marca": "Dahua",
     "categoria_id": "camaras",
     "descripcion": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
@@ -7767,18 +7853,18 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 9,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-ipc-hfw1230s1.png",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
     "code": "2491",
-    "name": "CAMARA BULLET DAHUA IP 2MPX",
+    "name": "CÁMARA BULLET DAHUA IP 2MPX (IPC-HFW1230S1)",
     "brand": "Dahua",
     "category": "Cámaras de Seguridad",
     "price": 3363,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-ipc-hfw1230s1.png",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2491",
@@ -7796,12 +7882,20 @@ const INITIAL_PRODUCTS = [
       "sub-cam-ip"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-bullet"
+    "subcategoria_id": "sub-cam-bullet",
+    "gallery_images": [
+      {
+        "url": "assets/products/dahua-ipc-hfw1230s1.png",
+        "title": "CÁMARA BULLET DAHUA IP 2MPX (IPC-HFW1230S1)",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18288",
     "codigo": "3044",
-    "nombre": "CAMARA BULLET DAHUA IP 5MPX 2.8 MM WIZSENSE SLD",
+    "nombre": "CÁMARA BULLET DAHUA IP 5MPX 2.8 MM WIZSENSE SLD (IPC-HFW2549TL)",
     "marca": "Dahua",
     "categoria_id": "camaras",
     "descripcion": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
@@ -7816,18 +7910,18 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 3,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-ipc-hfw2549tl-5mp-sld.png",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
     "code": "3044",
-    "name": "CAMARA BULLET DAHUA IP 5MPX 2.8 MM WIZSENSE SLD",
+    "name": "CÁMARA BULLET DAHUA IP 5MPX 2.8 MM WIZSENSE SLD (IPC-HFW2549TL)",
     "brand": "Dahua",
     "category": "Cámaras de Seguridad",
     "price": 8185.66,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-ipc-hfw2549tl-5mp-sld.png",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3044",
@@ -7845,12 +7939,20 @@ const INITIAL_PRODUCTS = [
       "sub-cam-ip"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-bullet"
+    "subcategoria_id": "sub-cam-bullet",
+    "gallery_images": [
+      {
+        "url": "assets/products/dahua-ipc-hfw2549tl-5mp-sld.png",
+        "title": "CÁMARA BULLET DAHUA IP 5MPX 2.8 MM WIZSENSE SLD (IPC-HFW2549TL)",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18291",
     "codigo": "2029",
-    "nombre": "CAMARA BULLET FERTEC IP 2MPX 3.6MM-ALARMA",
+    "nombre": "CÁMARA BULLET FERTEC IP 2MPX 3.6MM-ALARMA",
     "marca": "Fertec",
     "categoria_id": "camaras",
     "descripcion": "Equipo profesional Fertec distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
@@ -7863,18 +7965,18 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/placeholder-pending.svg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
     "code": "2029",
-    "name": "CAMARA BULLET FERTEC IP 2MPX 3.6MM-ALARMA",
+    "name": "CÁMARA BULLET FERTEC IP 2MPX 3.6MM-ALARMA",
     "brand": "Fertec",
     "category": "Cámaras de Seguridad",
     "price": 5040,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/placeholder-pending.svg",
     "description": "Equipo profesional Fertec distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2029",
@@ -7889,13 +7991,21 @@ const INITIAL_PRODUCTS = [
       "sub-cam-bullet",
       "sub-cam-ip"
     ],
-    "needs_review": false,
-    "subcategoria_id": "sub-cam-bullet"
+    "needs_review": true,
+    "subcategoria_id": "sub-cam-bullet",
+    "gallery_images": [
+      {
+        "url": "assets/products/placeholder-pending.svg",
+        "title": "CÁMARA BULLET FERTEC IP 2MPX 3.6MM-ALARMA",
+        "badge": "Principal",
+        "caption": "Fotografía pendiente de confirmación física"
+      }
+    ]
   },
   {
     "id": "odoo-18296",
     "codigo": "3946",
-    "nombre": "CAMARA BULLET HIKVISION 2MPX COLORVU HIBRID SDL IP67 C/MIC",
+    "nombre": "CÁMARA BULLET HIKVISION 2MPX COLORVU HIBRID SDL IP67 C/MIC (DS-2CE10DF0T-LFS)",
     "marca": "Hikvision",
     "categoria_id": "camaras",
     "descripcion": "Equipo profesional Hikvision distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
@@ -7910,18 +8020,18 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 3,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/hikvision-ds-2ce10df0t-lfs.png",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_hikvision_wes.pdf",
     "code": "3946",
-    "name": "CAMARA BULLET HIKVISION 2MPX COLORVU HIBRID SDL IP67 C/MIC",
+    "name": "CÁMARA BULLET HIKVISION 2MPX COLORVU HIBRID SDL IP67 C/MIC (DS-2CE10DF0T-LFS)",
     "brand": "Hikvision",
     "category": "Cámaras de Seguridad",
     "price": 4296.91,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/hikvision-ds-2ce10df0t-lfs.png",
     "description": "Equipo profesional Hikvision distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3946",
@@ -7939,7 +8049,15 @@ const INITIAL_PRODUCTS = [
       "sub-cam-ip"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-bullet"
+    "subcategoria_id": "sub-cam-bullet",
+    "gallery_images": [
+      {
+        "url": "assets/products/hikvision-ds-2ce10df0t-lfs.png",
+        "title": "CÁMARA BULLET HIKVISION 2MPX COLORVU HIBRID SDL IP67 C/MIC (DS-2CE10DF0T-LFS)",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18297",
@@ -8038,8 +8156,8 @@ const INITIAL_PRODUCTS = [
   {
     "id": "odoo-18316",
     "codigo": "3223-270883",
-    "nombre": "CAMARA CRUISER 3MPX CON BOMBILLA WIFI UHD",
-    "marca": "WES",
+    "nombre": "CÁMARA CRUISER 3MPX CON BOMBILLA WIFI UHD (IMOU BULB CAM)",
+    "marca": "IMOU",
     "categoria_id": "camaras",
     "descripcion": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "caracteristicas": [
@@ -8051,18 +8169,18 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 8,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/imou-bulb-cam-3mp.png",
     "destacado": false,
     "activo": true,
     "manual_url": null,
     "code": "3223-270883",
-    "name": "CAMARA CRUISER 3MPX CON BOMBILLA WIFI UHD",
-    "brand": "WES",
+    "name": "CÁMARA CRUISER 3MPX CON BOMBILLA WIFI UHD (IMOU BULB CAM)",
+    "brand": "IMOU",
     "category": "Cámaras de Seguridad",
     "price": 2692.76,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/imou-bulb-cam-3mp.png",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3223-270883",
@@ -8077,7 +8195,15 @@ const INITIAL_PRODUCTS = [
       "sub-cam-wifi"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-wifi"
+    "subcategoria_id": "sub-cam-wifi",
+    "gallery_images": [
+      {
+        "url": "assets/products/imou-bulb-cam-3mp.png",
+        "title": "CÁMARA CRUISER 3MPX CON BOMBILLA WIFI UHD (IMOU BULB CAM)",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18320",
@@ -8234,7 +8360,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 6,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-dh-hac-t1a21n.png",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -8245,7 +8371,7 @@ const INITIAL_PRODUCTS = [
     "price": 1001.62,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-dh-hac-t1a21n.png",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3920 - DH-HAC-T1A21N",
@@ -8262,7 +8388,21 @@ const INITIAL_PRODUCTS = [
       "sub-cam-domos"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-domos"
+    "subcategoria_id": "sub-cam-domos",
+    "distributor_name": "TVC en Línea",
+    "distribuidor": "TVC en Línea",
+    "distributor_sku": "1982253",
+    "sku_distribuidor": "1982253",
+    "distributor_url": "https://tvc.mx/products/1982253",
+    "url_distribuidor": "https://tvc.mx/products/1982253",
+    "gallery_images": [
+      {
+        "url": "assets/products/dahua-dh-hac-t1a21n.png",
+        "title": "CAMARA DOMO 1080P COOPER 2MPX PLASTICA DAHUA",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18325",
@@ -8378,7 +8518,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 64,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-dh-hac-t1a21n-u-il-a.png",
     "destacado": true,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -8389,7 +8529,7 @@ const INITIAL_PRODUCTS = [
     "price": 750,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-dh-hac-t1a21n-u-il-a.png",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3721 - DH-HAC-T1A21N-U-IL-A",
@@ -8406,7 +8546,21 @@ const INITIAL_PRODUCTS = [
       "sub-cam-domos"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-domos"
+    "subcategoria_id": "sub-cam-domos",
+    "distributor_name": "TVC en Línea",
+    "distribuidor": "TVC en Línea",
+    "distributor_sku": "1982183",
+    "sku_distribuidor": "1982183",
+    "distributor_url": "https://tvc.mx/products/1982183",
+    "url_distribuidor": "https://tvc.mx/products/1982183",
+    "gallery_images": [
+      {
+        "url": "assets/products/dahua-dh-hac-t1a21n-u-il-a.png",
+        "title": "CAMARA DOMO DAHUA 2MPX COOPER SDL 2.8MM",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18329",
@@ -8814,7 +8968,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 20,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-dh-ipc-hdw1239v-a-il.png",
     "destacado": true,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -8825,7 +8979,7 @@ const INITIAL_PRODUCTS = [
     "price": 3214.66,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-dh-ipc-hdw1239v-a-il.png",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3711 - DH-IPC-HDW1239V-A-IL",
@@ -8843,7 +8997,21 @@ const INITIAL_PRODUCTS = [
       "sub-cam-ip"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-domos"
+    "subcategoria_id": "sub-cam-domos",
+    "distributor_name": "TVC en Línea",
+    "distribuidor": "TVC en Línea",
+    "distributor_sku": "DHT0060127",
+    "sku_distribuidor": "DHT0060127",
+    "distributor_url": "https://tvc.mx/products/1789193",
+    "url_distribuidor": "https://tvc.mx/products/1789193",
+    "gallery_images": [
+      {
+        "url": "assets/products/dahua-dh-ipc-hdw1239v-a-il.png",
+        "title": "CAMARA DOMO IP 2MP 2.8MM DAHUA SDL",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18359",
@@ -9275,7 +9443,7 @@ const INITIAL_PRODUCTS = [
     "id": "odoo-18394",
     "codigo": "3061 - IPC-S2EN-3R1S",
     "nombre": "CAMARA IMOU PT RANGER PRO 2 WIFI 3MPX MICRO SD",
-    "marca": "WES",
+    "marca": "IMOU",
     "categoria_id": "camaras",
     "descripcion": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "caracteristicas": [
@@ -9287,18 +9455,18 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 3,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/imou-ipc-s2en-3r1s-ranger2.png",
     "destacado": false,
     "activo": true,
     "manual_url": null,
     "code": "3061 - IPC-S2EN-3R1S",
     "name": "CAMARA IMOU PT RANGER PRO 2 WIFI 3MPX MICRO SD",
-    "brand": "WES",
+    "brand": "IMOU",
     "category": "Cámaras de Seguridad",
     "price": 2477.03,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/imou-ipc-s2en-3r1s-ranger2.png",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3061 - IPC-S2EN-3R1S",
@@ -9313,7 +9481,21 @@ const INITIAL_PRODUCTS = [
       "sub-cam-wifi"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-wifi"
+    "subcategoria_id": "sub-cam-wifi",
+    "distributor_name": "TVC en Línea",
+    "distribuidor": "TVC en Línea",
+    "distributor_sku": "2072048",
+    "sku_distribuidor": "2072048",
+    "distributor_url": "https://tvc.mx/products/2072048",
+    "url_distribuidor": "https://tvc.mx/products/2072048",
+    "gallery_images": [
+      {
+        "url": "assets/products/imou-ipc-s2en-3r1s-ranger2.png",
+        "title": "CAMARA IMOU PT RANGER PRO 2 WIFI 3MPX MICRO SD",
+        "badge": "Principal",
+        "caption": "Fotografía oficial verificada de fabricante/distribuidor"
+      }
+    ]
   },
   {
     "id": "odoo-18397",
@@ -11994,12 +12176,12 @@ const INITIAL_PRODUCTS = [
 
 const StorageService = {
   getProducts: function() {
-    const versionKey = 'wes_products_v33_catalog';
+    const versionKey = 'wes_products_v34_catalog';
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }
@@ -12173,7 +12355,7 @@ const StorageService = {
   saveProducts: function(products) {
     if (typeof localStorage !== 'undefined') {
       try {
-        localStorage.setItem('wes_products_v33_catalog', JSON.stringify(products));
+        localStorage.setItem('wes_products_v34_catalog', JSON.stringify(products));
         localStorage.setItem('wes_custom_products', JSON.stringify(products));
       } catch (e) {}
     }

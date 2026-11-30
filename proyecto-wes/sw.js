@@ -1,5 +1,5 @@
 // Service Worker Oficial de Warn Electrical Services (WES) PWA
-const CACHE_NAME = 'wes-pwa-v20261104_1245';
+const CACHE_NAME = 'wes-pwa-v20261130_1750';
 const CORE_ASSETS = [
   './',
   'index.html',

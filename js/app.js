@@ -618,7 +618,7 @@ function renderProducts() {
     return `
       <div onclick="openProductDetailModal('${product.id}')" class="product-card bg-white rounded-xl sm:rounded-2xl border border-slate-200 shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden group cursor-pointer hover:border-wes-blue/50">
         <div class="relative h-28 xs:h-32 sm:h-36 md:h-40 lg:h-44 bg-white flex items-center justify-center p-2 sm:p-2.5 border-b border-slate-100 overflow-hidden">
-          <img src="${product.image}" alt="${product.name}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-500" loading="lazy">
+          <img src="${product.image}" alt="${product.name}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-500" loading="lazy" onerror="this.onerror=null; this.src='assets/products/placeholder-pending.svg';">
           ${promoBadgeHtml}
           <span class="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 bg-slate-900/80 text-white rounded sm:rounded-md shadow-2xs">
             ${product.brand}
@@ -1096,7 +1096,7 @@ function renderHomeFeaturedProducts() {
         <div>
           <!-- Contenedor de Fotografía Nítida -->
           <div class="relative h-32 sm:h-40 bg-white rounded-xl flex items-center justify-center p-2 mb-2 sm:mb-3 overflow-hidden border border-slate-100 group-hover:bg-slate-50/50 transition">
-            <img src="${product.image}" alt="${product.name}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300" loading="lazy">
+            <img src="${product.image}" alt="${product.name}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300" loading="lazy" onerror="this.onerror=null; this.src='assets/products/placeholder-pending.svg';">
             <span class="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 bg-slate-900/80 text-white rounded">
               ${product.brand || 'WES'}
             </span>
@@ -2454,6 +2454,10 @@ function openProductDetailModal(productId) {
   const mainImage = document.getElementById('detail-main-image');
   const imageBadge = document.getElementById('detail-image-badge');
   if (mainImage && gallery[0]) {
+    mainImage.onerror = function() {
+      this.onerror = null;
+      this.src = 'assets/products/placeholder-pending.svg';
+    };
     mainImage.src = gallery[0].url;
     mainImage.alt = gallery[0].title;
     if (imageBadge) imageBadge.textContent = gallery[0].badge || gallery[0].title;
@@ -2465,7 +2469,7 @@ function openProductDetailModal(productId) {
       <button type="button" onclick="selectDetailGalleryImage('${item.url}', '${item.badge || item.title}', this)"
         class="gallery-thumb-btn relative rounded-xl border-2 ${idx === 0 ? 'border-wes-blue ring-2 ring-wes-blue/20' : 'border-slate-200 hover:border-wes-blue'} p-1.5 bg-white transition duration-200 text-left overflow-hidden group">
         <div class="h-16 w-full flex items-center justify-center overflow-hidden rounded-lg bg-slate-50">
-          <img src="${item.url}" alt="${item.title}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition">
+          <img src="${item.url}" alt="${item.title}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition" onerror="this.onerror=null; this.src='assets/products/placeholder-pending.svg';">
         </div>
         <div class="text-[9px] font-bold text-slate-700 truncate mt-1 text-center">${item.badge || `Foto ${idx + 1}`}</div>
       </button>
