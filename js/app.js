@@ -635,16 +635,16 @@ function renderProducts() {
 
     const quoteBtnHtml = flags.enableQuotes
       ? `
-        <button onclick="addToQuote('${product.id}', event)" title="Agregar a cotización" class="w-7 h-7 sm:w-auto sm:px-3.5 sm:h-10 rounded-lg sm:rounded-xl bg-wes-blue text-white hover:bg-wes-dark flex items-center justify-center sm:space-x-1.5 text-xs font-semibold transition shadow-2xs sm:shadow-md hover:shadow-wes-blue/20 shrink-0">
+        <button type="button" onclick="addToQuote('${product.id}', event)" title="Agregar a cotización" class="wes-card-quote-btn w-full h-9 sm:h-10 rounded-lg sm:rounded-xl bg-wes-blue text-white hover:bg-wes-dark flex items-center justify-center space-x-1.5 text-xs sm:text-sm font-bold transition shadow-sm">
           <i class="fas fa-cart-plus text-xs sm:text-sm"></i>
-          <span class="hidden sm:inline">Cotizar</span>
+          <span>Cotizar</span>
         </button>
       `
       : `
-        <a href="${waUrl}" target="_blank" onclick="event.stopPropagation()" title="Consultar por WhatsApp" class="w-7 h-7 sm:w-auto sm:px-3.5 sm:h-10 rounded-lg sm:rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center sm:space-x-1 text-xs font-semibold transition shrink-0">
-          <i class="fab fa-whatsapp text-xs sm:hidden"></i>
-          <span class="hidden sm:inline">Consultar</span>
-        </a>
+        <button type="button" onclick="openProductDetailModal('${product.id}')" title="Ver detalles" class="wes-card-quote-btn w-full h-9 sm:h-10 rounded-lg sm:rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center space-x-1.5 text-xs sm:text-sm font-bold transition">
+          <i class="fas fa-info-circle text-xs sm:text-sm"></i>
+          <span>Ver detalles</span>
+        </button>
       `;
 
     return `
@@ -667,21 +667,12 @@ function renderProducts() {
             </h3>
           </div>
 
-          <div class="mt-2 sm:mt-auto pt-2 sm:pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1" onclick="event.stopPropagation()">
-            <div class="min-w-0 flex-1">
+          <div class="mt-2 sm:mt-auto pt-2 sm:pt-2.5 border-t border-slate-100 space-y-2" onclick="event.stopPropagation()">
+            <div class="min-w-0">
               <span class="text-[8px] sm:text-[10px] text-slate-400 block font-medium uppercase tracking-wider leading-none mb-0.5">Precio Ref:</span>
               ${priceHtml}
             </div>
-            
-            <div class="flex items-center space-x-1 shrink-0">
-              <button type="button" onclick="shareProductWhatsAppBySku('${product.code || product.codigo}', event)" title="Compartir este producto con un cliente por WhatsApp" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition shadow-2xs">
-                <i class="fab fa-whatsapp text-xs sm:text-sm"></i>
-              </button>
-              <button type="button" onclick="copyProductLinkBySku('${product.code || product.codigo}', event)" title="Copiar enlace directo para cliente" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-slate-100 text-slate-700 hover:bg-wes-blue hover:text-white items-center justify-center transition shadow-2xs hidden xs:flex">
-                <i class="fas fa-link text-[10px] sm:text-xs"></i>
-              </button>
-              ${quoteBtnHtml}
-            </div>
+            ${quoteBtnHtml}
           </div>
         </div>
       </div>
@@ -1142,13 +1133,13 @@ function renderHomeFeaturedProducts() {
           </h3>
         </div>
 
-        <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2" onclick="event.stopPropagation()">
+        <div class="mt-3 pt-2.5 border-t border-slate-100 space-y-2" onclick="event.stopPropagation()">
           <div class="min-w-0">
             ${priceHtml}
           </div>
           <button type="button" 
                   onclick="addToQuote('${product.id}', event)" 
-                  class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-wes-blue hover:bg-wes-dark text-white text-xs font-bold transition flex items-center justify-center space-x-1.5 shadow-2xs active:scale-95 shrink-0"
+                  class="wes-card-quote-btn w-full h-9 sm:h-10 rounded-lg sm:rounded-xl bg-wes-blue hover:bg-wes-dark text-white text-xs sm:text-sm font-bold transition flex items-center justify-center space-x-1.5 shadow-sm active:scale-95"
                   title="Agregar a cotización">
             <i class="fas fa-cart-plus text-xs"></i>
             <span>Cotizar</span>
@@ -1212,14 +1203,14 @@ function renderHomeFeaturedProducts() {
                 </h3>
               </div>
 
-              <div class="mt-3 pt-2.5 border-t border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2" onclick="event.stopPropagation()">
+              <div class="mt-3 pt-2.5 border-t border-rose-100 space-y-2" onclick="event.stopPropagation()">
                 <div class="flex flex-col">
                   ${hasDiscount ? `<span class="text-[10px] line-through text-slate-400 font-bold leading-none">RD$ ${Number(product.precio_anterior).toLocaleString()}</span>` : ''}
                   <span class="text-xs sm:text-base font-black text-rose-600 font-brand leading-tight">RD$ ${Number(product.price || 0).toLocaleString()}</span>
                 </div>
                 <button type="button" 
                         onclick="addToQuote('${product.id}', event)" 
-                        class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center justify-center space-x-1.5 shadow-2xs active:scale-95 shrink-0"
+                        class="wes-card-quote-btn w-full h-9 sm:h-10 rounded-lg sm:rounded-xl bg-wes-blue hover:bg-wes-dark text-white text-xs sm:text-sm font-bold transition flex items-center justify-center space-x-1.5 shadow-sm active:scale-95"
                         title="Agregar oferta a cotización">
                   <i class="fas fa-cart-plus text-xs"></i>
                   <span>Cotizar</span>
