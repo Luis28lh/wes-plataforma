@@ -3485,7 +3485,7 @@ function checkUrlForProduct() {
         targetQuery = hash.split('=')[1];
       } else if (hash.startsWith('p-') || hash.startsWith('sku-')) {
         targetQuery = hash.split('-')[1];
-      } else if (!hash.includes('/') && hash.length > 0 && !['store', 'services', 'support', 'contact', 'about', 'catalog'].includes(hash)) {
+      } else if (!hash.includes('/') && hash.length > 0 && !document.getElementById(hash) && !['store', 'services', 'support', 'contact', 'about', 'catalog', 'inicio', 'nosotros', 'fundadores'].includes(hash)) {
         targetQuery = hash;
       }
     }

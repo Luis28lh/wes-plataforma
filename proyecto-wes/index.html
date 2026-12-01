@@ -89,6 +89,20 @@
       display: block;
     }
   </style>
+  <!-- Vistas institucionales independientes (#nosotros / #fundadores) fuera del inicio comercial -->
+  <style id="wes-inst-view-css">
+    html:not(.inst-nosotros) #nosotros { display: none !important; }
+    html:not(.inst-fundadores) #fundadores { display: none !important; }
+    html.inst-view main > section:not(#nosotros):not(#fundadores) { display: none !important; }
+  </style>
+  <script>
+    (function () {
+      var h = (location.hash || '').toLowerCase();
+      if (h === '#nosotros' || h === '#fundadores') {
+        document.documentElement.classList.add('inst-view', 'inst-' + h.slice(1));
+      }
+    })();
+  </script>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-wes-gold selection:text-wes-dark pb-16 sm:pb-0">
 
@@ -4186,5 +4200,21 @@
     </div>
   </div>
 
+  <script>
+    // Enrutador de vistas institucionales: solo accesibles por enlace (#nosotros / #fundadores)
+    (function () {
+      var root = document.documentElement, last = null;
+      function apply() {
+        var h = (location.hash || '').toLowerCase();
+        var view = (h === '#nosotros' || h === '#fundadores') ? h.slice(1) : null;
+        root.classList.remove('inst-view', 'inst-nosotros', 'inst-fundadores');
+        if (view) root.classList.add('inst-view', 'inst-' + view);
+        if (view || last) { window.scrollTo(0, 0); setTimeout(function () { window.scrollTo(0, 0); }, 30); }
+        last = view;
+      }
+      window.addEventListener('hashchange', apply);
+      apply();
+    })();
+  </script>
 </body>
 </html>
