@@ -21,6 +21,57 @@ const AdminApp = {
     this.bindEvents();
     this.checkAuthUI();
     this.initAdminNotifications();
+    this.syncCatalogFromServer();
+  },
+
+  mergePreservingWesPrices(incomingList) {
+    if (!Array.isArray(incomingList)) return [];
+    const currentList = (typeof StorageService !== 'undefined') ? StorageService.getProducts() : [];
+    const byId = new Map();
+    const bySku = new Map();
+    currentList.forEach(p => {
+      if (p.id) byId.set(String(p.id), p);
+      const sku = String(p.code || p.codigo || '').trim();
+      if (sku) bySku.set(sku, p);
+    });
+    return incomingList.map(item => {
+      const existing = byId.get(String(item.id)) || bySku.get(String(item.code || item.codigo || '').trim());
+      const meta = existing && (existing._wes_price_meta || (existing.key_attributes && existing.key_attributes._wes_price_meta));
+      if (existing && meta && meta.source === 'wes_manual') {
+        const preservedPrice = Number(existing.price ?? existing.precio ?? meta.price);
+        const mergedAttrs = Object.assign({}, item.key_attributes || {}, { _wes_price_meta: meta });
+        return Object.assign({}, item, {
+          price: preservedPrice,
+          precio: preservedPrice,
+          key_attributes: mergedAttrs,
+          _wes_price_meta: meta
+        });
+      }
+      return item;
+    });
+  },
+
+  async syncCatalogFromServer() {
+    if (!window.WesDB || !window.WesDB.isConfigured() || typeof window.WesDB.getProducts !== 'function') return;
+    try {
+      const remoteProducts = await window.WesDB.getProducts();
+      if (Array.isArray(remoteProducts) && remoteProducts.length >= 200) {
+        if (typeof StorageService !== 'undefined') {
+          StorageService.saveProducts(remoteProducts);
+        }
+        try {
+          localStorage.setItem('wes_custom_products', JSON.stringify(remoteProducts));
+        } catch (e) {}
+        if (window.WES_CATALOG_STATE) {
+          window.WES_CATALOG_STATE.products = remoteProducts;
+        }
+        if (this.activeModule === 'productos' || this.activeModule === 'dashboard') {
+          this.refreshCurrentView();
+        }
+      }
+    } catch (err) {
+      console.warn('[AdminApp] No se pudo sincronizar catálogo desde servidor:', err);
+    }
   },
 
   bindEvents() {
@@ -2112,10 +2163,10 @@ const AdminApp = {
     }
   },
 
-  handleProductSave(e) {
+  async handleProductSave(e) {
     e.preventDefault();
     const form = e.target;
-    const rawId = form.productId.value ? form.productId.value : null;
+    const rawId = form.productId.value ? form.productId.value.trim() : null;
     const action = rawId ? 'editar' : 'crear';
 
     if (!PermissionsManager.checkOrAlert('productos', action)) return;
@@ -2133,7 +2184,13 @@ const AdminApp = {
     const code = form.code.value.trim();
     const brand = form.brand.value.trim();
     const category = form.category.value.trim();
-    const price = parseFloat(form.price.value) || 0;
+    const rawPriceStr = String(form.price.value ?? '').trim().replace(/,/g, '');
+    const parsedPrice = parseFloat(rawPriceStr);
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      showToast('Introduce un precio numérico válido (mayor o igual a 0).', 'error');
+      return;
+    }
+    const price = Math.round(parsedPrice * 100) / 100;
     const availability = form.availability.value;
     const rawImage = form.image.value.trim();
     const description = form.description.value.trim();
@@ -2143,7 +2200,11 @@ const AdminApp = {
     const distributorName = form.distributor_name ? form.distributor_name.value.trim() : '';
     const distributorSku = form.distributor_sku ? form.distributor_sku.value.trim() : '';
     const distributorUrl = form.distributor_url ? form.distributor_url.value.trim() : '';
-    const precioAnterior = form.precio_anterior ? (parseFloat(form.precio_anterior.value) || null) : null;
+    const rawPrevStr = form.precio_anterior ? String(form.precio_anterior.value ?? '').trim().replace(/,/g, '') : '';
+    const parsedPrev = rawPrevStr ? parseFloat(rawPrevStr) : null;
+    const precioAnterior = (parsedPrev !== null && Number.isFinite(parsedPrev) && parsedPrev > 0)
+      ? (Math.round(parsedPrev * 100) / 100)
+      : null;
     const isOffer = (promoStatus === 'oferta' || promoStatus === 'ambos');
     const isNovelty = (promoStatus === 'novedad' || promoStatus === 'ambos');
 
@@ -2153,11 +2214,45 @@ const AdminApp = {
       finalImage = existingProduct.image || existingProduct.imagen_url || '';
     }
     if (!finalImage) {
-      finalImage = 'https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80';
+      finalImage = 'assets/products/placeholder-pending.svg';
     }
 
+    const stableId = (existingProduct && existingProduct.id) ? String(existingProduct.id) : (rawId || `custom-${Date.now()}`);
+    const oldPrice = existingProduct ? Number(existingProduct.price ?? existingProduct.precio ?? 0) : null;
+    const currentUser = (typeof AdminAuth !== 'undefined' && typeof AdminAuth.getCurrentUser === 'function')
+      ? AdminAuth.getCurrentUser()
+      : null;
+    const editorIdentity = (currentUser && (currentUser.email || currentUser.username || currentUser.name)) || 'Administrador';
+    const existingPriceMeta = (existingProduct && (existingProduct._wes_price_meta || (existingProduct.key_attributes && existingProduct.key_attributes._wes_price_meta))) || null;
+    const priceChanged = !existingProduct || Math.abs(price - (oldPrice || 0)) >= 0.005;
+    const nowIso = new Date().toISOString();
+    const priceMeta = priceChanged
+      ? {
+          source: 'wes_manual',
+          price: price,
+          previous_price: oldPrice,
+          updated_by: editorIdentity,
+          updated_at: nowIso
+        }
+      : (existingPriceMeta || {
+          source: 'wes_manual',
+          price: price,
+          previous_price: oldPrice,
+          updated_by: editorIdentity,
+          updated_at: nowIso
+        });
+
+    const existingAttrs = (existingProduct && existingProduct.key_attributes && typeof existingProduct.key_attributes === 'object')
+      ? Object.assign({}, existingProduct.key_attributes)
+      : {};
+    existingAttrs._wes_price_meta = priceMeta;
+
+    const preservedCategorySlug = (existingProduct && existingProduct.categoria_id && existingProduct.category === category)
+      ? existingProduct.categoria_id
+      : category;
+
     const productData = {
-      id: rawId || `custom-${Date.now()}`,
+      id: stableId,
       name: name,
       nombre: name,
       code: code,
@@ -2165,7 +2260,7 @@ const AdminApp = {
       brand: brand,
       marca: brand,
       category: category,
-      categoria_id: category,
+      categoria_id: preservedCategorySlug,
       price: price,
       precio: price,
       availability: availability,
@@ -2179,6 +2274,8 @@ const AdminApp = {
       caracteristicas: features.length > 0 ? features : (existingProduct && (existingProduct.caracteristicas || existingProduct.features) ? (existingProduct.caracteristicas || existingProduct.features) : []),
       active: true,
       activo: true,
+      featured: Boolean(existingProduct && (existingProduct.featured || existingProduct.destacado)),
+      destacado: Boolean(existingProduct && (existingProduct.destacado || existingProduct.featured)),
       en_oferta: isOffer,
       is_offer: isOffer,
       novedad: isNovelty,
@@ -2191,45 +2288,100 @@ const AdminApp = {
       distributor_url: distributorUrl || (existingProduct && (existingProduct.distributor_url || existingProduct.url_distribuidor)) || '',
       url_distribuidor: distributorUrl || (existingProduct && (existingProduct.url_distribuidor || existingProduct.distributor_url)) || '',
       gallery_images: (existingProduct && Array.isArray(existingProduct.gallery_images)) ? existingProduct.gallery_images : [],
-      key_attributes: (existingProduct && existingProduct.key_attributes) ? existingProduct.key_attributes : {},
+      key_attributes: existingAttrs,
+      _wes_price_meta: priceMeta,
       manual_url: (existingProduct && (existingProduct.manual_url || existingProduct.manualUrl)) ? (existingProduct.manual_url || existingProduct.manualUrl) : null,
       manualUrl: (existingProduct && (existingProduct.manualUrl || existingProduct.manual_url)) ? (existingProduct.manualUrl || existingProduct.manual_url) : null
     };
 
-    if (rawId) {
-      const idx = products.findIndex(p => String(p.id) === String(rawId) || String(p.code) === String(rawId) || String(p.codigo) === String(rawId));
-      if (idx !== -1) {
-        products[idx] = Object.assign({}, products[idx], productData);
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1.5"></i>Guardando en servidor...';
+    }
+
+    try {
+      if (!window.WesDB || !window.WesDB.isConfigured() || typeof window.WesDB.saveProduct !== 'function') {
+        throw new Error('La conexión con la base de datos del servidor no está disponible.');
       }
-    } else {
-      products.unshift(productData);
-    }
 
-    if (typeof StorageService !== 'undefined') {
-      StorageService.saveProducts(products);
-    }
-    localStorage.setItem('wes_custom_products', JSON.stringify(products));
+      const saveRes = await window.WesDB.saveProduct(productData);
+      if (!saveRes || !saveRes.success || !saveRes.verified) {
+        throw new Error((saveRes && saveRes.message) || 'El servidor no confirmó la escritura del producto.');
+      }
 
-    if (window.WES_CATALOG_STATE) {
-      window.WES_CATALOG_STATE.products = products;
-    }
+      const verifiedPrice = (saveRes.record && saveRes.record.precio !== undefined)
+        ? Number(saveRes.record.precio)
+        : price;
+      productData.price = verifiedPrice;
+      productData.precio = verifiedPrice;
+      productData.updated_at = (saveRes.record && saveRes.record.updated_at) || nowIso;
 
-    if (window.WesDB && window.WesDB.isConfigured() && typeof window.WesDB.saveProduct === 'function') {
-      window.WesDB.saveProduct(productData);
-    }
+      if (rawId) {
+        const idx = products.findIndex(p => String(p.id) === String(stableId) || String(p.code) === String(rawId) || String(p.codigo) === String(rawId));
+        if (idx !== -1) {
+          products[idx] = Object.assign({}, products[idx], productData);
+        } else {
+          products.unshift(productData);
+        }
+      } else {
+        products.unshift(productData);
+      }
 
-    if (window.AuditLog) {
-      window.AuditLog.log({
-        module: 'productos',
-        action: action === 'crear' ? 'crear_producto' : 'editar_producto',
-        description: `${action === 'crear' ? 'Creación' : 'Modificación'} del producto: ${productData.name} (${productData.code})`,
-        newValue: productData
-      });
-    }
+      if (typeof StorageService !== 'undefined') {
+        StorageService.saveProducts(products);
+      }
+      try {
+        localStorage.setItem('wes_custom_products', JSON.stringify(products));
+        localStorage.setItem('wes_catalog_price_updated_at', String(Date.now()));
+      } catch (storageErr) {}
 
-    this.closeProductModal();
-    this.refreshCurrentView();
-    showToast(`Producto ${action === 'crear' ? 'creado' : 'actualizado'} correctamente.`, 'success');
+      if (window.WES_CATALOG_STATE) {
+        window.WES_CATALOG_STATE.products = products;
+      }
+
+      const auditDetails = {
+        productId: stableId,
+        sku: code,
+        oldPrice: oldPrice,
+        newPrice: verifiedPrice,
+        currency: 'DOP',
+        updatedBy: editorIdentity,
+        updatedAt: productData.updated_at,
+        priceSource: 'wes_manual'
+      };
+
+      if (window.AuditLog) {
+        window.AuditLog.log({
+          module: 'productos',
+          action: action === 'crear' ? 'crear_producto' : 'editar_producto',
+          description: `${action === 'crear' ? 'Creación' : 'Modificación'} de ${productData.name} (SKU: ${code}) — Precio: RD${oldPrice !== null ? oldPrice : 'N/A'} → RD${verifiedPrice}`,
+          oldValue: existingProduct ? { id: stableId, sku: code, price: oldPrice } : null,
+          newValue: auditDetails
+        });
+      }
+
+      if (window.WesDB && typeof window.WesDB.logAudit === 'function') {
+        window.WesDB.logAudit(
+          action === 'crear' ? 'crear_producto' : 'actualizar_precio_producto',
+          'productos',
+          auditDetails
+        );
+      }
+
+      this.closeProductModal();
+      this.refreshCurrentView();
+      showToast(`Guardado y verificado en servidor (RD$ ${verifiedPrice.toLocaleString('es-DO', { minimumFractionDigits: 2 })}).`, 'success');
+    } catch (err) {
+      console.error('[AdminApp] Error guardando producto en servidor:', err);
+      showToast(`Error al guardar en servidor: ${err.message || 'Verifica tu conexión'}. Los datos se mantienen en el formulario.`, 'error');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnHtml;
+      }
+    }
   },
 
   deleteProduct(productId) {
@@ -5825,7 +5977,7 @@ const AdminApp = {
           }
           syncedCount = productsToSave.length;
           if (typeof StorageService !== 'undefined') {
-            StorageService.saveProducts(productsToSave);
+            StorageService.saveProducts(this.mergePreservingWesPrices(productsToSave));
           }
         }
 
@@ -5875,7 +6027,7 @@ const AdminApp = {
       showToast(`¡Sincronización Odoo Exitosa! ${result.totalSynced} productos actualizados.`, 'success');
 
       if (result.products && result.products.length > 0 && typeof StorageService !== 'undefined') {
-        StorageService.saveProducts(result.products);
+        StorageService.saveProducts(this.mergePreservingWesPrices(result.products));
       }
 
       setTimeout(() => {
@@ -5896,7 +6048,7 @@ const AdminApp = {
         }
         syncedCount = productsToSave.length;
         if (typeof StorageService !== 'undefined') {
-          StorageService.saveProducts(productsToSave);
+          StorageService.saveProducts(this.mergePreservingWesPrices(productsToSave));
         }
       }
 

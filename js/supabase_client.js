@@ -171,7 +171,8 @@ const WesDB = (function() {
                   precio_anterior: p.precio_anterior ? Number(p.precio_anterior) : ((localRef && localRef.precio_anterior) || null),
                   tipo_promocion: p.tipo_promocion || (localRef && localRef.tipo_promocion) || (p.en_oferta ? 'oferta' : 'normal'),
                   gallery_images: chosenGallery,
-                  key_attributes: chosenAttributes
+                  key_attributes: chosenAttributes,
+                  _wes_price_meta: (p.key_attributes && p.key_attributes._wes_price_meta) ? p.key_attributes._wes_price_meta : null
                 };
               });
             }
@@ -186,15 +187,63 @@ const WesDB = (function() {
     saveProduct: async function(productData) {
       if (this.isConfigured()) {
         try {
+          const VALID_CATEGORY_SLUGS = ['camaras', 'grabadores', 'acceso', 'cerraduras', 'intercom', 'alarmas', 'redes', 'energia', 'cables'];
+          const resolveCategorySlug = (rawVal, fallbackVal) => {
+            const candidates = [fallbackVal, rawVal];
+            for (const c of candidates) {
+              const s = String(c || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+              if (VALID_CATEGORY_SLUGS.includes(s)) return s;
+            }
+            const combined = `${rawVal || ''} ${fallbackVal || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (combined.includes('grabador') || combined.includes('dvr') || combined.includes('nvr')) return 'grabadores';
+            if (combined.includes('camara') || combined.includes('cctv')) return 'camaras';
+            if (combined.includes('cerradura')) return 'cerraduras';
+            if (combined.includes('intercom') || combined.includes('videoportero')) return 'intercom';
+            if (combined.includes('alarma') || combined.includes('sensor')) return 'alarmas';
+            if (combined.includes('red') || combined.includes('switch') || combined.includes('router') || combined.includes('wifi')) return 'redes';
+            if (combined.includes('energia') || combined.includes('respaldo') || combined.includes('bateria') || combined.includes('inversor')) return 'energia';
+            if (combined.includes('acceso') || combined.includes('porton') || combined.includes('motor') || combined.includes('automatiz')) return 'acceso';
+            return 'cables';
+          };
+
+          const rawPrice = (productData.price !== undefined && productData.price !== null && productData.price !== '')
+            ? Number(productData.price)
+            : Number(productData.precio);
+          if (!Number.isFinite(rawPrice) || rawPrice < 0) {
+            return { success: false, verified: false, message: 'Precio inválido. Introduce un monto numérico válido.' };
+          }
+          const normalizedPrice = Math.round(rawPrice * 100) / 100;
+
+          const rawPrevPrice = (productData.precio_anterior !== undefined && productData.precio_anterior !== null && productData.precio_anterior !== '')
+            ? Number(productData.precio_anterior)
+            : null;
+          const normalizedPrevPrice = (rawPrevPrice !== null && Number.isFinite(rawPrevPrice) && rawPrevPrice > 0)
+            ? (Math.round(rawPrevPrice * 100) / 100)
+            : null;
+
+          const safeCategorySlug = resolveCategorySlug(productData.category, productData.categoria_id);
+          const safeId = String(productData.id || '').trim();
+          const safeCode = String(productData.code || productData.codigo || safeId).trim();
+          if (!safeId) {
+            return { success: false, verified: false, message: 'ID de producto faltante.' };
+          }
+
+          const mergedAttrs = (productData.key_attributes && typeof productData.key_attributes === 'object')
+            ? Object.assign({}, productData.key_attributes)
+            : {};
+          if (productData._wes_price_meta && typeof productData._wes_price_meta === 'object') {
+            mergedAttrs._wes_price_meta = productData._wes_price_meta;
+          }
+
           const row = {
-            id: String(productData.id),
-            codigo: String(productData.code || productData.codigo || productData.id),
+            id: safeId,
+            codigo: safeCode,
             nombre: productData.name || productData.nombre || 'Producto WES',
             marca: productData.brand || productData.marca || 'WES',
-            categoria_id: productData.category || productData.categoria_id || 'otros',
+            categoria_id: safeCategorySlug,
             descripcion: productData.description || productData.descripcion || '',
-            caracteristicas: productData.features || productData.caracteristicas || [],
-            precio: Number(productData.price || productData.precio || 0),
+            caracteristicas: Array.isArray(productData.features || productData.caracteristicas) ? (productData.features || productData.caracteristicas) : [],
+            precio: normalizedPrice,
             moneda: productData.currency || productData.moneda || 'DOP',
             disponibilidad: productData.availability || productData.disponibilidad || 'Disponible',
             stock: Number(productData.stock !== undefined ? productData.stock : 0),
@@ -203,11 +252,11 @@ const WesDB = (function() {
             activo: productData.active !== false && productData.activo !== false,
             en_oferta: Boolean(productData.en_oferta || productData.is_offer),
             novedad: Boolean(productData.novedad || productData.is_new),
-            precio_anterior: productData.precio_anterior ? Number(productData.precio_anterior) : null,
+            precio_anterior: normalizedPrevPrice,
             tipo_promocion: productData.tipo_promocion || (productData.en_oferta ? 'oferta' : 'normal'),
             manual_url: productData.manualUrl || productData.manual_url || null,
             gallery_images: Array.isArray(productData.gallery_images) ? productData.gallery_images : [],
-            key_attributes: (productData.key_attributes && typeof productData.key_attributes === 'object') ? productData.key_attributes : {},
+            key_attributes: mergedAttrs,
             updated_at: new Date().toISOString()
           };
 
@@ -216,14 +265,35 @@ const WesDB = (function() {
             .upsert([row], { onConflict: 'id' });
 
           if (error) throw error;
-          console.log('[WesDB] Producto guardado en Supabase:', row.id);
-          return { success: true };
+
+          // Lectura posterior obligatoria para confirmar persistencia real en servidor
+          const { data: verifiedRow, error: verifyError } = await client
+            .from('productos')
+            .select('id,codigo,precio,moneda,disponibilidad,updated_at,key_attributes')
+            .eq('id', row.id)
+            .single();
+
+          if (verifyError || !verifiedRow) {
+            throw verifyError || new Error('No se pudo confirmar la lectura posterior del producto guardado.');
+          }
+
+          if (Math.abs(Number(verifiedRow.precio) - normalizedPrice) >= 0.005) {
+            throw new Error(`Discrepancia al verificar el precio persistido (esperado ${normalizedPrice}, leído ${verifiedRow.precio}).`);
+          }
+
+          console.log('[WesDB] Producto guardado y verificado en Supabase:', row.id, 'Precio:', verifiedRow.precio);
+          return { success: true, verified: true, record: verifiedRow };
         } catch (err) {
           console.warn('[WesDB] Error al guardar producto en Supabase:', err);
-          return { success: false, error: err };
+          return {
+            success: false,
+            verified: false,
+            error: err,
+            message: (err && err.message) ? err.message : 'Error al persistir en la base de datos.'
+          };
         }
       }
-      return { success: false, reason: 'unconfigured' };
+      return { success: false, verified: false, reason: 'unconfigured', message: 'Base de datos Supabase no configurada.' };
     },
 
     deleteProduct: async function(productId) {

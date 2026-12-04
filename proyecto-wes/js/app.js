@@ -86,8 +86,16 @@ function initApp() {
         } catch(e) {}
         StorageService.saveProducts(mergedProducts);
         renderProducts();
+        if (typeof renderHomeFeaturedProducts === 'function') {
+          renderHomeFeaturedProducts();
+        }
         if (typeof populateFilterOptions === 'function') {
           populateFilterOptions(mergedProducts);
+        }
+        // Si la ficha de producto está abierta, refrescar con el precio persistido en servidor
+        const openDetailModal = document.getElementById('product-detail-modal');
+        if (openDetailModal && !openDetailModal.classList.contains('hidden') && window.currentDetailProductId && typeof openProductDetailModal === 'function') {
+          openProductDetailModal(window.currentDetailProductId);
         }
         // Si había una petición de enlace directo pendiente mientras cargaba la base de datos
         if (window.pendingDeepLinkQuery) {
@@ -99,6 +107,20 @@ function initApp() {
       console.warn('[WesApp] Fallback a catálogo local activo:', err);
     });
   }
+
+  // Reaccionar inmediatamente si el administrador actualiza precios en otra pestaña
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'wes_catalog_price_updated_at' || e.key === 'wes_products_v34_catalog') {
+      renderProducts();
+      if (typeof renderHomeFeaturedProducts === 'function') {
+        renderHomeFeaturedProducts();
+      }
+      const openDetailModal = document.getElementById('product-detail-modal');
+      if (openDetailModal && !openDetailModal.classList.contains('hidden') && window.currentDetailProductId && typeof openProductDetailModal === 'function') {
+        openProductDetailModal(window.currentDetailProductId);
+      }
+    }
+  });
 }
 
 // 1. Renderizar datos de contacto y textos de la empresa
@@ -2536,7 +2558,9 @@ function openProductDetailModal(productId) {
       });
     }
 
-    keyAttrsGrid.innerHTML = Object.entries(attrs).map(([key, value]) => `
+    keyAttrsGrid.innerHTML = Object.entries(attrs)
+      .filter(([key, value]) => !String(key).startsWith('_') && value !== null && value !== undefined && typeof value !== 'object')
+      .map(([key, value]) => `
       <div class="p-3 bg-white border border-slate-200/80 rounded-xl">
         <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">${key}</div>
         <div class="text-xs font-bold text-slate-800 mt-0.5">${value}</div>

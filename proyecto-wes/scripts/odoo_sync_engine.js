@@ -120,22 +120,63 @@ function jsonrpc(url, service, method, args) {
 }
 
 // Inserción / Upsert en PostgreSQL Supabase vía REST API
-function supabaseUpsertProducts(products) {
+function supabaseFetchExistingPrices() {
+  return new Promise((resolve) => {
+    const req = https.request({
+      hostname: 'tzvuloziazkbcfdwzzff.supabase.co',
+      port: 443,
+      path: '/rest/v1/productos?select=id,codigo,precio,key_attributes',
+      method: 'GET',
+      headers: {
+        'apikey': SUPABASE_CONFIG.anonKey,
+        'Authorization': 'Bearer ' + SUPABASE_CONFIG.anonKey
+      }
+    }, res => {
+      let body = '';
+      res.on('data', c => body += c);
+      res.on('end', () => {
+        try {
+          const rows = JSON.parse(body);
+          resolve(Array.isArray(rows) ? rows : []);
+        } catch (e) {
+          resolve([]);
+        }
+      });
+    });
+    req.on('error', () => resolve([]));
+    req.end();
+  });
+}
+
+function supabaseUpsertProducts(products, existingByKey = new Map()) {
   return new Promise((resolve, reject) => {
-    const dbRows = products.map(p => ({
-      id: p.id,
-      codigo: p.codigo,
-      nombre: p.nombre,
-      marca: p.marca,
-      categoria_id: p.categoria_id,
-      descripcion: p.descripcion,
-      caracteristicas: p.caracteristicas,
-      precio: p.precio,
-      stock: p.stock,
-      imagen_url: p.imagen_url,
-      activo: p.activo,
-      destacado: p.destacado
-    }));
+    const dbRows = products.map(p => {
+      const existing = existingByKey.get(String(p.id)) || existingByKey.get(String(p.codigo));
+      const existingMeta = existing && existing.key_attributes && existing.key_attributes._wes_price_meta;
+      const hasManualWesPrice = Boolean(existingMeta && existingMeta.source === 'wes_manual');
+      const finalPrecio = hasManualWesPrice
+        ? Number(existing.precio)
+        : (p.precio > 0 ? p.precio : (existing && Number(existing.precio) > 0 ? Number(existing.precio) : p.precio));
+
+      const row = {
+        id: p.id,
+        codigo: p.codigo,
+        nombre: p.nombre,
+        marca: p.marca,
+        categoria_id: p.categoria_id,
+        descripcion: p.descripcion,
+        caracteristicas: p.caracteristicas,
+        precio: finalPrecio,
+        stock: p.stock,
+        imagen_url: p.imagen_url,
+        activo: p.activo,
+        destacado: p.destacado
+      };
+      if (hasManualWesPrice && existing.key_attributes) {
+        row.key_attributes = existing.key_attributes;
+      }
+      return row;
+    });
     const payload = JSON.stringify(dbRows);
     const req = https.request({
       hostname: 'tzvuloziazkbcfdwzzff.supabase.co',
@@ -408,6 +449,14 @@ const OdooSyncEngine = {
 
     if (onProgress) onProgress({ status: 'info', message: `Guardando ${transformed.length} productos en PostgreSQL (Supabase)...` });
 
+    // Preservar precios comerciales propios de WES (_wes_price_meta.source === 'wes_manual')
+    const existingRows = await supabaseFetchExistingPrices();
+    const existingByKey = new Map();
+    existingRows.forEach(r => {
+      if (r.id) existingByKey.set(String(r.id), r);
+      if (r.codigo) existingByKey.set(String(r.codigo), r);
+    });
+
     // Guardar en lotes de 25 en Supabase
     let totalSaved = 0;
     let pgSynced = false;
@@ -415,7 +464,7 @@ const OdooSyncEngine = {
     try {
       for (let i = 0; i < transformed.length; i += batchSize) {
         const batch = transformed.slice(i, i + batchSize);
-        await supabaseUpsertProducts(batch);
+        await supabaseUpsertProducts(batch, existingByKey);
         totalSaved += batch.length;
         if (onProgress) onProgress({ status: 'progress', message: `Sincronizados ${totalSaved} de ${transformed.length} productos en PostgreSQL...`, progress: Math.round((totalSaved / transformed.length) * 100) });
       }

@@ -12205,7 +12205,7 @@ const StorageService = {
         } catch (e) {}
       }
     } else {
-      // Auto-reparación activa de SKU 3797: nunca permitir fotos obsoletas de Alibaba o BK-2200
+      // Auto-reparación activa de SKU 3797: solo reparar fotos obsoletas, sin sobrescribir precio
       const p3797 = products.find(p => String(p.codigo || p.code) === '3797');
       const init3797 = INITIAL_PRODUCTS.find(p => String(p.codigo || p.code) === '3797');
       if (p3797 && init3797 && (
@@ -12213,7 +12213,17 @@ const StorageService = {
         (p3797.image || p3797.imagen_url || '').includes('BK-2200') ||
         (p3797.nombre || '').includes('BK-2200')
       )) {
+        const preservedPrice3797 = (p3797.price !== undefined && p3797.price !== null) ? p3797.price : p3797.precio;
+        const preservedMeta3797 = p3797._wes_price_meta || (p3797.key_attributes && p3797.key_attributes._wes_price_meta) || null;
         Object.assign(p3797, init3797);
+        if (preservedPrice3797 !== undefined && preservedPrice3797 !== null) {
+          p3797.price = preservedPrice3797;
+          p3797.precio = preservedPrice3797;
+        }
+        if (preservedMeta3797) {
+          p3797._wes_price_meta = preservedMeta3797;
+          p3797.key_attributes = Object.assign({}, p3797.key_attributes || {}, { _wes_price_meta: preservedMeta3797 });
+        }
         if (typeof localStorage !== 'undefined') {
           try {
             localStorage.setItem(versionKey, JSON.stringify(products));
@@ -12222,7 +12232,7 @@ const StorageService = {
         }
       }
 
-      // Auto-reparación activa de SKU 553: Inversor PROSTEC Aluminio 1.5KW con características y manual oficiales
+      // Auto-reparación activa de SKU 553: solo fotos y manual, sin sobrescribir precio
       const p553 = products.find(p => String(p.codigo || p.code) === '553');
       const init553 = INITIAL_PRODUCTS.find(p => String(p.codigo || p.code) === '553');
       if (p553 && init553 && (
@@ -12231,7 +12241,12 @@ const StorageService = {
         (p553.manual_url || '').includes('manual_inversores_wes.pdf') ||
         !p553.manual_url
       )) {
+        const preservedPrice553 = (p553.price !== undefined && p553.price !== null) ? p553.price : p553.precio;
         Object.assign(p553, init553);
+        if (preservedPrice553 !== undefined && preservedPrice553 !== null) {
+          p553.price = preservedPrice553;
+          p553.precio = preservedPrice553;
+        }
         if (typeof localStorage !== 'undefined') {
           try {
             localStorage.setItem(versionKey, JSON.stringify(products));
@@ -12240,15 +12255,13 @@ const StorageService = {
         }
       }
 
-      // Auto-reparación activa de SKU 1390: Motor CAME 1000KG precio actualizado a 48,300 y remoción de medidas ajenas
+      // Auto-reparación activa de SKU 1390: solo reparar galería obsoleta, nunca sobrescribir precio comercial
       const p1390 = products.find(p => String(p.codigo || p.code) === '1390');
       const init1390 = INITIAL_PRODUCTS.find(p => String(p.codigo || p.code) === '1390');
       if (p1390 && init1390 && (
-        p1390.precio !== 48300 ||
-        p1390.price !== 48300 ||
         (p1390.gallery_images || []).some(g => (g.url || '').includes('alicdn') || (g.title || '').includes('Display'))
       )) {
-        Object.assign(p1390, init1390);
+        p1390.gallery_images = init1390.gallery_images;
         if (typeof localStorage !== 'undefined') {
           try {
             localStorage.setItem(versionKey, JSON.stringify(products));
