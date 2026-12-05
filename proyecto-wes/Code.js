@@ -307,6 +307,18 @@ function doPost(e) {
         response = handleGetClientAppointments(payload.userEmail, payload.clientId);
         break;
 
+      case 'get_appointments_admin':
+        response = handleGetAppointmentsAdmin(payload.adminToken, payload.userEmail);
+        break;
+
+      case 'update_appointment_admin':
+        response = handleUpdateAppointmentAdmin(payload.data, payload.adminToken, payload.userEmail);
+        break;
+
+      case 'save_appointments_config_admin':
+        response = handleSaveAppointmentsConfigAdmin(payload.data, payload.adminToken, payload.userEmail);
+        break;
+
       default:
         response = { success: false, message: 'Acción no reconocida: ' + payload.action };
     }
@@ -7193,6 +7205,418 @@ function handleGetClientAppointments(userEmail, fallbackClientId) {
       message: 'No se pudieron consultar tus citas: ' + err.message,
       appointments: []
     };
+  }
+}
+
+// ============================================================================
+// MÓDULO CITAS WES — FASE 2 (REVISIÓN Y CONFIRMACIÓN ADMINISTRATIVA)
+// Sin correos, sin Google Calendar y sin Push en Fase 2.
+// ============================================================================
+
+function getAppointmentsTravelMarginMinutes_() {
+  const props = PropertiesService.getScriptProperties();
+  const raw = props.getProperty('WES_CITAS_TRAVEL_MARGIN_MIN');
+  const parsed = raw !== null ? parseInt(raw, 10) : 30;
+  return (isNaN(parsed) || parsed < 0 || parsed > 240) ? 30 : parsed;
+}
+
+function parseAppointmentDateTimeMs_(str) {
+  const clean = String(str || '').trim().replace('T', ' ');
+  const m = clean.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
+  if (!m) return NaN;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]), h = Number(m[4]), mi = Number(m[5]);
+  const dt = new Date(Date.UTC(y, mo - 1, d, h + 4, mi, 0));
+  if (isNaN(dt.getTime()) || dt.getUTCFullYear() !== y || (dt.getUTCMonth() + 1) !== mo || dt.getUTCDate() !== d) {
+    return NaN;
+  }
+  return dt.getTime();
+}
+
+function parseAppointmentHistory_(rawJson) {
+  try {
+    const arr = JSON.parse(String(rawJson || '[]'));
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function formatAppointmentRowForAdmin_(row) {
+  const history = parseAppointmentHistory_(row[23]);
+  const currentVersion = history.length > 0 ? Number(history[history.length - 1].version || history.length) : 1;
+  let lastProposal = null;
+  let lastReason = '';
+  for (let i = history.length - 1; i >= 0; i--) {
+    if (!lastProposal && (history[i].proposedStart || history[i].proposedEnd)) {
+      lastProposal = { start: history[i].proposedStart || '', end: history[i].proposedEnd || '', by: history[i].by || '', at: history[i].at || '' };
+    }
+    if (!lastReason && history[i].reason) {
+      lastReason = history[i].reason;
+    }
+  }
+  return {
+    id: String(row[0] || ''),
+    clientId: String(row[1] || ''),
+    clientName: String(row[2] || ''),
+    clientEmail: String(row[3] || ''),
+    clientPhone: String(row[4] || ''),
+    service: String(row[5] || ''),
+    address: String(row[6] || ''),
+    preferredDate: formatAppointmentDateCell_(row[7], 'yyyy-MM-dd'),
+    preferredTime: formatAppointmentDateCell_(row[8], 'HH:mm'),
+    description: String(row[9] || ''),
+    status: String(row[10] || 'SOLICITADA'),
+    createdAt: formatAppointmentDateCell_(row[11], 'yyyy-MM-dd HH:mm:ss'),
+    technicianId: String(row[13] || ''),
+    technicianName: String(row[14] || ''),
+    confirmedStart: formatAppointmentDateCell_(row[15], 'yyyy-MM-dd HH:mm'),
+    confirmedEnd: formatAppointmentDateCell_(row[16], 'yyyy-MM-dd HH:mm'),
+    calendarId: String(row[17] || ''),
+    calendarEventId: String(row[18] || ''),
+    calendarSyncStatus: String(row[19] || 'pendiente'),
+    emailStatus: String(row[20] || 'pendiente'),
+    pushStatus: String(row[21] || 'pendiente'),
+    testMode: String(row[22]) === 'true' || row[22] === true,
+    version: currentVersion,
+    lastProposal: lastProposal,
+    lastReason: lastReason,
+    history: history
+  };
+}
+
+function getAuthorizedTechniciansForAppointments_() {
+  const list = [
+    { id: 'USR-001', name: 'Ing. Luis Miguel Lizardo', email: 'ing.lmlh@gmail.com', role: 'propietario' }
+  ];
+  const seen = { 'ing.lmlh@gmail.com': true };
+  try {
+    const clientSheet = getClientsSheet_();
+    const rows = clientSheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      const id = String(rows[i][0] || '').trim();
+      const name = String(rows[i][1] || '').trim();
+      const email = String(rows[i][2] || '').trim().toLowerCase();
+      const role = String(rows[i][4] || '').trim().toLowerCase();
+      const status = String(rows[i][9] || 'ACTIVO').trim().toUpperCase();
+      if (status === 'SUSPENDIDO' || !email || seen[email]) continue;
+      if (['tecnico_interno', 'tecnico_externo', 'administrador', 'propietario', 'gestor_soporte'].indexOf(role) !== -1) {
+        seen[email] = true;
+        list.push({ id: id || email, name: name || email, email: email, role: role });
+      }
+    }
+  } catch (e) {}
+  return list;
+}
+
+function checkTechnicianScheduleConflict_(rows, skipRowIdx, techId, techEmail, startMs, endMs, marginMin) {
+  const marginMs = Math.max(0, Number(marginMin || 0)) * 60 * 1000;
+  const cleanTechId = String(techId || '').trim().toLowerCase();
+  const cleanTechEmail = String(techEmail || '').trim().toLowerCase();
+
+  for (let i = 1; i < rows.length; i++) {
+    if (i === skipRowIdx) continue;
+    const r = rows[i];
+    if (String(r[10] || '').trim().toUpperCase() !== 'CONFIRMADA') continue;
+
+    const rTechId = String(r[13] || '').trim().toLowerCase();
+    const sameTech = (cleanTechId && rTechId === cleanTechId) || (cleanTechEmail && rTechId === cleanTechEmail);
+    if (!sameTech) continue;
+
+    const exStartStr = formatAppointmentDateCell_(r[15], 'yyyy-MM-dd HH:mm');
+    const exEndStr = formatAppointmentDateCell_(r[16], 'yyyy-MM-dd HH:mm');
+    const exStartMs = parseAppointmentDateTimeMs_(exStartStr);
+    const exEndMs = parseAppointmentDateTimeMs_(exEndStr);
+    if (isNaN(exStartMs) || isNaN(exEndMs)) continue;
+
+    if (startMs < (exEndMs + marginMs) && (endMs + marginMs) > exStartMs) {
+      return {
+        conflict: true,
+        conflictingAppointment: {
+          id: String(r[0] || ''),
+          clientName: String(r[2] || ''),
+          service: String(r[5] || ''),
+          confirmedStart: exStartStr,
+          confirmedEnd: exEndStr,
+          technicianName: String(r[14] || '')
+        }
+      };
+    }
+  }
+  return { conflict: false };
+}
+
+function handleGetAppointmentsAdmin(adminToken, userEmail) {
+  try {
+    const auth = verifyAdminAuthorization_(adminToken, userEmail);
+    let isTechnicianScope = false;
+    let techIdentity = null;
+
+    if (!auth.authorized) {
+      // Verificar si es un técnico autorizado (solo puede ver sus citas asignadas)
+      const cleanEmail = String(userEmail || '').trim().toLowerCase();
+      if (cleanEmail) {
+        const techs = getAuthorizedTechniciansForAppointments_();
+        const found = techs.find(function(t) { return t.email === cleanEmail && (t.role === 'tecnico_interno' || t.role === 'tecnico_externo'); });
+        if (found) {
+          isTechnicianScope = true;
+          techIdentity = found;
+        }
+      }
+      if (!isTechnicianScope) {
+        return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado: permisos requeridos.' };
+      }
+    }
+
+    const sheet = getAppointmentsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    const appointments = [];
+    const counters = {
+      total: 0,
+      SOLICITADA: 0,
+      PENDIENTE_ACUERDO: 0,
+      CONFIRMADA: 0,
+      REALIZADA: 0,
+      CANCELADA: 0,
+      RECHAZADA: 0
+    };
+
+    for (let i = rows.length - 1; i >= 1; i--) {
+      const item = formatAppointmentRowForAdmin_(rows[i]);
+      if (isTechnicianScope && techIdentity) {
+        const matchesTech = String(item.technicianId).toLowerCase() === String(techIdentity.id).toLowerCase()
+          || String(item.technicianId).toLowerCase() === String(techIdentity.email).toLowerCase();
+        if (!matchesTech) continue;
+      }
+      appointments.push(item);
+      counters.total++;
+      if (counters[item.status] !== undefined) {
+        counters[item.status]++;
+      }
+    }
+
+    let calendarOwnerEmail = '';
+    try { calendarOwnerEmail = Session.getEffectiveUser().getEmail() || ''; } catch (e) {}
+    const cfg = getAppointmentsTestConfig_();
+
+    return {
+      success: true,
+      testMode: cfg.testMode,
+      calendarName: cfg.calendarName,
+      calendarOwnerEmail: calendarOwnerEmail,
+      isTechnicianScope: isTechnicianScope,
+      canConfirm: !isTechnicianScope,
+      travelMarginMinutes: getAppointmentsTravelMarginMinutes_(),
+      counters: counters,
+      technicians: isTechnicianScope ? [techIdentity] : getAuthorizedTechniciansForAppointments_(),
+      appointments: appointments
+    };
+  } catch (err) {
+    console.error('[Citas_WES] Error en handleGetAppointmentsAdmin:', err);
+    return { success: false, message: 'Error consultando citas administrativas: ' + err.message };
+  }
+}
+
+function handleUpdateAppointmentAdmin(data, adminToken, userEmail) {
+  const lock = LockService.getScriptLock();
+  let hasLock = false;
+  try {
+    const auth = verifyAdminAuthorization_(adminToken, userEmail);
+    if (!auth.authorized) {
+      return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado: solo administradores pueden confirmar o gestionar citas.' };
+    }
+
+    if (!data || !data.appointmentId || !data.action) {
+      return { success: false, message: 'ID de cita y acción son obligatorios.' };
+    }
+
+    const allowedActions = ['CONFIRMADA', 'REPROGRAMAR', 'PENDIENTE_ACUERDO', 'RECHAZADA', 'CANCELADA', 'REALIZADA'];
+    const action = String(data.action).trim().toUpperCase();
+    if (allowedActions.indexOf(action) === -1) {
+      return { success: false, message: 'Acción de cita no reconocida: ' + action };
+    }
+
+    hasLock = lock.tryLock(5000);
+    if (!hasLock) {
+      return { success: false, message: 'Otra operación administrativa está en curso. Intenta de nuevo en unos segundos.' };
+    }
+
+    const sheet = getAppointmentsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    const targetId = String(data.appointmentId).trim();
+    let rowIdx = -1;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim() === targetId) {
+        rowIdx = i;
+        break;
+      }
+    }
+    if (rowIdx === -1) {
+      return { success: false, message: 'No se encontró la cita ' + targetId + '.' };
+    }
+
+    const row = rows[rowIdx].slice();
+    const history = parseAppointmentHistory_(row[23]);
+    const currentVersion = history.length > 0 ? Number(history[history.length - 1].version || history.length) : 1;
+
+    // Control de concurrencia optimista: dos administradores no confirman versiones distintas silenciosamente
+    if (data.expectedVersion !== undefined && data.expectedVersion !== null && data.expectedVersion !== '') {
+      if (Number(data.expectedVersion) !== currentVersion) {
+        return {
+          success: false,
+          conflictVersion: true,
+          currentVersion: currentVersion,
+          appointment: formatAppointmentRowForAdmin_(row),
+          message: 'Esta cita fue modificada por otro administrador (versión actual v' + currentVersion + '). Recarga los datos antes de guardar.'
+        };
+      }
+    }
+
+    const prevStatus = String(row[10] || 'SOLICITADA');
+    const nowStr = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+    const note = String(data.note || '').trim();
+    const reason = String(data.reason || '').trim();
+    const marginMin = getAppointmentsTravelMarginMinutes_();
+    let newStatus = action === 'REPROGRAMAR' ? 'CONFIRMADA' : action;
+    let proposedStart = '';
+    let proposedEnd = '';
+
+    if (action === 'CONFIRMADA' || action === 'REPROGRAMAR') {
+      const techId = String(data.technicianId || row[13] || '').trim();
+      const techName = String(data.technicianName || row[14] || '').trim();
+      const techEmail = String(data.technicianEmail || '').trim();
+      const address = String(data.address || row[6] || '').trim();
+      const startStr = String(data.confirmedStart || '').trim().replace('T', ' ').slice(0, 16);
+      const endStr = String(data.confirmedEnd || '').trim().replace('T', ' ').slice(0, 16);
+
+      if (!techId || !techName) {
+        return { success: false, message: 'Debes asignar un técnico o responsable antes de confirmar la cita.' };
+      }
+      if (!address || address.length < 5) {
+        return { success: false, message: 'La dirección de la cita es obligatoria.' };
+      }
+      const startMs = parseAppointmentDateTimeMs_(startStr);
+      const endMs = parseAppointmentDateTimeMs_(endStr);
+      if (isNaN(startMs) || isNaN(endMs)) {
+        return { success: false, message: 'Indica fecha/hora de inicio y fin válidas (AAAA-MM-DD HH:MM).' };
+      }
+      if (endMs <= startMs) {
+        return { success: false, message: 'La hora de fin debe ser posterior a la hora de inicio.' };
+      }
+
+      const conflictCheck = checkTechnicianScheduleConflict_(rows, rowIdx, techId, techEmail, startMs, endMs, marginMin);
+      if (conflictCheck.conflict) {
+        const c = conflictCheck.conflictingAppointment;
+        return {
+          success: false,
+          scheduleConflict: true,
+          conflictingAppointment: c,
+          travelMarginMinutes: marginMin,
+          message: 'Conflicto de horario para ' + techName + ': se solapa (con margen de traslado de ' + marginMin + ' min) con la cita ' + c.id + ' (' + c.confirmedStart + ' - ' + c.confirmedEnd + ').'
+        };
+      }
+
+      row[6] = address;
+      row[13] = techId;
+      row[14] = techName;
+      row[15] = "'" + startStr;
+      row[16] = "'" + endStr;
+      row[10] = 'CONFIRMADA';
+      row[19] = 'pendiente'; // Calendar aún desactivado en Fase 2
+    } else if (action === 'PENDIENTE_ACUERDO') {
+      proposedStart = String(data.proposedStart || '').trim().replace('T', ' ').slice(0, 16);
+      proposedEnd = String(data.proposedEnd || '').trim().replace('T', ' ').slice(0, 16);
+      if (!proposedStart || isNaN(parseAppointmentDateTimeMs_(proposedStart))) {
+        return { success: false, message: 'Indica una fecha y hora alternativa válida para proponer al cliente.' };
+      }
+      // Conserva Fecha_Preferida intacta y NO marca la propuesta como confirmada
+      row[10] = 'PENDIENTE_ACUERDO';
+      if (data.technicianId && data.technicianName) {
+        row[13] = String(data.technicianId).trim();
+        row[14] = String(data.technicianName).trim();
+      }
+    } else if (action === 'RECHAZADA') {
+      if (!reason || reason.length < 3) {
+        return { success: false, message: 'Debes indicar el motivo del rechazo.' };
+      }
+      row[10] = 'RECHAZADA';
+    } else if (action === 'CANCELADA') {
+      if (!reason || reason.length < 3) {
+        return { success: false, message: 'Debes indicar el motivo de la cancelación.' };
+      }
+      row[10] = 'CANCELADA';
+    } else if (action === 'REALIZADA') {
+      row[10] = 'REALIZADA';
+    }
+
+    // Preservar siempre Fecha_Preferida y Hora_Preferida como texto sin alterarlas
+    row[7] = "'" + formatAppointmentDateCell_(rows[rowIdx][7], 'yyyy-MM-dd');
+    row[8] = "'" + formatAppointmentDateCell_(rows[rowIdx][8], 'HH:mm');
+    row[11] = "'" + formatAppointmentDateCell_(rows[rowIdx][11], 'yyyy-MM-dd HH:mm:ss');
+
+    const nextVersion = currentVersion + 1;
+    history.push({
+      version: nextVersion,
+      action: action,
+      previousStatus: prevStatus,
+      newStatus: newStatus,
+      by: auth.userEmail,
+      role: auth.role,
+      at: nowStr,
+      note: note,
+      reason: reason,
+      proposedStart: proposedStart,
+      proposedEnd: proposedEnd
+    });
+    row[23] = JSON.stringify(history);
+
+    sheet.getRange(rowIdx + 1, 1, 1, 24).setValues([row]);
+
+    try {
+      recordAuditLog_(
+        auth.userEmail,
+        'citas',
+        'gestionar_cita_' + action.toLowerCase(),
+        'Cita ' + targetId + ': ' + prevStatus + ' → ' + newStatus + ' (v' + nextVersion + ')',
+        String(row[3] || ''),
+        prevStatus,
+        JSON.stringify({ status: newStatus, version: nextVersion, tech: row[14], confirmedStart: formatAppointmentDateCell_(row[15], 'yyyy-MM-dd HH:mm'), reason: reason }),
+        ''
+      );
+    } catch (auditErr) {}
+
+    return {
+      success: true,
+      version: nextVersion,
+      appointment: formatAppointmentRowForAdmin_(row),
+      message: 'Cita ' + targetId + ' actualizada a ' + newStatus + ' (v' + nextVersion + ').'
+    };
+  } catch (err) {
+    console.error('[Citas_WES] Error en handleUpdateAppointmentAdmin:', err);
+    return { success: false, message: 'Error actualizando la cita: ' + err.message };
+  } finally {
+    if (hasLock) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
+  }
+}
+
+function handleSaveAppointmentsConfigAdmin(data, adminToken, userEmail) {
+  try {
+    const auth = verifyAdminAuthorization_(adminToken, userEmail);
+    if (!auth.authorized) {
+      return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado.' };
+    }
+    const margin = parseInt(data && data.travelMarginMinutes, 10);
+    if (isNaN(margin) || margin < 0 || margin > 240) {
+      return { success: false, message: 'El margen de traslado debe estar entre 0 y 240 minutos.' };
+    }
+    PropertiesService.getScriptProperties().setProperty('WES_CITAS_TRAVEL_MARGIN_MIN', String(margin));
+    try {
+      recordAuditLog_(auth.userEmail, 'citas', 'configurar_margen_traslado', 'Margen de traslado actualizado a ' + margin + ' min', '', '', String(margin), '');
+    } catch (e) {}
+    return { success: true, travelMarginMinutes: margin, message: 'Margen de traslado actualizado a ' + margin + ' minutos.' };
+  } catch (err) {
+    return { success: false, message: 'Error guardando configuración de citas: ' + err.message };
   }
 }
 
