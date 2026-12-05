@@ -103,6 +103,113 @@
       }
     })();
   </script>
+  <!-- Ajuste visual responsive para PC: categorías (130-160px) y tarjetas de producto (260-320px), sin afectar móvil -->
+  <style id="wes-desktop-responsive-css">
+    @media (min-width: 768px) {
+      header > div.max-w-7xl,
+      #inicio > div.max-w-7xl,
+      #tienda > div.max-w-7xl {
+        max-width: 1360px !important;
+        padding-left: 1.5rem !important;
+        padding-right: 1.5rem !important;
+      }
+
+      #wes-home-categories-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 1rem !important;
+      }
+      #wes-home-categories-grid .wes-home-cat-btn {
+        padding: 0.625rem 0.5rem !important;
+      }
+      #wes-home-categories-grid .wes-home-cat-circle {
+        width: 134px !important;
+        height: 134px !important;
+        margin-bottom: 0.75rem !important;
+      }
+      #wes-home-categories-grid .wes-home-cat-label {
+        font-size: 1.125rem !important; /* 18px */
+        line-height: 1.3 !important;
+      }
+
+      /* Tarjetas de productos: 3 columnas en ventanas medianas (260-320px) */
+      #home-featured-grid,
+      #home-promotions-grid,
+      #products-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 1.25rem !important;
+      }
+
+      #home-featured-grid > div > div:first-child > div:first-child,
+      #home-promotions-grid > div > div:first-child > div:first-child,
+      #products-grid .product-card > div:first-child {
+        height: 200px !important;
+        padding: 0.875rem !important;
+      }
+
+      #home-featured-grid h3,
+      #home-promotions-grid h3,
+      #products-grid .product-card h3 {
+        font-size: 0.9375rem !important; /* 15px */
+        line-height: 1.35 !important;
+        min-height: 42px !important;
+      }
+
+      #home-featured-grid .wes-card-quote-btn,
+      #home-promotions-grid .wes-card-quote-btn,
+      #products-grid .wes-card-quote-btn {
+        height: 42px !important;
+        font-size: 0.875rem !important;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      #wes-home-categories-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        gap: 0.875rem !important;
+      }
+      #wes-home-categories-grid .wes-home-cat-circle {
+        width: 136px !important;
+        height: 136px !important;
+      }
+    }
+
+    @media (min-width: 1200px) {
+      header > div.max-w-7xl,
+      #inicio > div.max-w-7xl,
+      #tienda > div.max-w-7xl {
+        padding-left: 2rem !important;
+        padding-right: 2rem !important;
+      }
+
+      /* 4 columnas cómodas (~290-315px por tarjeta) en ventanas >= 1200px */
+      #home-featured-grid,
+      #home-promotions-grid,
+      #products-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 1.5rem !important;
+      }
+
+      #home-featured-grid > div > div:first-child > div:first-child,
+      #home-promotions-grid > div > div:first-child > div:first-child,
+      #products-grid .product-card > div:first-child {
+        height: 220px !important;
+        padding: 1rem !important;
+      }
+    }
+
+    @media (min-width: 1280px) {
+      #wes-home-categories-grid {
+        gap: 1.125rem !important;
+      }
+      #wes-home-categories-grid .wes-home-cat-circle {
+        width: 152px !important;
+        height: 152px !important;
+      }
+      #wes-home-categories-grid .wes-home-cat-label {
+        font-size: 1.1875rem !important; /* 19px */
+      }
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-wes-gold selection:text-wes-dark pb-16 sm:pb-0">
 
@@ -417,54 +524,54 @@
             Explora por categoría
           </h2>
 
-          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-4">
+          <div id="wes-home-categories-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-4">
             
             <!-- 1. Cámaras -->
-            <button type="button" onclick="filterByCategory('Cámaras de Seguridad')" class="group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
-                <img src="https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=200&q=80" alt="Cámaras de Seguridad" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
+            <button type="button" onclick="filterByCategory('Cámaras de Seguridad')" class="wes-home-cat-btn group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+              <div class="wes-home-cat-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
+                <img src="https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=400&q=85" alt="Cámaras de Seguridad" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
               </div>
-              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Cámaras</span>
+              <span class="wes-home-cat-label text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Cámaras</span>
             </button>
 
             <!-- 2. Redes -->
-            <button type="button" onclick="filterByCategory('Redes y Conectividad')" class="group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
-                <img src="https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=200&q=80" alt="Redes y Conectividad" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
+            <button type="button" onclick="filterByCategory('Redes y Conectividad')" class="wes-home-cat-btn group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+              <div class="wes-home-cat-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
+                <img src="https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=400&q=85" alt="Redes y Conectividad" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
               </div>
-              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Redes</span>
+              <span class="wes-home-cat-label text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Redes</span>
             </button>
 
             <!-- 3. Energía -->
-            <button type="button" onclick="filterByCategory('Energía y Respaldo')" class="group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
+            <button type="button" onclick="filterByCategory('Energía y Respaldo')" class="wes-home-cat-btn group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+              <div class="wes-home-cat-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
                 <img src="assets/products/bateria-12v-7a-frontal.png" alt="Energía y Respaldo" class="w-full h-full object-contain p-2 group-hover:scale-110 transition duration-300" loading="lazy">
               </div>
-              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Energía</span>
+              <span class="wes-home-cat-label text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Energía</span>
             </button>
 
             <!-- 4. Eléctrico -->
-            <button type="button" onclick="filterByCategory('Material Eléctrico')" class="group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
-                <img src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=200&q=80" alt="Material Eléctrico" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
+            <button type="button" onclick="filterByCategory('Material Eléctrico')" class="wes-home-cat-btn group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+              <div class="wes-home-cat-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
+                <img src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=400&q=85" alt="Material Eléctrico" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
               </div>
-              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Eléctrico</span>
+              <span class="wes-home-cat-label text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Eléctrico</span>
             </button>
 
             <!-- 5. Iluminación -->
-            <button type="button" onclick="filterByCategory('Iluminación')" class="group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
-                <img src="https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=200&q=80" alt="Iluminación" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
+            <button type="button" onclick="filterByCategory('Iluminación')" class="wes-home-cat-btn group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+              <div class="wes-home-cat-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
+                <img src="https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=400&q=85" alt="Iluminación" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
               </div>
-              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Iluminación</span>
+              <span class="wes-home-cat-label text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Iluminación</span>
             </button>
 
             <!-- 6. Acceso -->
-            <button type="button" onclick="filterByCategory('Controles de Acceso')" class="group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
+            <button type="button" onclick="filterByCategory('Controles de Acceso')" class="wes-home-cat-btn group flex flex-col items-center text-center p-2 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+              <div class="wes-home-cat-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 group-hover:border-wes-blue flex items-center justify-center overflow-hidden mb-2 shadow-xs group-hover:shadow-md transition">
                 <img src="assets/came-bxv1000kg.jpg" alt="Controles de Acceso y Portones" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" loading="lazy">
               </div>
-              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Acceso</span>
+              <span class="wes-home-cat-label text-xs sm:text-sm font-bold text-slate-800 group-hover:text-wes-blue transition">Acceso</span>
             </button>
 
           </div>
@@ -566,7 +673,7 @@
                 <span class="text-[11px] text-slate-500 mt-1 block">CCTV, domos y biométricos</span>
               </div>
               <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
-                <img src="https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=200&q=80" alt="Seguridad para tu Negocio" class="max-h-full max-w-full object-cover group-hover:scale-105 transition" loading="lazy">
+                <img src="https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=400&q=85" alt="Seguridad para tu Negocio" class="max-h-full max-w-full object-cover group-hover:scale-105 transition" loading="lazy">
               </div>
             </button>
 

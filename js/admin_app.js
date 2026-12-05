@@ -2302,6 +2302,42 @@ const AdminApp = {
     }
 
     try {
+      // Verificación de autorización administrativa en el servidor (Apps Script RBAC) antes de persistir precio
+      const backendUrl = (typeof localStorage !== 'undefined' && localStorage.getItem('wes_backend_url'))
+        || 'https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec';
+      const adminToken = (currentUser && currentUser.token)
+        || (typeof localStorage !== 'undefined' && (localStorage.getItem('wes_admin_session_token') || localStorage.getItem('wes_admin_token')))
+        || '';
+      const adminEmail = (currentUser && currentUser.email) || '';
+
+      const authResp = await fetch(backendUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'apply_catalog_update_admin',
+          adminToken: adminToken,
+          userEmail: adminEmail,
+          data: {
+            productId: stableId,
+            sku: code,
+            name: name,
+            brand: brand,
+            categoryId: preservedCategorySlug,
+            price: price,
+            currency: 'DOP',
+            availability: availability,
+            stock: productData.stock,
+            imageUrl: finalImage,
+            scope: 'publico',
+            active: true
+          }
+        })
+      });
+      const authJson = await authResp.json();
+      if (!authJson || authJson.unauthorized || !authJson.success) {
+        throw new Error((authJson && authJson.message) || 'Autorización rechazada por el servidor para modificar precios.');
+      }
+
       if (!window.WesDB || !window.WesDB.isConfigured() || typeof window.WesDB.saveProduct !== 'function') {
         throw new Error('La conexión con la base de datos del servidor no está disponible.');
       }
