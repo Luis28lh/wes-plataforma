@@ -14,6 +14,18 @@ const DEFAULT_FEATURE_FLAGS = {
   showMap: true,
   showWhatsAppButton: false,
   enableMobileDrawer: false,
+  appointmentsModule: {
+    enabled: false,
+    testMode: true,
+    allowedTestEmails: [
+      'ing.lmlh@gmail.com',
+      'warnelectrical@gmail.com'
+    ],
+    calendarName: 'Citas WES - Pruebas',
+    allowExternalEmails: false,
+    allowCalendarSync: false,
+    allowPush: false
+  },
   featuredSkus: [
     'FUB-1270', 'FUB-1245', 'RG-RAP2260G', 'RG-EG105G-V2',
     'DH-CS4018-16ET-190', 'CS4010-8ET-110', 'BKV20RGS', 'BX-800KG'
@@ -117,6 +129,20 @@ const FeatureFlags = {
   isFeatureActive(featureKey) {
     const flags = this.getFlags();
     return Boolean(flags[featureKey]);
+  },
+
+  isAppointmentsEnabledForUser(user) {
+    const flags = this.getFlags();
+    const cfg = Object.assign({}, DEFAULT_FEATURE_FLAGS.appointmentsModule, flags.appointmentsModule || {});
+    if (cfg.enabled === true) return true;
+    if (cfg.testMode === true && user && user.email) {
+      const email = String(user.email).trim().toLowerCase();
+      const allowed = Array.isArray(cfg.allowedTestEmails)
+        ? cfg.allowedTestEmails.map(e => String(e).trim().toLowerCase())
+        : [];
+      return allowed.includes(email);
+    }
+    return false;
   },
 
   isCategoryActive(categoryName) {

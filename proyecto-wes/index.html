@@ -1369,6 +1369,26 @@
           </p>
         </div>
 
+        <!-- Acceso a Solicitar Cita (Visible solo cuando el módulo Citas está habilitado o en modo pruebas para cuentas autorizadas) -->
+        <div id="services-request-appointment-cta" class="hidden mb-8 bg-white rounded-2xl border border-wes-blue/20 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div class="flex items-start space-x-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-wes-blue text-wes-gold flex items-center justify-center text-xl shrink-0 shadow-sm">
+              <i class="fas fa-calendar-check"></i>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 font-brand">Solicitar cita de servicio</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800">Modo Pruebas</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-0.5">Propón una fecha y hora preferida. Nuestro equipo revisará disponibilidad y confirmará tu cita.</p>
+            </div>
+          </div>
+          <button type="button" onclick="openClientAppointmentModal()" class="w-full sm:w-auto px-5 py-2.5 bg-wes-blue hover:bg-wes-dark text-white rounded-xl text-xs font-bold transition shadow-sm flex items-center justify-center space-x-2 shrink-0">
+            <i class="fas fa-calendar-plus"></i>
+            <span>Solicitar cita</span>
+          </button>
+        </div>
+
         <!-- Banner Principal de Acceso Directo al Tablero KDS de Servicio Técnico -->
         <div id="section-services-kds-banner" class="hidden mb-12 bg-white rounded-2xl border-2 border-wes-gold shadow-md hover:shadow-xl transition-all duration-300 p-5 sm:p-7 flex flex-col lg:flex-row items-center justify-between gap-6 bg-gradient-to-r from-amber-500/10 via-white to-amber-500/5">
           <div class="flex items-start sm:items-center space-x-4">
@@ -2072,7 +2092,7 @@
           <!-- Indicador de Versión WES Oficial -->
           <div class="inline-flex items-center px-3 py-1 rounded-full bg-slate-800/90 text-wes-gold font-mono text-[11px] font-bold border border-slate-700 shadow-sm" title="Versión de Producción Oficial WES">
             <span class="w-2 h-2 rounded-full bg-emerald-400 mr-2 animate-pulse" title="Sistema en línea"></span>
-            <span>Versión Oficial: <strong class="text-white font-mono">v1.132 (Build 132)</strong></span>
+            <span>Versión Oficial: <strong class="text-white font-mono">v1.134 (Build 134)</strong></span>
           </div>
           <!-- Botón de Actualización para Clientes y Móvil -->
           <button type="button" onclick="forceRefreshApp()" class="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-800 hover:bg-wes-gold hover:text-wes-blue text-slate-300 font-sans text-[11px] font-semibold border border-slate-700 transition shadow-sm active:scale-95" title="Si notas cambios pendientes o una versión previa, pulsa aquí para forzar la actualización">
@@ -3101,6 +3121,20 @@
             <i class="fas fa-chevron-right text-slate-300 text-xs group-hover:translate-x-0.5 transition"></i>
           </button>
 
+          <!-- 7. Mis citas (Controlado por FeatureFlags.appointmentsModule) -->
+          <button id="profile-menu-citas-btn" type="button" onclick="openProfileSection('citas')" class="hidden w-full py-3 px-4 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between text-xs font-bold text-slate-800 transition shadow-xs group">
+            <div class="flex items-center space-x-3">
+              <span class="w-8 h-8 rounded-xl bg-blue-50 text-wes-blue flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                <i class="fas fa-calendar-alt text-sm"></i>
+              </span>
+              <div class="text-left">
+                <span class="block text-slate-900 font-bold">Mis citas <span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-100 text-amber-800">Pruebas</span></span>
+                <span class="block text-[10px] text-slate-400 font-normal">Solicitudes pendientes y citas confirmadas</span>
+              </div>
+            </div>
+            <i class="fas fa-chevron-right text-slate-300 text-xs group-hover:translate-x-0.5 transition"></i>
+          </button>
+
           <!-- Accesos Internos solo para cuentas con roles autorizados -->
           <div id="profile-view-tecnico-interno" class="hidden space-y-2 pt-2 border-t border-slate-100">
             <a href="servicio-tecnico.html" target="_blank" class="w-full py-2.5 bg-slate-900 hover:bg-wes-blue text-white rounded-2xl text-xs font-bold transition flex items-center justify-center space-x-2 border border-wes-gold/40 shadow-xs">
@@ -3114,6 +3148,31 @@
               <i class="fas fa-shield-alt text-wes-gold text-xs"></i>
               <span>Panel Administrativo</span>
             </a>
+          </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- SECCIÓN: MIS CITAS (FASE 1 - MODO DE PRUEBAS)            -->
+        <!-- ========================================================= -->
+        <div id="tab-content-citas" class="profile-tab-content hidden space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+            <button type="button" onclick="backToProfileMenu()" class="text-xs font-bold text-wes-blue hover:underline flex items-center space-x-1.5">
+              <i class="fas fa-arrow-left"></i>
+              <span>Volver al perfil</span>
+            </button>
+            <button type="button" onclick="closeUserProfileModal(); openClientAppointmentModal();" class="text-[11px] font-bold text-wes-blue hover:underline flex items-center space-x-1">
+              <i class="fas fa-calendar-plus text-xs"></i>
+              <span>Solicitar cita</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-800">Mis Citas de Servicio</span>
+            <button type="button" onclick="loadProfileAppointments()" class="text-[11px] font-semibold text-slate-500 hover:text-wes-blue">
+              <i class="fas fa-sync-alt mr-1"></i>Actualizar
+            </button>
+          </div>
+          <div id="profile-citas-list" class="space-y-2.5 text-xs">
+            <p class="text-slate-400 text-center py-6">Cargando tus citas...</p>
           </div>
         </div>
 
@@ -3273,6 +3332,117 @@
   <!-- ========================================================= -->
   <!-- MODAL: MIS SERVICIOS (SUB-PANEL COMPACTO DEL CLIENTE)      -->
   <!-- ========================================================= -->
+  <!-- ========================================================= -->
+  <!-- MODAL: SOLICITAR CITA DE SERVICIO (FASE 1 - MODO PRUEBAS) -->
+  <!-- ========================================================= -->
+  <div id="client-appointment-modal" class="fixed inset-0 z-[75] bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden my-6 relative">
+      <div class="bg-gradient-to-r from-wes-dark via-wes-blue to-slate-900 px-6 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-white/10 border border-wes-gold/40 flex items-center justify-center text-wes-gold">
+            <i class="fas fa-calendar-plus text-lg"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm sm:text-base font-brand">Solicitar cita de servicio</h3>
+            <p class="text-[11px] text-slate-300">Sujeto a revisión y confirmación de WES</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeClientAppointmentModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition" aria-label="Cerrar">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 max-h-[80vh] overflow-y-auto">
+        <div id="appointment-form-error" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold"></div>
+
+        <div id="appointment-form-success" class="hidden text-center py-4 space-y-3">
+          <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <h4 class="font-extrabold text-slate-900 text-base font-brand">Solicitud recibida</h4>
+          <p class="text-xs sm:text-sm text-slate-700 font-semibold leading-relaxed">
+            Solicitud recibida. La fecha y hora están pendientes de confirmación por WES.
+          </p>
+          <div id="appointment-success-summary" class="p-3 bg-slate-50 border border-slate-200 rounded-2xl text-left text-xs text-slate-700 space-y-1"></div>
+          <div class="flex flex-col sm:flex-row gap-2 pt-2">
+            <button type="button" onclick="closeClientAppointmentModal(); openUserProfileCleanModal(); setTimeout(function(){ openProfileSection('citas'); }, 150);" class="flex-1 py-2.5 px-4 rounded-xl bg-wes-blue hover:bg-wes-dark text-white text-xs font-bold transition">
+              Ver en Mis citas
+            </button>
+            <button type="button" onclick="closeClientAppointmentModal()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              Cerrar
+            </button>
+          </div>
+        </div>
+
+        <form id="client-appointment-form" onsubmit="handleClientAppointmentSubmit(event)" class="space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] flex items-start space-x-2">
+            <i class="fas fa-info-circle text-amber-600 mt-0.5 shrink-0"></i>
+            <span>La fecha y hora propuestas quedarán en estado <strong>SOLICITADA</strong> hasta que WES confirme disponibilidad y técnico asignado.</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nombre completo *</label>
+              <input type="text" name="clientName" required class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-1 focus:ring-wes-blue">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Teléfono / WhatsApp *</label>
+              <input type="tel" name="clientPhone" required placeholder="(809) 000-0000" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-1 focus:ring-wes-blue">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Correo electrónico verificado</label>
+            <input type="email" name="clientEmail" readonly class="w-full p-2.5 border border-slate-200 bg-slate-100 text-slate-600 rounded-xl">
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Servicio solicitado *</label>
+            <select name="service" required class="w-full p-2.5 border border-slate-300 rounded-xl bg-white focus:ring-1 focus:ring-wes-blue">
+              <option value="">Selecciona un servicio...</option>
+              <option value="Instalación de Cámaras CCTV">Instalación de Cámaras CCTV</option>
+              <option value="Automatización de Portón Eléctrico">Automatización de Portón Eléctrico</option>
+              <option value="Instalación de Inversor y Baterías">Instalación de Inversor y Baterías</option>
+              <option value="Redes Wi-Fi y Cableado Estructurado">Redes Wi-Fi y Cableado Estructurado</option>
+              <option value="Control de Acceso y Cerradura Inteligente">Control de Acceso y Cerradura Inteligente</option>
+              <option value="Mantenimiento o Revisión Técnica">Mantenimiento o Revisión Técnica</option>
+              <option value="Otro servicio técnico WES">Otro servicio técnico WES</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Dirección del servicio *</label>
+            <input type="text" name="address" required placeholder="Sector, calle, número y referencia (ej. Moca)" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-1 focus:ring-wes-blue">
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Fecha preferida *</label>
+              <input type="date" name="preferredDate" required class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-1 focus:ring-wes-blue">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Hora preferida *</label>
+              <input type="time" name="preferredTime" required class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-1 focus:ring-wes-blue">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Descripción y observaciones</label>
+            <textarea name="description" rows="3" placeholder="Detalles del equipo, ubicación o notas útiles para la visita..." class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-1 focus:ring-wes-blue"></textarea>
+          </div>
+
+          <div class="flex items-center justify-end space-x-2 pt-2">
+            <button type="button" onclick="closeClientAppointmentModal()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">Cancelar</button>
+            <button id="btn-submit-client-appointment" type="submit" class="py-2.5 px-5 rounded-xl bg-wes-blue hover:bg-wes-dark text-white font-bold transition shadow-sm flex items-center space-x-1.5">
+              <i class="fas fa-paper-plane"></i>
+              <span>Enviar solicitud de cita</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <div id="client-services-modal" class="fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden my-6 relative transition-all">
       
@@ -3338,6 +3508,21 @@
             <p class="text-xs text-slate-500 mt-0.5">Rastrear el estado en tiempo real de inversores, tarjetas y equipos en diagnóstico.</p>
           </div>
           <i class="fas fa-chevron-right text-slate-400 group-hover:text-emerald-600 text-xs transition"></i>
+        </button>
+
+        <!-- 4. Solicitar Cita (Visible solo en modo pruebas autorizado o activación general) -->
+        <button id="client-services-appointment-btn" type="button" onclick="closeClientServicesModal(); openClientAppointmentModal();" class="hidden w-full p-4 bg-white hover:bg-slate-50 border border-slate-200 hover:border-wes-blue rounded-2xl transition shadow-xs text-left flex items-center space-x-3.5 group">
+          <div class="w-11 h-11 rounded-xl bg-blue-50 text-wes-blue group-hover:bg-wes-blue group-hover:text-white flex items-center justify-center shrink-0 transition shadow-xs">
+            <i class="fas fa-calendar-check text-lg"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900 text-sm group-hover:text-wes-blue transition">Solicitar cita</span>
+              <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Pruebas</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Propón fecha y hora para instalación, revisión o visita técnica (sujeto a confirmación).</p>
+          </div>
+          <i class="fas fa-chevron-right text-slate-400 group-hover:text-wes-blue text-xs transition"></i>
         </button>
 
       </div>
@@ -4139,12 +4324,12 @@
   <script src="js/products.js?v=20261204_0820"></script>
   <script src="js/product_documents_data.js?v=20261127_01"></script>
   <script src="js/supabase_client.js?v=20261204_0820"></script>
-  <script src="js/feature_flags.js?v=20261031_1355"></script>
+  <script src="js/feature_flags.js?v=20261205_1720"></script>
   <script src="js/admin_auth.js?v=20261104_1245"></script>
   <script src="js/user_auth.js?v=202611141255"></script>
   <script src="js/servicio_tecnico.js?v=20261026_1500"></script>
   <script src="js/chat_cliente.js?v=202611141315"></script>
-  <script src="js/app.js?v=20261204_0820"></script>
+  <script src="js/app.js?v=20261205_1720"></script>
   <script src="js/pwa-install.js?v=20261104_1245"></script>
 
   <!-- ==================================================================== -->

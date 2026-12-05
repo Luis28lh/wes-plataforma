@@ -316,6 +316,10 @@ function applyFeatureFlags() {
       }
     }
   }
+
+  if (typeof updateAppointmentsModuleVisibility === 'function') {
+    updateAppointmentsModuleVisibility();
+  }
 }
 
 // Función utilitaria precisa para emparejar categorías y subcategorías reales
@@ -4762,6 +4766,9 @@ function openProfileSection(sectionId) {
     case 'mensajes':
       loadProfilePrivateMessages(user);
       break;
+    case 'citas':
+      loadProfileAppointments(user);
+      break;
   }
 }
 
@@ -5347,6 +5354,9 @@ function closeTecnicoExternoPortal() {
 // SINCRONIZACIÓN DE INTERFAZ DEL HEADER (MENÚ COMPACTO MI CUENTA)
 // ----------------------------------------------------------------------------
 function updateAuthHeaderUI() {
+  if (typeof updateAppointmentsModuleVisibility === 'function') {
+    updateAppointmentsModuleVisibility();
+  }
   const isAuth = typeof UserAuth !== 'undefined' && UserAuth.isAuthenticated();
   const user = isAuth ? UserAuth.getCurrentUser() : null;
 
@@ -7308,3 +7318,298 @@ window.loadInstallationProjects = loadInstallationProjects;
 window.handleInstallationProjectsSearch = handleInstallationProjectsSearch;
 window.handleRefreshOdooProjectsManual = handleRefreshOdooProjectsManual;
 
+
+
+// ============================================================================
+// MÓDULO CITAS WES — FASE 1 (SOLICITUD DEL CLIENTE Y MIS CITAS EN MODO PRUEBAS)
+// ============================================================================
+let currentAppointmentRequestKey = null;
+let appointmentSubmitInFlight = false;
+
+function isAppointmentsFeatureAvailable() {
+  if (!window.FeatureFlags || typeof window.FeatureFlags.isAppointmentsEnabledForUser !== 'function') return false;
+  const user = (typeof UserAuth !== 'undefined' && typeof UserAuth.getCurrentUser === 'function')
+    ? UserAuth.getCurrentUser()
+    : null;
+  return window.FeatureFlags.isAppointmentsEnabledForUser(user);
+}
+
+function updateAppointmentsModuleVisibility() {
+  const visible = isAppointmentsFeatureAvailable();
+  ['services-request-appointment-cta', 'client-services-appointment-btn', 'profile-menu-citas-btn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (visible) {
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  });
+}
+
+function getTodayDateStringRD() {
+  try {
+    const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo', year: 'numeric', month: '2-digit', day: '2-digit' });
+    return fmt.format(new Date());
+  } catch (e) {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function openClientAppointmentModal() {
+  const user = (typeof UserAuth !== 'undefined' && typeof UserAuth.getCurrentUser === 'function')
+    ? UserAuth.getCurrentUser()
+    : null;
+  if (!user) {
+    if (typeof openAuthModal === 'function') openAuthModal('login');
+    return;
+  }
+  if (!isAppointmentsFeatureAvailable()) {
+    if (typeof showToast === 'function') {
+      showToast('El módulo de citas se encuentra en modo de pruebas internas.', 'warning');
+    }
+    return;
+  }
+
+  const modal = document.getElementById('client-appointment-modal');
+  const form = document.getElementById('client-appointment-form');
+  const errBox = document.getElementById('appointment-form-error');
+  const okBox = document.getElementById('appointment-form-success');
+  if (!modal || !form) return;
+
+  form.reset();
+  form.classList.remove('hidden');
+  if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+  if (okBox) okBox.classList.add('hidden');
+
+  if (form.clientName) form.clientName.value = user.name || '';
+  if (form.clientPhone) form.clientPhone.value = user.phone || '';
+  if (form.clientEmail) form.clientEmail.value = user.email || '';
+  if (form.preferredDate) form.preferredDate.min = getTodayDateStringRD();
+
+  // Nueva llave de idempotencia por intento de formulario (evita duplicados por doble clic o reintento)
+  currentAppointmentRequestKey = 'REQ-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+  appointmentSubmitInFlight = false;
+
+  modal.classList.remove('hidden');
+  modal.style.display = 'flex';
+  document.body.classList.add('overflow-hidden');
+}
+
+function closeClientAppointmentModal() {
+  const modal = document.getElementById('client-appointment-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.style.display = 'none';
+  }
+  document.body.classList.remove('overflow-hidden');
+  if (document.body.style.overflow === 'hidden') {
+    document.body.style.overflow = '';
+  }
+}
+
+async function handleClientAppointmentSubmit(e) {
+  e.preventDefault();
+  if (appointmentSubmitInFlight) return;
+
+  const form = e.target;
+  const errBox = document.getElementById('appointment-form-error');
+  const okBox = document.getElementById('appointment-form-success');
+  const summaryBox = document.getElementById('appointment-success-summary');
+  const submitBtn = document.getElementById('btn-submit-client-appointment');
+
+  const showFormError = (msg) => {
+    if (errBox) {
+      errBox.textContent = msg;
+      errBox.classList.remove('hidden');
+    } else if (typeof showToast === 'function') {
+      showToast(msg, 'error');
+    }
+  };
+
+  if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+
+  const user = (typeof UserAuth !== 'undefined' && typeof UserAuth.getCurrentUser === 'function')
+    ? UserAuth.getCurrentUser()
+    : null;
+  if (!user || !user.email) {
+    showFormError('Debes iniciar sesión para solicitar una cita.');
+    return;
+  }
+
+  const clientName = (form.clientName?.value || '').trim();
+  const clientPhone = (form.clientPhone?.value || '').trim();
+  const service = (form.service?.value || '').trim();
+  const address = (form.address?.value || '').trim();
+  const preferredDate = (form.preferredDate?.value || '').trim();
+  const preferredTime = (form.preferredTime?.value || '').trim();
+  const description = (form.description?.value || '').trim();
+
+  if (!clientName || !clientPhone || !service || !address) {
+    showFormError('Completa todos los campos obligatorios (nombre, teléfono, servicio y dirección).');
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(preferredDate) || !/^\d{2}:\d{2}$/.test(preferredTime)) {
+    showFormError('Selecciona una fecha y hora válidas.');
+    return;
+  }
+
+  const chosenMs = new Date(preferredDate + 'T' + preferredTime + ':00-04:00').getTime();
+  if (isNaN(chosenMs) || chosenMs < Date.now() - 60000) {
+    showFormError('La fecha u hora seleccionada ya pasó. Elige una fecha y hora futura.');
+    return;
+  }
+
+  appointmentSubmitInFlight = true;
+  const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Guardando solicitud...</span>';
+  }
+
+  try {
+    const backendUrl = (typeof getWesBackendUrl === 'function')
+      ? getWesBackendUrl()
+      : 'https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec';
+
+    const resp = await fetch(backendUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'create_client_appointment',
+        userEmail: user.email,
+        data: {
+          clientId: user.id || user.clientId || '',
+          clientName: clientName,
+          clientEmail: user.email,
+          clientPhone: clientPhone,
+          service: service,
+          address: address,
+          preferredDate: preferredDate,
+          preferredTime: preferredTime,
+          description: description,
+          requestKey: currentAppointmentRequestKey
+        }
+      })
+    });
+
+    if (!resp.ok) {
+      throw new Error('Error de servidor (HTTP ' + resp.status + ').');
+    }
+
+    const result = await resp.json();
+    if (!result || !result.success || !result.appointment || !result.appointment.id) {
+      throw new Error((result && result.message) || 'El servidor no confirmó el guardado de la solicitud.');
+    }
+
+    const apt = result.appointment;
+    if (summaryBox) {
+      summaryBox.innerHTML = `
+        <div><strong>ID de cita:</strong> <span class="font-mono text-wes-blue">${apt.id}</span></div>
+        <div><strong>Servicio:</strong> ${apt.service}</div>
+        <div><strong>Fecha y hora preferidas:</strong> ${apt.preferredDate} a las ${apt.preferredTime}</div>
+        <div><strong>Dirección:</strong> ${apt.address}</div>
+        <div><strong>Estado:</strong> <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">${apt.status}</span></div>
+      `;
+    }
+    form.classList.add('hidden');
+    if (okBox) okBox.classList.remove('hidden');
+  } catch (err) {
+    console.error('[Citas WES] Error guardando solicitud:', err);
+    showFormError('No se pudo guardar tu solicitud: ' + (err.message || 'Verifica tu conexión') + '. Tus datos siguen en el formulario para reintentar.');
+  } finally {
+    appointmentSubmitInFlight = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalBtnHtml;
+    }
+  }
+}
+
+async function loadProfileAppointments(userArg) {
+  const listEl = document.getElementById('profile-citas-list');
+  if (!listEl) return;
+
+  const user = userArg || ((typeof UserAuth !== 'undefined' && typeof UserAuth.getCurrentUser === 'function') ? UserAuth.getCurrentUser() : null);
+  if (!user || !user.email) {
+    listEl.innerHTML = '<p class="text-slate-400 text-center py-6">Inicia sesión para consultar tus citas.</p>';
+    return;
+  }
+
+  listEl.innerHTML = '<div class="py-6 text-center text-slate-400"><i class="fas fa-spinner fa-spin mr-1.5"></i>Consultando tus citas en el servidor...</div>';
+
+  try {
+    const backendUrl = (typeof getWesBackendUrl === 'function')
+      ? getWesBackendUrl()
+      : 'https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec';
+
+    const resp = await fetch(backendUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'get_client_appointments',
+        userEmail: user.email,
+        clientId: user.id || user.clientId || ''
+      })
+    });
+
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const result = await resp.json();
+    if (!result || !result.success) {
+      throw new Error((result && result.message) || 'No se pudieron cargar tus citas.');
+    }
+
+    const appointments = Array.isArray(result.appointments) ? result.appointments : [];
+    if (appointments.length === 0) {
+      listEl.innerHTML = `
+        <div class="p-6 text-center bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+          <i class="fas fa-calendar-times text-2xl text-slate-300"></i>
+          <p class="font-bold text-slate-700">Aún no tienes citas registradas</p>
+          <p class="text-[11px] text-slate-500">Puedes proponer una fecha y hora desde «Solicitar cita».</p>
+        </div>
+      `;
+      return;
+    }
+
+    const statusStyles = {
+      SOLICITADA: 'bg-amber-100 text-amber-800',
+      PENDIENTE_ACUERDO: 'bg-blue-100 text-blue-800',
+      CONFIRMADA: 'bg-emerald-100 text-emerald-800',
+      REALIZADA: 'bg-slate-200 text-slate-700',
+      CANCELADA: 'bg-rose-100 text-rose-800',
+      RECHAZADA: 'bg-rose-100 text-rose-800'
+    };
+
+    listEl.innerHTML = appointments.map(a => {
+      const badgeCls = statusStyles[a.status] || 'bg-slate-100 text-slate-700';
+      return `
+        <div class="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-2xs space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[11px] font-bold text-wes-blue">${a.id}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${badgeCls}">${a.status}</span>
+          </div>
+          <p class="font-bold text-slate-900 text-xs">${a.service}</p>
+          <p class="text-[11px] text-slate-600"><i class="fas fa-clock text-slate-400 mr-1"></i>Preferida: <strong>${a.preferredDate} ${a.preferredTime}</strong></p>
+          <p class="text-[11px] text-slate-600"><i class="fas fa-map-marker-alt text-slate-400 mr-1"></i>${a.address}</p>
+          ${a.description ? `<p class="text-[11px] text-slate-500 italic">"${a.description}"</p>` : ''}
+          <p class="text-[10px] text-slate-400 pt-1 border-t border-slate-100">Creada: ${a.createdAt}</p>
+        </div>
+      `;
+    }).join('');
+  } catch (err) {
+    console.error('[Citas WES] Error cargando Mis citas:', err);
+    listEl.innerHTML = `
+      <div class="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-center space-y-2">
+        <p class="text-xs font-bold text-rose-800">No se pudieron consultar tus citas</p>
+        <p class="text-[11px] text-rose-700">${err.message || 'Error de conexión'}</p>
+        <button type="button" onclick="loadProfileAppointments()" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">Reintentar</button>
+      </div>
+    `;
+  }
+}
+
+window.updateAppointmentsModuleVisibility = updateAppointmentsModuleVisibility;
+window.openClientAppointmentModal = openClientAppointmentModal;
+window.closeClientAppointmentModal = closeClientAppointmentModal;
+window.handleClientAppointmentSubmit = handleClientAppointmentSubmit;
+window.loadProfileAppointments = loadProfileAppointments;

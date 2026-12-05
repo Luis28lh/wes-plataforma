@@ -299,6 +299,14 @@ function doPost(e) {
         response = setupOdooInstallationProjectsTrigger();
         break;
 
+      case 'create_client_appointment':
+        response = handleCreateClientAppointment(payload.data, payload.userEmail);
+        break;
+
+      case 'get_client_appointments':
+        response = handleGetClientAppointments(payload.userEmail, payload.clientId);
+        break;
+
       default:
         response = { success: false, message: 'Acción no reconocida: ' + payload.action };
     }
@@ -6825,6 +6833,366 @@ function handleGetOdooInstallationProjects(userEmail, sessionToken, adminToken) 
         message: 'No fue posible actualizar la información desde Odoo: ' + err.message
       };
     }
+  }
+}
+
+// ============================================================================
+// MÓDULO CITAS WES (FASE 0 Y FASE 1 — MODO DE PRUEBAS CONTROLADO)
+// Zona horaria oficial: America/Santo_Domingo (GMT-4)
+// En Fase 1: NO envía correos externos, NO crea eventos en Calendar, NO envía Push.
+// ============================================================================
+
+function getAppointmentsTestConfig_() {
+  const props = PropertiesService.getScriptProperties();
+  const testModeRaw = props.getProperty('WES_CITAS_TEST_MODE');
+  const testMode = testModeRaw === null ? true : String(testModeRaw).toLowerCase() !== 'false';
+  const allowedRaw = props.getProperty('WES_CITAS_ALLOWED_EMAILS') || 'ing.lmlh@gmail.com,warnelectrical@gmail.com';
+  const allowedEmails = allowedRaw.split(',').map(function(e) {
+    return String(e || '').trim().toLowerCase();
+  }).filter(Boolean);
+  const calendarName = testMode
+    ? (props.getProperty('WES_CITAS_TEST_CALENDAR') || 'Citas WES - Pruebas')
+    : (props.getProperty('WES_CITAS_PROD_CALENDAR') || 'Citas WES');
+  return {
+    testMode: testMode,
+    allowedEmails: allowedEmails,
+    calendarName: calendarName,
+    allowExternalEmails: false,
+    allowCalendarSync: false,
+    allowPush: false
+  };
+}
+
+function getAppointmentsSheet_() {
+  const ss = getOrCreateDatabase();
+  let sheet = ss.getSheetByName('Citas_WES');
+  if (!sheet) {
+    sheet = ss.insertSheet('Citas_WES');
+    sheet.appendRow([
+      'ID_Cita',
+      'ID_Cliente',
+      'Nombre_Cliente',
+      'Correo_Cliente',
+      'Telefono_Cliente',
+      'Servicio_Solicitado',
+      'Direccion',
+      'Fecha_Preferida',
+      'Hora_Preferida',
+      'Descripcion_Observaciones',
+      'Estado',
+      'Fecha_Creacion',
+      'Request_Key',
+      'Tecnico_ID',
+      'Tecnico_Nombre',
+      'Fecha_Confirmada_Inicio',
+      'Fecha_Confirmada_Fin',
+      'Calendar_ID',
+      'Calendar_Event_ID',
+      'Calendar_Sync_Status',
+      'Email_Status',
+      'Push_Status',
+      'Modo_Prueba',
+      'Historial_JSON'
+    ]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function resolveVerifiedAppointmentClient_(userEmail, fallbackClientId, fallbackName, fallbackPhone) {
+  const cleanEmail = String(userEmail || '').trim().toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return { valid: false, message: 'Debes iniciar sesión con un correo válido para gestionar tus citas.' };
+  }
+
+  let clientId = String(fallbackClientId || '').trim();
+  let clientName = String(fallbackName || '').trim();
+  let clientPhone = String(fallbackPhone || '').trim();
+  let role = 'cliente';
+  let foundInSheet = false;
+
+  try {
+    const clientSheet = getClientsSheet_();
+    const rows = clientSheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      const rEmail = String(rows[i][2] || '').trim().toLowerCase();
+      if (rEmail === cleanEmail) {
+        foundInSheet = true;
+        clientId = String(rows[i][0] || clientId).trim();
+        if (!clientName) clientName = String(rows[i][1] || '').trim();
+        if (!clientPhone) clientPhone = String(rows[i][3] || '').trim();
+        role = String(rows[i][4] || 'cliente').trim().toLowerCase();
+        break;
+      }
+    }
+  } catch (e) {
+    console.warn('[Citas_WES] Error consultando Clientes:', e);
+  }
+
+  if (!clientId) {
+    clientId = cleanEmail === 'ing.lmlh@gmail.com' ? 'USR-001' : ('CLI-' + Utilities.base64EncodeWebSafe(cleanEmail).slice(0, 10).toUpperCase());
+  }
+
+  return {
+    valid: true,
+    foundInSheet: foundInSheet,
+    clientId: clientId,
+    email: cleanEmail,
+    name: clientName || 'Cliente WES',
+    phone: clientPhone || '',
+    role: role
+  };
+}
+
+function formatAppointmentDateCell_(val, pattern) {
+  if (!val) return '';
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, 'America/Santo_Domingo', pattern);
+  }
+  return String(val).replace(/^'/, '').trim();
+}
+
+function formatAppointmentRowForClient_(row) {
+  return {
+    id: String(row[0] || ''),
+    clientId: String(row[1] || ''),
+    clientName: String(row[2] || ''),
+    clientEmail: String(row[3] || ''),
+    clientPhone: String(row[4] || ''),
+    service: String(row[5] || ''),
+    address: String(row[6] || ''),
+    preferredDate: formatAppointmentDateCell_(row[7], 'yyyy-MM-dd'),
+    preferredTime: formatAppointmentDateCell_(row[8], 'HH:mm'),
+    description: String(row[9] || ''),
+    status: String(row[10] || 'SOLICITADA'),
+    createdAt: formatAppointmentDateCell_(row[11], 'yyyy-MM-dd HH:mm:ss'),
+    technicianName: String(row[14] || ''),
+    confirmedStart: formatAppointmentDateCell_(row[15], 'yyyy-MM-dd HH:mm'),
+    confirmedEnd: formatAppointmentDateCell_(row[16], 'yyyy-MM-dd HH:mm'),
+    calendarSyncStatus: String(row[19] || 'pendiente'),
+    testMode: String(row[22]) === 'true' || row[22] === true
+  };
+}
+
+function handleCreateClientAppointment(data, userEmail) {
+  const lock = LockService.getScriptLock();
+  let hasLock = false;
+  try {
+    if (!data || typeof data !== 'object') {
+      return { success: false, message: 'Datos de solicitud inválidos.' };
+    }
+
+    const emailToVerify = userEmail || data.clientEmail || data.email || '';
+    const client = resolveVerifiedAppointmentClient_(emailToVerify, data.clientId, data.clientName, data.clientPhone);
+    if (!client.valid) {
+      return { success: false, unauthorized: true, message: client.message };
+    }
+
+    const cfg = getAppointmentsTestConfig_();
+    if (cfg.testMode && cfg.allowedEmails.indexOf(client.email) === -1) {
+      return {
+        success: false,
+        unauthorized: true,
+        testModeBlocked: true,
+        message: 'El módulo de citas se encuentra en modo de pruebas internas. Aún no está habilitado para cuentas externas.'
+      };
+    }
+
+    const service = String(data.service || '').trim();
+    const address = String(data.address || '').trim();
+    const preferredDate = String(data.preferredDate || '').trim();
+    const preferredTime = String(data.preferredTime || '').trim();
+    const description = String(data.description || '').trim();
+    const phone = String(data.clientPhone || client.phone || '').trim();
+    const name = String(data.clientName || client.name || '').trim();
+    const requestKey = String(data.requestKey || '').trim();
+
+    if (!service || service.length < 3) {
+      return { success: false, message: 'Indica el servicio solicitado.' };
+    }
+    if (!address || address.length < 5) {
+      return { success: false, message: 'Indica una dirección válida donde se realizará el servicio.' };
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(preferredDate)) {
+      return { success: false, message: 'La fecha preferida no tiene un formato válido (AAAA-MM-DD).' };
+    }
+    if (!/^\d{2}:\d{2}$/.test(preferredTime)) {
+      return { success: false, message: 'La hora preferida no tiene un formato válido (HH:MM).' };
+    }
+
+    // Validar que la fecha/hora exista realmente y no esté en el pasado (GMT-4 Santo Domingo)
+    const partsDate = preferredDate.split('-').map(Number);
+    const partsTime = preferredTime.split(':').map(Number);
+    const testDateObj = new Date(Date.UTC(partsDate[0], partsDate[1] - 1, partsDate[2], partsTime[0] + 4, partsTime[1], 0));
+    if (
+      isNaN(testDateObj.getTime()) ||
+      testDateObj.getUTCFullYear() !== partsDate[0] ||
+      (testDateObj.getUTCMonth() + 1) !== partsDate[1] ||
+      testDateObj.getUTCDate() !== partsDate[2] ||
+      partsTime[0] < 0 || partsTime[0] > 23 || partsTime[1] < 0 || partsTime[1] > 59
+    ) {
+      return { success: false, message: 'La fecha u hora seleccionada no es válida.' };
+    }
+
+    const nowMs = new Date().getTime();
+    if (testDateObj.getTime() < (nowMs - 60000)) {
+      return { success: false, message: 'No puedes solicitar una cita en una fecha u hora pasada.' };
+    }
+
+    hasLock = lock.tryLock(5000);
+    if (!hasLock) {
+      return { success: false, message: 'El sistema está procesando otra solicitud. Intenta nuevamente en unos segundos.' };
+    }
+
+    const sheet = getAppointmentsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    const nowStr = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+
+    // 1. Protección anti-duplicados por Request_Key (doble clic / reintento) o misma cita en últimos 5 min
+    for (let i = rows.length - 1; i >= 1; i--) {
+      const r = rows[i];
+      const existingReqKey = String(r[12] || '').trim();
+      if (requestKey && existingReqKey && existingReqKey === requestKey) {
+        return {
+          success: true,
+          deduplicated: true,
+          appointment: formatAppointmentRowForClient_(r),
+          message: 'Solicitud recibida. La fecha y hora están pendientes de confirmación por WES.'
+        };
+      }
+      const sameClient = String(r[1] || '').trim() === client.clientId || String(r[3] || '').trim().toLowerCase() === client.email;
+      const sameSlot = String(r[5] || '').trim() === service && String(r[7] || '').trim() === preferredDate && String(r[8] || '').trim() === preferredTime;
+      if (sameClient && sameSlot && String(r[10] || '') === 'SOLICITADA') {
+        const createdMs = new Date(String(r[11] || '').replace(' ', 'T') + '-04:00').getTime();
+        if (!isNaN(createdMs) && Math.abs(nowMs - createdMs) <= 5 * 60 * 1000) {
+          return {
+            success: true,
+            deduplicated: true,
+            appointment: formatAppointmentRowForClient_(r),
+            message: 'Solicitud recibida. La fecha y hora están pendientes de confirmación por WES.'
+          };
+        }
+      }
+    }
+
+    const year = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy');
+    const seq = String(rows.length).padStart(4, '0');
+    const appointmentId = 'CIT-' + year + '-' + seq;
+
+    const history = [{
+      version: 1,
+      action: 'SOLICITADA',
+      by: client.email,
+      role: client.role,
+      at: nowStr,
+      note: 'Solicitud inicial creada por el cliente (pendiente de confirmación WES)'
+    }];
+
+    const newRow = [
+      appointmentId,
+      client.clientId,
+      name,
+      client.email,
+      phone,
+      service,
+      address,
+      preferredDate,
+      preferredTime,
+      description,
+      'SOLICITADA',
+      nowStr,
+      requestKey || ('REQ-' + Date.now()),
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      'pendiente',
+      'pendiente',
+      'pendiente',
+      cfg.testMode ? 'true' : 'false',
+      JSON.stringify(history)
+    ];
+
+    sheet.appendRow(newRow);
+
+    try {
+      recordAuditLog_(
+        client.email,
+        'citas',
+        'crear_solicitud_cita',
+        'Nueva solicitud de cita ' + appointmentId + ' (' + service + ' para ' + preferredDate + ' ' + preferredTime + ')',
+        client.email,
+        '',
+        JSON.stringify({ id: appointmentId, state: 'SOLICITADA', testMode: cfg.testMode }),
+        ''
+      );
+    } catch (auditErr) {}
+
+    return {
+      success: true,
+      deduplicated: false,
+      testMode: cfg.testMode,
+      appointment: formatAppointmentRowForClient_(newRow),
+      message: 'Solicitud recibida. La fecha y hora están pendientes de confirmación por WES.'
+    };
+  } catch (err) {
+    console.error('[Citas_WES] Error en handleCreateClientAppointment:', err);
+    return {
+      success: false,
+      message: 'No se pudo guardar tu solicitud de cita en el servidor: ' + err.message
+    };
+  } finally {
+    if (hasLock) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
+  }
+}
+
+function handleGetClientAppointments(userEmail, fallbackClientId) {
+  try {
+    const client = resolveVerifiedAppointmentClient_(userEmail, fallbackClientId, '', '');
+    if (!client.valid) {
+      return { success: false, unauthorized: true, message: client.message, appointments: [] };
+    }
+
+    const cfg = getAppointmentsTestConfig_();
+    if (cfg.testMode && cfg.allowedEmails.indexOf(client.email) === -1) {
+      return {
+        success: false,
+        unauthorized: true,
+        testModeBlocked: true,
+        message: 'El módulo de citas está en modo de pruebas internas.',
+        appointments: []
+      };
+    }
+
+    const sheet = getAppointmentsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    const list = [];
+    for (let i = rows.length - 1; i >= 1; i--) {
+      const r = rows[i];
+      const rClientId = String(r[1] || '').trim();
+      const rEmail = String(r[3] || '').trim().toLowerCase();
+      if (rEmail === client.email || (client.clientId && rClientId === client.clientId)) {
+        list.push(formatAppointmentRowForClient_(r));
+      }
+    }
+
+    return {
+      success: true,
+      testMode: cfg.testMode,
+      count: list.length,
+      appointments: list
+    };
+  } catch (err) {
+    console.error('[Citas_WES] Error en handleGetClientAppointments:', err);
+    return {
+      success: false,
+      message: 'No se pudieron consultar tus citas: ' + err.message,
+      appointments: []
+    };
   }
 }
 
