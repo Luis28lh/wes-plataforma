@@ -327,6 +327,10 @@ function doPost(e) {
         response = handleRetryAppointmentEmails(payload.data, payload.adminToken, payload.userEmail);
         break;
 
+      case 'get_appointment_detail':
+        response = handleGetAppointmentDetail(payload.data, payload.userEmail, payload.clientId, payload.adminToken);
+        break;
+
       default:
         response = { success: false, message: 'Acción no reconocida: ' + payload.action };
     }
@@ -7405,6 +7409,7 @@ function handleGetAppointmentsAdmin(adminToken, userEmail) {
     let calendarOwnerEmail = '';
     try { calendarOwnerEmail = Session.getEffectiveUser().getEmail() || ''; } catch (e) {}
     const cfg = getAppointmentsTestConfig_();
+    const periodCounters = computeAppointmentsPeriodCounters_(appointments);
 
     return {
       success: true,
@@ -7415,6 +7420,7 @@ function handleGetAppointmentsAdmin(adminToken, userEmail) {
       canConfirm: !isTechnicianScope,
       travelMarginMinutes: getAppointmentsTravelMarginMinutes_(),
       counters: counters,
+      periodCounters: periodCounters,
       technicians: isTechnicianScope ? [techIdentity] : getAuthorizedTechniciansForAppointments_(),
       appointments: appointments
     };
@@ -7619,6 +7625,20 @@ function handleUpdateAppointmentAdmin(data, adminToken, userEmail) {
       }
     }
 
+    // FASE 5: Avisos internos en el módulo existente "Avisos" (Mensajes_Directos_Clientes)
+    // Si falla un aviso, la cita permanece intacta y disponible.
+    let noticeResult = null;
+    if (shouldSendEmails) {
+      noticeResult = dispatchAppointmentInternalNotices_(sheet, rowIdx, row, {
+        eventType: action,
+        appointmentVersion: nextVersion,
+        actorEmail: auth.userEmail,
+        publicReason: reason,
+        prevTechId: prevTechId,
+        simulateFailure: data._simulateNoticeFailure || ''
+      });
+    }
+
     try {
       recordAuditLog_(
         auth.userEmail,
@@ -7647,6 +7667,7 @@ function handleUpdateAppointmentAdmin(data, adminToken, userEmail) {
       calendarError: calendarResult && !calendarResult.synced ? (calendarResult.errorMessage || '') : '',
       emailStatus: String(row[20] || 'pendiente'),
       emailDelivery: emailResult ? emailResult.deliveries : [],
+      noticeResult: noticeResult,
       appointment: formatAppointmentRowForAdmin_(row),
       message: 'Cita ' + targetId + ' actualizada a ' + newStatus + ' (v' + nextVersion + ').' + syncMsg + mailMsg
     };
@@ -8396,6 +8417,227 @@ function handleRetryAppointmentEmails(data, adminToken, userEmail) {
     if (hasLock) {
       try { lock.releaseLock(); } catch (e) {}
     }
+  }
+}
+
+// ============================================================================
+// MÓDULO CITAS WES — FASE 5 (AVISOS INTERNOS, DETALLE SEGURO Y CONTADORES RD)
+// ============================================================================
+
+function computeAppointmentsPeriodCounters_(appointments) {
+  const now = new Date();
+  const todayStr = Utilities.formatDate(now, 'America/Santo_Domingo', 'yyyy-MM-dd');
+  const monthPrefix = todayStr.slice(0, 7); // YYYY-MM
+
+  // Calcular inicio (lunes) y fin (domingo) de la semana actual en America/Santo_Domingo
+  const p = todayStr.split('-').map(Number);
+  const todayUtcNoon = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12, 0, 0));
+  const dow = todayUtcNoon.getUTCDay(); // 0=dom, 1=lun...
+  const diffToMon = dow === 0 ? -6 : (1 - dow);
+  const monDate = new Date(todayUtcNoon.getTime() + diffToMon * 86400000);
+  const sunDate = new Date(monDate.getTime() + 6 * 86400000);
+  const weekStartStr = monDate.toISOString().slice(0, 10);
+  const weekEndStr = sunDate.toISOString().slice(0, 10);
+
+  let pendingRequests = 0;
+  let confirmedTotal = 0;
+  let confirmedToday = 0;
+  let confirmedThisWeek = 0;
+  let confirmedThisMonth = 0;
+
+  for (let i = 0; i < appointments.length; i++) {
+    const a = appointments[i];
+    if (a.status === 'SOLICITADA' || a.status === 'PENDIENTE_ACUERDO') {
+      pendingRequests++;
+    } else if (a.status === 'CONFIRMADA') {
+      confirmedTotal++;
+      const cDate = String(a.confirmedStart || '').slice(0, 10);
+      if (cDate === todayStr) confirmedToday++;
+      if (cDate >= weekStartStr && cDate <= weekEndStr) confirmedThisWeek++;
+      if (cDate.indexOf(monthPrefix) === 0) confirmedThisMonth++;
+    }
+  }
+
+  return {
+    timezone: 'America/Santo_Domingo',
+    today: todayStr,
+    weekStart: weekStartStr,
+    weekEnd: weekEndStr,
+    month: monthPrefix,
+    pendingRequests: pendingRequests,
+    confirmedTotal: confirmedTotal,
+    confirmedToday: confirmedToday,
+    confirmedThisWeek: confirmedThisWeek,
+    confirmedThisMonth: confirmedThisMonth
+  };
+}
+
+function dispatchAppointmentInternalNotices_(sheet, rowIdx, rowInput, opts) {
+  const created = [];
+  const skipped = [];
+  const errors = [];
+  try {
+    const cfg = getAppointmentsTestConfig_();
+    if (cfg.testMode && String(opts.simulateFailure || '').toLowerCase() === 'notice_error') {
+      throw new Error('SIMULATED_NOTICE_ERROR: Fallo simulado al guardar aviso interno.');
+    }
+
+    const apt = formatAppointmentRowForAdmin_(rowInput);
+    const aptVersion = Number(opts.appointmentVersion || apt.version || 1);
+    const eventType = String(opts.eventType || apt.status).toUpperCase();
+    const nowStr = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+    const msgSheet = getCustomerMessagesSheet_();
+    const existingRows = msgSheet.getDataRange().getValues();
+    const existingIds = {};
+    for (let i = 1; i < existingRows.length; i++) {
+      existingIds[String(existingRows[i][0] || '').trim()] = true;
+    }
+
+    const targets = [];
+    if (apt.clientEmail) {
+      targets.push({ role: 'cliente', email: apt.clientEmail.toLowerCase(), userId: apt.clientId || '' });
+    }
+    const techEmail = getTechnicianEmailById_(apt.technicianId);
+    if (techEmail && techEmail !== apt.clientEmail.toLowerCase()) {
+      targets.push({ role: 'tecnico', email: techEmail, userId: apt.technicianId || '' });
+    } else if (techEmail && techEmail === apt.clientEmail.toLowerCase()) {
+      // Misma cuenta en modo pruebas: crear aviso técnico separado con ID distinto para trazabilidad
+      targets.push({ role: 'tecnico', email: techEmail, userId: apt.technicianId || '' });
+    }
+    if (opts.prevTechId && apt.technicianId && String(opts.prevTechId) !== String(apt.technicianId)) {
+      const prevEmail = getTechnicianEmailById_(opts.prevTechId);
+      if (prevEmail) {
+        targets.push({ role: 'tecnico_anterior', email: prevEmail, userId: String(opts.prevTechId) });
+      }
+    }
+
+    for (let t = 0; t < targets.length; t++) {
+      const target = targets[t];
+      // En modo pruebas, nunca crear avisos para cuentas externas fuera de la lista autorizada
+      if (cfg.testMode && cfg.allowedEmails.indexOf(target.email) === -1) {
+        skipped.push({ role: target.role, email: target.email, reason: 'test_mode_blocked' });
+        continue;
+      }
+
+      const msgId = 'MSG-CIT-' + apt.id + '-V' + aptVersion + '-' + target.role.toUpperCase();
+      if (existingIds[msgId]) {
+        skipped.push({ role: target.role, email: target.email, msgId: msgId, reason: 'already_exists' });
+        continue;
+      }
+
+      let subject = '';
+      let content = '';
+      if (target.role === 'cliente') {
+        if (eventType === 'CANCELADA') {
+          subject = 'Cita cancelada (' + apt.id + ')';
+          content = 'Tu cita de ' + apt.service + ' (' + apt.id + ') fue cancelada.' + (opts.publicReason ? (' Motivo: ' + opts.publicReason) : '') + ' Toca "Abrir cita" para ver el estado vigente.';
+        } else if (eventType === 'REPROGRAMAR') {
+          subject = 'Cita reprogramada (' + apt.id + ')';
+          content = 'Tu cita de ' + apt.service + ' fue reprogramada para ' + apt.confirmedStart + (apt.confirmedEnd ? (' - ' + apt.confirmedEnd.slice(11)) : '') + ' en ' + apt.address + '. Toca "Abrir cita" para ver los detalles.';
+        } else {
+          subject = 'Cita confirmada (' + apt.id + ')';
+          content = 'Tu servicio de ' + apt.service + ' fue confirmado para ' + apt.confirmedStart + (apt.confirmedEnd ? (' - ' + apt.confirmedEnd.slice(11)) : '') + ' en ' + apt.address + '. Toca "Abrir cita" para ver los detalles.';
+        }
+      } else if (target.role === 'tecnico_anterior') {
+        subject = 'Cita reasignada (' + apt.id + ')';
+        content = 'La cita ' + apt.id + ' (' + apt.service + ') fue reasignada a otro responsable.';
+      } else {
+        subject = (eventType === 'CANCELADA' ? 'Cita cancelada - Técnico (' : (eventType === 'REPROGRAMAR' ? 'Cita reprogramada - Técnico (' : 'Cita asignada - Técnico (')) + apt.id + ')';
+        content = 'Servicio: ' + apt.service + ' | Horario: ' + apt.confirmedStart + (apt.confirmedEnd ? (' - ' + apt.confirmedEnd.slice(11)) : '') + ' | Dirección: ' + apt.address + ' | Cliente: ' + apt.clientName + ' (' + (apt.clientPhone || 'N/D') + ').';
+      }
+
+      msgSheet.appendRow([
+        msgId,
+        nowStr,
+        target.email,
+        'WES Citas',
+        subject,
+        content,
+        'CITA_REF:' + apt.id,
+        'NO_LEIDO',
+        target.userId
+      ]);
+      existingIds[msgId] = true;
+      created.push({ msgId: msgId, role: target.role, email: target.email, appointmentId: apt.id, version: aptVersion });
+    }
+
+    return { success: true, created: created, skipped: skipped, errors: errors };
+  } catch (err) {
+    errors.push(err && err.message ? err.message : String(err));
+    return { success: false, created: created, skipped: skipped, errors: errors };
+  }
+}
+
+function handleGetAppointmentDetail(data, userEmail, fallbackClientId, adminToken) {
+  try {
+    const aptId = String((data && data.appointmentId) || '').trim();
+    if (!aptId) {
+      return { success: false, message: 'ID de cita requerido.' };
+    }
+
+    const sheet = getAppointmentsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    let targetRow = null;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim() === aptId) {
+        targetRow = rows[i];
+        break;
+      }
+    }
+    if (!targetRow) {
+      return { success: false, notFound: true, message: 'No se encontró la cita solicitada.' };
+    }
+
+    // 1. Verificar si es administrador autorizado
+    const auth = verifyAdminAuthorization_(adminToken, userEmail);
+    if (auth.authorized) {
+      return {
+        success: true,
+        roleScope: 'admin',
+        appointment: formatAppointmentRowForAdmin_(targetRow)
+      };
+    }
+
+    // 2. Verificar identidad de cliente o técnico en servidor
+    const client = resolveVerifiedAppointmentClient_(userEmail, fallbackClientId, '', '');
+    if (!client.valid) {
+      return { success: false, unauthorized: true, message: 'Debes iniciar sesión para consultar esta cita.' };
+    }
+
+    const rClientId = String(targetRow[1] || '').trim();
+    const rClientEmail = String(targetRow[3] || '').trim().toLowerCase();
+    const rTechId = String(targetRow[13] || '').trim().toLowerCase();
+    const rTechEmail = getTechnicianEmailById_(rTechId);
+
+    const isOwnerClient = (rClientEmail === client.email) || (client.clientId && rClientId === client.clientId);
+    const isAssignedTech = (client.role === 'tecnico_interno' || client.role === 'tecnico_externo') &&
+      ((rTechId && (rTechId === String(client.clientId).toLowerCase() || rTechId === client.email)) || (rTechEmail && rTechEmail === client.email));
+
+    if (isAssignedTech && !isOwnerClient) {
+      const adminFmt = formatAppointmentRowForAdmin_(targetRow);
+      return {
+        success: true,
+        roleScope: 'tecnico',
+        appointment: adminFmt
+      };
+    }
+
+    if (isOwnerClient) {
+      // Al cliente NUNCA se le devuelven notas internas ni historial administrativo
+      return {
+        success: true,
+        roleScope: 'cliente',
+        appointment: formatAppointmentRowForClient_(targetRow)
+      };
+    }
+
+    return {
+      success: false,
+      unauthorized: true,
+      message: 'Acceso denegado: no tienes permisos para consultar esta cita.'
+    };
+  } catch (err) {
+    return { success: false, message: 'Error consultando detalle de cita: ' + err.message };
   }
 }
 

@@ -7401,6 +7401,7 @@ Object.assign(AdminApp, {
     appointments: [],
     technicians: [],
     counters: { total: 0, SOLICITADA: 0, PENDIENTE_ACUERDO: 0, CONFIRMADA: 0, REALIZADA: 0, CANCELADA: 0, RECHAZADA: 0 },
+    periodCounters: { pendingRequests: 0, confirmedTotal: 0, confirmedToday: 0, confirmedThisWeek: 0, confirmedThisMonth: 0, timezone: 'America/Santo_Domingo' },
     travelMarginMinutes: 30,
     calendarOwnerEmail: '',
     calendarName: 'Citas WES - Pruebas',
@@ -7442,6 +7443,7 @@ Object.assign(AdminApp, {
           </div>
         </div>
 
+        <div id="citas-period-counters-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
         <div id="citas-counters-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -7492,6 +7494,7 @@ Object.assign(AdminApp, {
       this._citasState.appointments = res.appointments || [];
       this._citasState.technicians = res.technicians || [];
       this._citasState.counters = res.counters || this._citasState.counters;
+      this._citasState.periodCounters = res.periodCounters || this._citasState.periodCounters;
       this._citasState.travelMarginMinutes = res.travelMarginMinutes !== undefined ? res.travelMarginMinutes : 30;
       this._citasState.calendarOwnerEmail = res.calendarOwnerEmail || '';
       this._citasState.calendarName = res.calendarName || 'Citas WES - Pruebas';
@@ -7518,6 +7521,23 @@ Object.assign(AdminApp, {
   },
 
   _renderCitasCounters() {
+    const pBox = document.getElementById('citas-period-counters-grid');
+    if (pBox) {
+      const pc = this._citasState.periodCounters || {};
+      const pCards = [
+        { label: 'Solicitudes pendientes', sub: 'Por revisar / acordar', val: pc.pendingRequests || 0, cls: 'border-amber-300 bg-amber-50 text-amber-950' },
+        { label: 'Confirmadas hoy (RD)', sub: pc.today || 'America/Santo_Domingo', val: pc.confirmedToday || 0, cls: 'border-emerald-300 bg-emerald-50 text-emerald-950' },
+        { label: 'Confirmadas esta semana', sub: (pc.weekStart && pc.weekEnd) ? (pc.weekStart + ' a ' + pc.weekEnd) : 'Lun–Dom', val: pc.confirmedThisWeek || 0, cls: 'border-blue-300 bg-blue-50 text-blue-950' },
+        { label: 'Confirmadas este mes', sub: pc.month || 'Mes actual', val: pc.confirmedThisMonth || 0, cls: 'border-indigo-300 bg-indigo-50 text-indigo-950' }
+      ];
+      pBox.innerHTML = pCards.map(k => `
+        <div class="p-3.5 rounded-2xl border ${k.cls} shadow-2xs">
+          <span class="block text-[10px] font-black uppercase tracking-wider opacity-80">${k.label}</span>
+          <span class="block text-2xl font-black mt-0.5">${k.val}</span>
+          <span class="block text-[10px] opacity-70 mt-0.5">${k.sub}</span>
+        </div>
+      `).join('');
+    }
     const box = document.getElementById('citas-counters-grid');
     if (!box) return;
     const c = this._citasState.counters;

@@ -325,6 +325,15 @@ function applyFeatureFlags() {
   if (typeof updateAppointmentsModuleVisibility === 'function') {
     updateAppointmentsModuleVisibility();
   }
+  if (window.pendingAppointmentDeepLink && typeof UserAuth !== 'undefined' && UserAuth.getCurrentUser()) {
+    const targetCita = window.pendingAppointmentDeepLink;
+    window.pendingAppointmentDeepLink = null;
+    setTimeout(() => {
+      if (typeof window.openAppointmentDetailById === 'function') {
+        window.openAppointmentDetailById(targetCita);
+      }
+    }, 250);
+  }
 }
 
 // Función utilitaria precisa para emparejar categorías y subcategorías reales
@@ -5362,6 +5371,15 @@ function updateAuthHeaderUI() {
   if (typeof updateAppointmentsModuleVisibility === 'function') {
     updateAppointmentsModuleVisibility();
   }
+  if (window.pendingAppointmentDeepLink && typeof UserAuth !== 'undefined' && UserAuth.getCurrentUser()) {
+    const targetCita = window.pendingAppointmentDeepLink;
+    window.pendingAppointmentDeepLink = null;
+    setTimeout(() => {
+      if (typeof window.openAppointmentDetailById === 'function') {
+        window.openAppointmentDetailById(targetCita);
+      }
+    }, 250);
+  }
   const isAuth = typeof UserAuth !== 'undefined' && UserAuth.isAuthenticated();
   const user = isAuth ? UserAuth.getCurrentUser() : null;
 
@@ -6006,6 +6024,16 @@ const UserMessagesService = (function() {
     } catch(e) {}
   }
 
+  function jumpToAppointment(msgId, aptId) {
+    if (msgId) {
+      markAsRead(msgId);
+    }
+    closeUserMessagesModal();
+    if (typeof window.openAppointmentDetailById === 'function') {
+      window.openAppointmentDetailById(aptId);
+    }
+  }
+
   function jumpToProjects(id) {
     if (id) markAsRead(id);
     closeUserMessagesModal();
@@ -6369,6 +6397,17 @@ const UserMessagesService = (function() {
             </div>
 
             <div class="flex items-center space-x-2">
+              ${(() => {
+                const cm = String(m.suggestedPrompt || '').match(/CITA_REF:(CIT-[A-Z0-9-]+)/i) || String(m.subject || '').match(/(CIT-\d{4}-\d{4,})/i);
+                const cid = cm ? cm[1] : '';
+                return cid ? `
+                  <button type="button" onclick="UserMessagesService.jumpToAppointment('${m.id}', '${cid}')" class="px-3 py-1.5 bg-wes-blue hover:bg-wes-dark text-white font-extrabold text-[11px] rounded-xl flex items-center space-x-1.5 shadow-sm transition active:scale-95">
+                    <i class="fas fa-calendar-check text-wes-gold"></i>
+                    <span>Abrir cita ${cid}</span>
+                  </button>
+                ` : '';
+              })()}
+
               <!-- Botón directo 'Ir a Mis proyectos' si es mensaje de bienvenida técnica -->
               ${isWelcomeTechnical ? `
                 <button type="button" onclick="UserMessagesService.jumpToProjects('${m.id}')" class="px-3 py-1.5 bg-gradient-to-r from-wes-blue to-[#071836] hover:brightness-110 text-white font-extrabold text-[11px] rounded-xl flex items-center space-x-1.5 shadow-sm transition active:scale-95">
@@ -6476,6 +6515,7 @@ const UserMessagesService = (function() {
     markAsRead,
     archiveMessage,
     jumpToProjects,
+    jumpToAppointment,
     jumpToChat,
     setActiveTab,
     switchTab: setActiveTab,
@@ -7531,6 +7571,37 @@ async function handleClientAppointmentSubmit(e) {
   }
 }
 
+function renderClientAppointmentCard(a) {
+  const statusStyles = {
+    SOLICITADA: 'bg-amber-100 text-amber-800',
+    PENDIENTE_ACUERDO: 'bg-blue-100 text-blue-800',
+    CONFIRMADA: 'bg-emerald-100 text-emerald-800',
+    REALIZADA: 'bg-slate-200 text-slate-700',
+    CANCELADA: 'bg-rose-100 text-rose-800',
+    RECHAZADA: 'bg-rose-100 text-rose-800'
+  };
+  const badgeCls = statusStyles[a.status] || 'bg-slate-100 text-slate-700';
+  const confirmedBlock = a.confirmedStart
+    ? `<p class="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1"><i class="fas fa-check-circle mr-1"></i><strong>Confirmada por WES:</strong> ${a.confirmedStart}${a.confirmedEnd ? (' – ' + a.confirmedEnd.slice(11)) : ''}</p>`
+    : `<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1"><i class="fas fa-hourglass-half mr-1"></i><strong>Confirmada por WES:</strong> Pendiente de confirmación</p>`;
+  return `
+    <div class="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-2xs space-y-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-mono text-[11px] font-bold text-wes-blue">${a.id}</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${badgeCls}">${a.status}</span>
+      </div>
+      <p class="font-bold text-slate-900 text-xs">${a.service}</p>
+      <p class="text-[11px] text-slate-600"><i class="fas fa-clock text-slate-400 mr-1"></i><strong>Hora solicitada:</strong> ${a.preferredDate} ${a.preferredTime}</p>
+      ${confirmedBlock}
+      <p class="text-[11px] text-slate-600"><i class="fas fa-map-marker-alt text-slate-400 mr-1"></i>${a.address}</p>
+      <div class="flex items-center justify-between pt-1.5 border-t border-slate-100">
+        <span class="text-[10px] text-slate-400">Creada: ${a.createdAt}</span>
+        <button type="button" onclick="openAppointmentDetailById('${a.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-wes-blue hover:text-white text-wes-blue text-[11px] font-bold transition">Ver detalle</button>
+      </div>
+    </div>
+  `;
+}
+
 async function loadProfileAppointments(userArg) {
   const listEl = document.getElementById('profile-citas-list');
   if (!listEl) return;
@@ -7576,31 +7647,23 @@ async function loadProfileAppointments(userArg) {
       return;
     }
 
-    const statusStyles = {
-      SOLICITADA: 'bg-amber-100 text-amber-800',
-      PENDIENTE_ACUERDO: 'bg-blue-100 text-blue-800',
-      CONFIRMADA: 'bg-emerald-100 text-emerald-800',
-      REALIZADA: 'bg-slate-200 text-slate-700',
-      CANCELADA: 'bg-rose-100 text-rose-800',
-      RECHAZADA: 'bg-rose-100 text-rose-800'
-    };
+    const pendientes = appointments.filter(a => a.status === 'SOLICITADA' || a.status === 'PENDIENTE_ACUERDO');
+    const confirmadas = appointments.filter(a => a.status === 'CONFIRMADA');
+    const historial = appointments.filter(a => ['REALIZADA', 'CANCELADA', 'RECHAZADA'].includes(a.status));
 
-    listEl.innerHTML = appointments.map(a => {
-      const badgeCls = statusStyles[a.status] || 'bg-slate-100 text-slate-700';
-      return `
-        <div class="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-2xs space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-mono text-[11px] font-bold text-wes-blue">${a.id}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${badgeCls}">${a.status}</span>
-          </div>
-          <p class="font-bold text-slate-900 text-xs">${a.service}</p>
-          <p class="text-[11px] text-slate-600"><i class="fas fa-clock text-slate-400 mr-1"></i>Preferida: <strong>${a.preferredDate} ${a.preferredTime}</strong></p>
-          <p class="text-[11px] text-slate-600"><i class="fas fa-map-marker-alt text-slate-400 mr-1"></i>${a.address}</p>
-          ${a.description ? `<p class="text-[11px] text-slate-500 italic">"${a.description}"</p>` : ''}
-          <p class="text-[10px] text-slate-400 pt-1 border-t border-slate-100">Creada: ${a.createdAt}</p>
+    const sectionBlock = (title, icon, colorCls, items, emptyMsg) => `
+      <div class="space-y-2">
+        <div class="flex items-center justify-between pt-1">
+          <h4 class="text-[11px] font-black uppercase tracking-wider ${colorCls}"><i class="fas ${icon} mr-1.5"></i>${title} (${items.length})</h4>
         </div>
-      `;
-    }).join('');
+        ${items.length > 0 ? items.map(renderClientAppointmentCard).join('') : `<p class="text-[11px] text-slate-400 italic px-1">${emptyMsg}</p>`}
+      </div>
+    `;
+
+    listEl.innerHTML =
+      sectionBlock('Solicitudes pendientes', 'fa-hourglass-half', 'text-amber-700', pendientes, 'No tienes solicitudes pendientes.') +
+      sectionBlock('Citas confirmadas', 'fa-calendar-check', 'text-emerald-700', confirmadas, 'No tienes citas confirmadas próximas.') +
+      sectionBlock('Historial', 'fa-history', 'text-slate-600', historial, 'Sin historial previo.');
   } catch (err) {
     console.error('[Citas WES] Error cargando Mis citas:', err);
     listEl.innerHTML = `
@@ -7613,11 +7676,99 @@ async function loadProfileAppointments(userArg) {
   }
 }
 
+async function openAppointmentDetailById(aptId) {
+  const user = (typeof UserAuth !== 'undefined' && typeof UserAuth.getCurrentUser === 'function')
+    ? UserAuth.getCurrentUser()
+    : null;
+  if (!user || !user.email) {
+    window.pendingAppointmentDeepLink = aptId;
+    if (typeof openAuthModal === 'function') openAuthModal('login');
+    return;
+  }
+
+  let modal = document.getElementById('client-appointment-detail-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'client-appointment-detail-modal';
+    modal.className = 'fixed inset-0 z-[80] bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto';
+    document.body.appendChild(modal);
+  }
+
+  modal.innerHTML = '<div class="bg-white rounded-3xl max-w-md w-full p-6 text-center text-xs text-slate-500 shadow-2xl"><i class="fas fa-spinner fa-spin mr-1.5 text-wes-blue"></i>Consultando estado vigente de la cita ' + aptId + '...</div>';
+  modal.classList.remove('hidden');
+  modal.style.display = 'flex';
+
+  try {
+    const backendUrl = (typeof getWesBackendUrl === 'function')
+      ? getWesBackendUrl()
+      : 'https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec';
+
+    const resp = await fetch(backendUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'get_appointment_detail',
+        userEmail: user.email,
+        clientId: user.id || user.clientId || '',
+        data: { appointmentId: aptId }
+      })
+    });
+    const res = await resp.json();
+    if (!res || !res.success || !res.appointment) {
+      throw new Error((res && res.message) || 'No tienes permiso para ver esta cita.');
+    }
+
+    const a = res.appointment;
+    modal.innerHTML = `
+      <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="bg-wes-blue px-5 py-4 text-white flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-sm font-brand">Detalle de Cita ${a.id}</h3>
+            <p class="text-[11px] text-slate-300">Estado vigente confirmado en servidor</p>
+          </div>
+          <button type="button" onclick="closeAppointmentDetailModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"><i class="fas fa-times text-xs"></i></button>
+        </div>
+        <div class="p-5 space-y-3 text-xs text-slate-700">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 text-sm">${a.service}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-100 text-wes-blue">${a.status}</span>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div><span class="text-slate-400 font-bold uppercase text-[10px] block">Hora solicitada por el cliente</span><strong>${a.preferredDate} ${a.preferredTime}</strong></div>
+            <div><span class="text-slate-400 font-bold uppercase text-[10px] block">Horario confirmado por WES</span><strong class="${a.confirmedStart ? 'text-emerald-700' : 'text-amber-700'}">${a.confirmedStart ? (a.confirmedStart + (a.confirmedEnd ? (' – ' + a.confirmedEnd.slice(11)) : '')) : 'Pendiente de confirmación WES'}</strong></div>
+            <div><span class="text-slate-400 font-bold uppercase text-[10px] block">Dirección</span><span>${a.address}</span></div>
+            ${a.technicianName ? `<div><span class="text-slate-400 font-bold uppercase text-[10px] block">Técnico / Responsable</span><span>${a.technicianName}</span></div>` : ''}
+            ${a.description ? `<div><span class="text-slate-400 font-bold uppercase text-[10px] block">Observaciones</span><span>${a.description}</span></div>` : ''}
+          </div>
+          <div class="flex justify-end pt-1">
+            <button type="button" onclick="closeAppointmentDetailModal()" class="px-4 py-2 rounded-xl bg-wes-blue text-white font-bold text-xs">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    modal.innerHTML = `
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center space-y-3 shadow-2xl border border-rose-200">
+        <i class="fas fa-lock text-2xl text-rose-500"></i>
+        <p class="text-xs font-bold text-rose-800">${err.message}</p>
+        <button type="button" onclick="closeAppointmentDetailModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Cerrar</button>
+      </div>
+    `;
+  }
+}
+
+function closeAppointmentDetailModal() {
+  const modal = document.getElementById('client-appointment-detail-modal');
+  if (modal) { modal.classList.add('hidden'); modal.style.display = 'none'; }
+}
+
 window.updateAppointmentsModuleVisibility = updateAppointmentsModuleVisibility;
 window.openClientAppointmentModal = openClientAppointmentModal;
 window.closeClientAppointmentModal = closeClientAppointmentModal;
 window.handleClientAppointmentSubmit = handleClientAppointmentSubmit;
 window.loadProfileAppointments = loadProfileAppointments;
+window.openAppointmentDetailById = openAppointmentDetailById;
+window.closeAppointmentDetailModal = closeAppointmentDetailModal;
 
 function checkUrlForAppointmentDeepLink() {
   try {
@@ -7633,8 +7784,7 @@ function checkUrlForAppointmentDeepLink() {
       return;
     }
     if (isAppointmentsFeatureAvailable()) {
-      openUserProfileCleanModal();
-      setTimeout(() => openProfileSection('citas'), 180);
+      openAppointmentDetailById(citaId);
     }
   } catch (e) {}
 }
