@@ -319,6 +319,10 @@ function doPost(e) {
         response = handleSaveAppointmentsConfigAdmin(payload.data, payload.adminToken, payload.userEmail);
         break;
 
+      case 'retry_appointment_calendar_sync':
+        response = handleRetryAppointmentCalendarSync(payload.data, payload.adminToken, payload.userEmail);
+        break;
+
       default:
         response = { success: false, message: 'Acción no reconocida: ' + payload.action };
     }
@@ -7521,7 +7525,7 @@ function handleUpdateAppointmentAdmin(data, adminToken, userEmail) {
       row[15] = "'" + startStr;
       row[16] = "'" + endStr;
       row[10] = 'CONFIRMADA';
-      row[19] = 'pendiente'; // Calendar aún desactivado en Fase 2
+      row[19] = 'pendiente';
     } else if (action === 'PENDIENTE_ACUERDO') {
       proposedStart = String(data.proposedStart || '').trim().replace('T', ' ').slice(0, 16);
       proposedEnd = String(data.proposedEnd || '').trim().replace('T', ' ').slice(0, 16);
@@ -7571,24 +7575,49 @@ function handleUpdateAppointmentAdmin(data, adminToken, userEmail) {
 
     sheet.getRange(rowIdx + 1, 1, 1, 24).setValues([row]);
 
+    // FASE 3: Sincronización con Google Calendar (Citas WES - Pruebas / Citas WES)
+    // Estado de la cita y estado de sincronización se mantienen estrictamente separados.
+    let calendarResult = null;
+    const shouldSyncCalendar = (action === 'CONFIRMADA' || action === 'REPROGRAMAR' || action === 'CANCELADA');
+    if (shouldSyncCalendar) {
+      calendarResult = syncAppointmentRowWithCalendar_(
+        sheet,
+        rowIdx,
+        row,
+        action === 'CANCELADA' ? 'cancel' : 'upsert',
+        auth.userEmail,
+        data._simulateCalendarFailure || ''
+      );
+      if (calendarResult && calendarResult.updatedRow) {
+        for (let k = 0; k < 24; k++) row[k] = calendarResult.updatedRow[k];
+      }
+    }
+
     try {
       recordAuditLog_(
         auth.userEmail,
         'citas',
         'gestionar_cita_' + action.toLowerCase(),
-        'Cita ' + targetId + ': ' + prevStatus + ' → ' + newStatus + ' (v' + nextVersion + ')',
+        'Cita ' + targetId + ': ' + prevStatus + ' → ' + newStatus + ' (v' + nextVersion + ') | Calendar: ' + String(row[19] || 'pendiente'),
         String(row[3] || ''),
         prevStatus,
-        JSON.stringify({ status: newStatus, version: nextVersion, tech: row[14], confirmedStart: formatAppointmentDateCell_(row[15], 'yyyy-MM-dd HH:mm'), reason: reason }),
+        JSON.stringify({ status: newStatus, version: nextVersion, tech: row[14], confirmedStart: formatAppointmentDateCell_(row[15], 'yyyy-MM-dd HH:mm'), calendarSyncStatus: row[19], calendarEventId: row[18], reason: reason }),
         ''
       );
     } catch (auditErr) {}
 
+    const syncMsg = calendarResult
+      ? (calendarResult.synced ? ' Evento sincronizado en Google Calendar.' : ' Cita guardada; sincronización con Calendar pendiente/error: ' + (calendarResult.errorMessage || 'reintentar'))
+      : '';
+
     return {
       success: true,
       version: nextVersion,
+      calendarSynced: calendarResult ? Boolean(calendarResult.synced) : false,
+      calendarSyncStatus: String(row[19] || 'pendiente'),
+      calendarError: calendarResult && !calendarResult.synced ? (calendarResult.errorMessage || '') : '',
       appointment: formatAppointmentRowForAdmin_(row),
-      message: 'Cita ' + targetId + ' actualizada a ' + newStatus + ' (v' + nextVersion + ').'
+      message: 'Cita ' + targetId + ' actualizada a ' + newStatus + ' (v' + nextVersion + ').' + syncMsg
     };
   } catch (err) {
     console.error('[Citas_WES] Error en handleUpdateAppointmentAdmin:', err);
@@ -7617,6 +7646,313 @@ function handleSaveAppointmentsConfigAdmin(data, adminToken, userEmail) {
     return { success: true, travelMarginMinutes: margin, message: 'Margen de traslado actualizado a ' + margin + ' minutos.' };
   } catch (err) {
     return { success: false, message: 'Error guardando configuración de citas: ' + err.message };
+  }
+}
+
+// ============================================================================
+// MÓDULO CITAS WES — FASE 3 (GOOGLE CALENDAR UNIDIRECCIONAL E IDEMPOTENTE)
+// WES es la única fuente de verdad; Google Calendar recibe un único evento por cita.
+// ============================================================================
+
+function autorizarCalendarioWES() {
+  const cfg = getAppointmentsTestConfig_();
+  const cal = getOrCreateWesAppointmentsCalendar_(cfg);
+  Logger.log('Calendario autorizado y listo: ' + cal.getName() + ' (' + cal.getId() + ')');
+  return { name: cal.getName(), id: cal.getId() };
+}
+
+function getOrCreateWesAppointmentsCalendar_(cfg) {
+  const props = PropertiesService.getScriptProperties();
+  const propKey = cfg.testMode ? 'WES_CITAS_TEST_CALENDAR_ID' : 'WES_CITAS_PROD_CALENDAR_ID';
+  const targetName = cfg.calendarName || (cfg.testMode ? 'Citas WES - Pruebas' : 'Citas WES');
+
+  const storedId = props.getProperty(propKey);
+  if (storedId) {
+    try {
+      const existing = CalendarApp.getCalendarById(storedId);
+      if (existing) return existing;
+    } catch (e) {}
+  }
+
+  // Buscar por nombre exacto para evitar calendarios duplicados
+  const owned = CalendarApp.getOwnedCalendarsByName(targetName);
+  if (owned && owned.length > 0) {
+    props.setProperty(propKey, owned[0].getId());
+    return owned[0];
+  }
+
+  // Crear calendario privado dedicado en zona horaria America/Santo_Domingo
+  const created = CalendarApp.createCalendar(targetName, {
+    summary: cfg.testMode
+      ? 'Calendario privado de pruebas internas para Citas WES (solo personal autorizado).'
+      : 'Calendario privado oficial de compromisos confirmados WES (gestionado desde WES).',
+    timeZone: 'America/Santo_Domingo',
+    color: cfg.testMode ? CalendarApp.Color.ORANGE : CalendarApp.Color.BLUE
+  });
+  props.setProperty(propKey, created.getId());
+  return created;
+}
+
+function findCalendarEventByAppointmentTag_(calendar, aptId, startDate, endDate) {
+  const tag = 'WES_APPOINTMENT_ID:' + aptId;
+  const searchStart = new Date(startDate.getTime() - 24 * 60 * 60 * 1000);
+  const searchEnd = new Date(endDate.getTime() + 24 * 60 * 60 * 1000);
+  const events = calendar.getEvents(searchStart, searchEnd);
+  const matches = [];
+  for (let i = 0; i < events.length; i++) {
+    const desc = String(events[i].getDescription() || '');
+    const title = String(events[i].getTitle() || '');
+    if (desc.indexOf(tag) !== -1 || title.indexOf(aptId) !== -1) {
+      matches.push(events[i]);
+    }
+  }
+  return matches;
+}
+
+function syncAppointmentRowWithCalendar_(sheet, rowIdx, rowInput, mode, actorEmail, simulateFailure) {
+  const row = rowInput.slice();
+  const cfg = getAppointmentsTestConfig_();
+  const aptId = String(row[0] || '').trim();
+  const nowStr = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+  const history = parseAppointmentHistory_(row[23]);
+  const sim = cfg.testMode ? String(simulateFailure || '').trim().toLowerCase() : '';
+
+  try {
+    if (sim === 'timeout') {
+      throw new Error('SIMULATED_TIMEOUT: Tiempo de espera agotado al conectar con Google Calendar.');
+    }
+    if (sim === 'auth_expired') {
+      throw new Error('SIMULATED_AUTH_EXPIRED: Autorización de Google Calendar vencida o revocada.');
+    }
+
+    const calendar = getOrCreateWesAppointmentsCalendar_(cfg);
+    const calId = calendar.getId();
+    const existingEventId = String(row[18] || '').trim();
+
+    if (mode === 'cancel') {
+      let deletedCount = 0;
+      if (existingEventId) {
+        try {
+          const ev = calendar.getEventById(existingEventId);
+          if (ev) {
+            ev.deleteEvent();
+            deletedCount++;
+          }
+        } catch (delErr) {}
+      }
+      // Limpieza preventiva por etiqueta si existiera
+      const startStrC = formatAppointmentDateCell_(row[15], 'yyyy-MM-dd HH:mm');
+      const endStrC = formatAppointmentDateCell_(row[16], 'yyyy-MM-dd HH:mm');
+      const sMsC = parseAppointmentDateTimeMs_(startStrC);
+      const eMsC = parseAppointmentDateTimeMs_(endStrC);
+      if (!isNaN(sMsC) && !isNaN(eMsC)) {
+        const tagged = findCalendarEventByAppointmentTag_(calendar, aptId, new Date(sMsC), new Date(eMsC));
+        for (let t = 0; t < tagged.length; t++) {
+          try { tagged[t].deleteEvent(); deletedCount++; } catch (e) {}
+        }
+      }
+      row[17] = calId;
+      row[18] = '';
+      row[19] = 'sincronizada';
+      history.push({
+        version: history.length + 1,
+        action: 'CALENDAR_CANCELLED',
+        by: actorEmail,
+        at: nowStr,
+        note: deletedCount > 0 ? ('Evento cancelado en ' + cfg.calendarName) : ('Sin evento activo pendiente en ' + cfg.calendarName)
+      });
+      row[23] = JSON.stringify(history);
+      sheet.getRange(rowIdx + 1, 1, 1, 24).setValues([row]);
+      return { synced: true, deletedCount: deletedCount, updatedRow: row };
+    }
+
+    // mode === 'upsert' (crear o actualizar único evento)
+    const startStr = formatAppointmentDateCell_(row[15], 'yyyy-MM-dd HH:mm');
+    const endStr = formatAppointmentDateCell_(row[16], 'yyyy-MM-dd HH:mm');
+    const startMs = parseAppointmentDateTimeMs_(startStr);
+    const endMs = parseAppointmentDateTimeMs_(endStr);
+    if (isNaN(startMs) || isNaN(endMs) || endMs <= startMs) {
+      throw new Error('Horario confirmado inválido para sincronizar con Google Calendar.');
+    }
+
+    const startDate = new Date(startMs);
+    const endDate = new Date(endMs);
+    const prefix = cfg.testMode ? '[PRUEBA WES] ' : '[WES] ';
+    const title = prefix + String(row[5] || 'Servicio') + ' — ' + aptId;
+    const detailLink = 'https://web.warnelectricalservices.com/admin.html#citas?id=' + encodeURIComponent(aptId);
+    const description = [
+      'Referencia de cita: ' + aptId,
+      'Servicio: ' + String(row[5] || ''),
+      'Cliente: ' + String(row[2] || '') + ' (' + String(row[4] || 'Sin tel.') + ' | ' + String(row[3] || '') + ')',
+      'Horario confirmado (America/Santo_Domingo): ' + startStr + ' a ' + endStr,
+      'Dirección: ' + String(row[6] || ''),
+      'Técnico / Responsable: ' + String(row[14] || 'Por asignar'),
+      'Detalle protegido en WES: ' + detailLink,
+      'Regla operativa: Gestionar cambios exclusivamente desde WES (sincronización unidireccional).',
+      '',
+      'WES_APPOINTMENT_ID:' + aptId
+    ].join('\n');
+    const location = String(row[6] || '');
+
+    let targetEvent = null;
+    if (existingEventId) {
+      try {
+        targetEvent = calendar.getEventById(existingEventId);
+      } catch (e) {
+        targetEvent = null;
+      }
+    }
+
+    // Deduplicación anti respuesta perdida: buscar por etiqueta WES_APPOINTMENT_ID antes de crear
+    if (!targetEvent) {
+      const taggedEvents = findCalendarEventByAppointmentTag_(calendar, aptId, startDate, endDate);
+      if (taggedEvents.length > 0) {
+        targetEvent = taggedEvents[0];
+        // Eliminar cualquier duplicado accidental si hubiera más de uno
+        for (let d = 1; d < taggedEvents.length; d++) {
+          try { taggedEvents[d].deleteEvent(); } catch (e) {}
+        }
+      }
+    }
+
+    let createdNew = false;
+    if (targetEvent) {
+      targetEvent.setTitle(title);
+      targetEvent.setTime(startDate, endDate);
+      targetEvent.setDescription(description);
+      targetEvent.setLocation(location);
+    } else {
+      targetEvent = calendar.createEvent(title, startDate, endDate, {
+        description: description,
+        location: location
+      });
+      createdNew = true;
+    }
+
+    // Simulación de respuesta perdida DESPUÉS de crear el evento en Calendar (solo pruebas)
+    if (sim === 'lost_response') {
+      throw new Error('SIMULATED_LOST_RESPONSE: El evento se creó en Google Calendar pero se perdió la respuesta antes de guardar su ID en WES.');
+    }
+
+    row[17] = calId;
+    row[18] = targetEvent.getId();
+    row[19] = 'sincronizada';
+    history.push({
+      version: history.length + 1,
+      action: createdNew ? 'CALENDAR_CREATED' : 'CALENDAR_UPDATED',
+      by: actorEmail,
+      at: nowStr,
+      note: (createdNew ? 'Evento creado' : 'Evento actualizado') + ' en ' + cfg.calendarName + ' (' + targetEvent.getId() + ')'
+    });
+    row[23] = JSON.stringify(history);
+    sheet.getRange(rowIdx + 1, 1, 1, 24).setValues([row]);
+
+    return {
+      synced: true,
+      createdNew: createdNew,
+      calendarId: calId,
+      eventId: targetEvent.getId(),
+      updatedRow: row
+    };
+  } catch (err) {
+    const errMsg = err && err.message ? err.message : String(err);
+    row[19] = 'error';
+    history.push({
+      version: history.length + 1,
+      action: 'CALENDAR_SYNC_ERROR',
+      by: actorEmail,
+      at: nowStr,
+      note: 'Fallo al sincronizar Calendar (cita conservada intacta): ' + errMsg
+    });
+    row[23] = JSON.stringify(history);
+    sheet.getRange(rowIdx + 1, 1, 1, 24).setValues([row]);
+    return {
+      synced: false,
+      errorMessage: errMsg,
+      updatedRow: row
+    };
+  }
+}
+
+function handleRetryAppointmentCalendarSync(data, adminToken, userEmail) {
+  const lock = LockService.getScriptLock();
+  let hasLock = false;
+  try {
+    const auth = verifyAdminAuthorization_(adminToken, userEmail);
+    if (!auth.authorized) {
+      return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado.' };
+    }
+    if (!data || !data.appointmentId) {
+      return { success: false, message: 'ID de cita requerido para reintentar sincronización.' };
+    }
+
+    hasLock = lock.tryLock(5000);
+    if (!hasLock) {
+      return { success: false, message: 'Otra operación está en curso. Intenta de nuevo en unos segundos.' };
+    }
+
+    const sheet = getAppointmentsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    const targetId = String(data.appointmentId).trim();
+    let rowIdx = -1;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim() === targetId) {
+        rowIdx = i;
+        break;
+      }
+    }
+    if (rowIdx === -1) {
+      return { success: false, message: 'No se encontró la cita ' + targetId + '.' };
+    }
+
+    const row = rows[rowIdx].slice();
+    const status = String(row[10] || '').trim().toUpperCase();
+    if (status !== 'CONFIRMADA' && status !== 'CANCELADA') {
+      return { success: false, message: 'Solo se sincronizan con Google Calendar citas en estado CONFIRMADA o CANCELADA.' };
+    }
+
+    const res = syncAppointmentRowWithCalendar_(
+      sheet,
+      rowIdx,
+      row,
+      status === 'CANCELADA' ? 'cancel' : 'upsert',
+      auth.userEmail,
+      data._simulateCalendarFailure || ''
+    );
+
+    const updatedRow = res.updatedRow || row;
+    let duplicateCount = 0;
+    if (res.synced && status === 'CONFIRMADA') {
+      try {
+        const cfg = getAppointmentsTestConfig_();
+        const cal = getOrCreateWesAppointmentsCalendar_(cfg);
+        const sMs = parseAppointmentDateTimeMs_(formatAppointmentDateCell_(updatedRow[15], 'yyyy-MM-dd HH:mm'));
+        const eMs = parseAppointmentDateTimeMs_(formatAppointmentDateCell_(updatedRow[16], 'yyyy-MM-dd HH:mm'));
+        if (!isNaN(sMs) && !isNaN(eMs)) {
+          duplicateCount = findCalendarEventByAppointmentTag_(cal, targetId, new Date(sMs), new Date(eMs)).length;
+        }
+      } catch (e) {}
+    }
+
+    return {
+      success: res.synced,
+      calendarSynced: res.synced,
+      calendarSyncStatus: String(updatedRow[19] || 'error'),
+      calendarId: String(updatedRow[17] || ''),
+      calendarEventId: String(updatedRow[18] || ''),
+      matchingEventsInCalendar: duplicateCount,
+      errorMessage: res.errorMessage || '',
+      appointment: formatAppointmentRowForAdmin_(updatedRow),
+      message: res.synced
+        ? ('Sincronización con Google Calendar completada para ' + targetId + '.')
+        : ('Falló el reintento con Google Calendar: ' + res.errorMessage)
+    };
+  } catch (err) {
+    return { success: false, message: 'Error reintentando sincronización: ' + err.message };
+  } finally {
+    if (hasLock) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
   }
 }
 

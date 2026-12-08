@@ -7431,8 +7431,8 @@ Object.assign(AdminApp, {
           <div class="flex items-start space-x-2.5">
             <i class="fas fa-flask text-amber-600 text-base mt-0.5 shrink-0"></i>
             <div>
-              <strong class="block font-extrabold text-sm">Módulo Citas WES en Modo de Pruebas (Fase 2)</strong>
-              <span>Sin envío de correos, sin eventos en Google Calendar y sin Push todavía. Calendario previsto: <strong>${st.calendarName}</strong> · Cuenta ejecutora Google: <strong id="citas-owner-email">${st.calendarOwnerEmail || 'consultando...'}</strong></span>
+              <strong class="block font-extrabold text-sm">Módulo Citas WES en Modo de Pruebas (Fase 3 — Google Calendar)</strong>
+              <span>Sin envío de correos ni Push todavía. Calendario privado: <strong>${st.calendarName}</strong> (cuenta <strong>ing.lmlh@gmail.com</strong>). <strong>Regla operativa:</strong> gestionar cambios exclusivamente desde WES (sincronización unidireccional hacia Google Calendar; no editar desde Calendar).</span>
             </div>
           </div>
           <div class="flex items-center space-x-2 shrink-0">
@@ -7571,7 +7571,8 @@ Object.assign(AdminApp, {
               <th class="p-3">Fecha Solicitada</th>
               <th class="p-3">Confirmada / Propuesta</th>
               <th class="p-3">Técnico</th>
-              <th class="p-3">Estado</th>
+              <th class="p-3">Estado Cita</th>
+              <th class="p-3">Google Calendar</th>
               <th class="p-3 text-right">Acción</th>
             </tr>
           </thead>
@@ -7590,6 +7591,10 @@ Object.assign(AdminApp, {
                 </td>
                 <td class="p-3 text-slate-700">${a.technicianName || '<span class="text-slate-400 italic">Sin asignar</span>'}</td>
                 <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${badgeMap[a.status] || 'bg-slate-100 text-slate-700'}">${a.status}</span></td>
+                <td class="p-3 whitespace-nowrap">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${a.calendarSyncStatus === 'sincronizada' ? 'bg-emerald-100 text-emerald-800' : (a.calendarSyncStatus === 'error' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600')}">${a.calendarSyncStatus || 'pendiente'}</span>
+                  ${(a.status === 'CONFIRMADA' || a.status === 'CANCELADA') && a.calendarSyncStatus !== 'sincronizada' ? `<button type="button" onclick="AdminApp.retryAppointmentCalendarSync('${a.id}')" class="ml-1 px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold">Reintentar</button>` : ''}
+                </td>
                 <td class="p-3 text-right">
                   <button type="button" onclick="AdminApp.openAppointmentAdminModal('${a.id}')" class="px-3 py-1.5 rounded-lg bg-wes-blue hover:bg-wes-dark text-white text-[11px] font-bold transition">Gestionar</button>
                 </td>
@@ -7614,7 +7619,7 @@ Object.assign(AdminApp, {
       const res = await resp.json();
       if (!res || !res.success) throw new Error((res && res.message) || 'Error guardando margen.');
       this._citasState.travelMarginMinutes = res.travelMarginMinutes;
-      showToast(res.message, 'success');
+      showToast(res.message, (res.calendarError ? 'warning' : 'success'));
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -7721,6 +7726,26 @@ Object.assign(AdminApp, {
       </div>
     `;
     modal.classList.remove('hidden');
+  },
+
+  async retryAppointmentCalendarSync(aptId) {
+    try {
+      const { backendUrl, adminToken, userEmail } = this._getCitasBackendAndAuth();
+      const resp = await fetch(backendUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'retry_appointment_calendar_sync', adminToken, userEmail, data: { appointmentId: aptId } })
+      });
+      const res = await resp.json();
+      if (!res || !res.success) {
+        showToast((res && res.message) || 'Falló el reintento con Google Calendar.', 'error');
+      } else {
+        showToast(res.message, 'success');
+      }
+      this.loadAdminAppointments();
+    } catch (err) {
+      showToast('Error de red al reintentar Calendar: ' + err.message, 'error');
+    }
   },
 
   closeAppointmentAdminModal() {
