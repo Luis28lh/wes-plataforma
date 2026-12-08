@@ -323,6 +323,10 @@ function doPost(e) {
         response = handleRetryAppointmentCalendarSync(payload.data, payload.adminToken, payload.userEmail);
         break;
 
+      case 'retry_appointment_emails':
+        response = handleRetryAppointmentEmails(payload.data, payload.adminToken, payload.userEmail);
+        break;
+
       default:
         response = { success: false, message: 'Acción no reconocida: ' + payload.action };
     }
@@ -7476,8 +7480,11 @@ function handleUpdateAppointmentAdmin(data, adminToken, userEmail) {
     }
 
     const prevStatus = String(row[10] || 'SOLICITADA');
+    const prevTechId = String(row[13] || '').trim();
+    const prevTechName = String(row[14] || '').trim();
     const nowStr = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
     const note = String(data.note || '').trim();
+    const internalNote = String(data.internalNote || data.note || '').trim();
     const reason = String(data.reason || '').trim();
     const marginMin = getAppointmentsTravelMarginMinutes_();
     let newStatus = action === 'REPROGRAMAR' ? 'CONFIRMADA' : action;
@@ -7593,21 +7600,43 @@ function handleUpdateAppointmentAdmin(data, adminToken, userEmail) {
       }
     }
 
+    // FASE 4: Correos separados a cliente y técnico (en modo pruebas SOLO a ing.lmlh@gmail.com con [PRUEBA WES])
+    let emailResult = null;
+    const shouldSendEmails = (action === 'CONFIRMADA' || action === 'REPROGRAMAR' || action === 'CANCELADA');
+    if (shouldSendEmails) {
+      emailResult = dispatchAppointmentEmails_(sheet, rowIdx, row, {
+        eventType: action,
+        appointmentVersion: nextVersion,
+        actorEmail: auth.userEmail,
+        internalNote: internalNote,
+        publicReason: reason,
+        prevTechId: prevTechId,
+        prevTechName: prevTechName,
+        simulateFailure: data._simulateEmailFailure || ''
+      });
+      if (emailResult && emailResult.updatedRow) {
+        for (let k = 0; k < 24; k++) row[k] = emailResult.updatedRow[k];
+      }
+    }
+
     try {
       recordAuditLog_(
         auth.userEmail,
         'citas',
         'gestionar_cita_' + action.toLowerCase(),
-        'Cita ' + targetId + ': ' + prevStatus + ' → ' + newStatus + ' (v' + nextVersion + ') | Calendar: ' + String(row[19] || 'pendiente'),
+        'Cita ' + targetId + ': ' + prevStatus + ' → ' + newStatus + ' (v' + nextVersion + ') | Calendar: ' + String(row[19] || 'pendiente') + ' | Email: ' + String(row[20] || 'pendiente'),
         String(row[3] || ''),
         prevStatus,
-        JSON.stringify({ status: newStatus, version: nextVersion, tech: row[14], confirmedStart: formatAppointmentDateCell_(row[15], 'yyyy-MM-dd HH:mm'), calendarSyncStatus: row[19], calendarEventId: row[18], reason: reason }),
+        JSON.stringify({ status: newStatus, version: nextVersion, tech: row[14], confirmedStart: formatAppointmentDateCell_(row[15], 'yyyy-MM-dd HH:mm'), calendarSyncStatus: row[19], emailStatus: row[20], reason: reason }),
         ''
       );
     } catch (auditErr) {}
 
     const syncMsg = calendarResult
-      ? (calendarResult.synced ? ' Evento sincronizado en Google Calendar.' : ' Cita guardada; sincronización con Calendar pendiente/error: ' + (calendarResult.errorMessage || 'reintentar'))
+      ? (calendarResult.synced ? ' Calendar sincronizado.' : ' Calendar pendiente/error: ' + (calendarResult.errorMessage || 'reintentar') + '.')
+      : '';
+    const mailMsg = emailResult
+      ? (emailResult.overallStatus === 'aceptado' ? ' Correos aceptados por el proveedor.' : ' Correo(s) con fallo/pendiente (cita conservada; puedes reintentar).')
       : '';
 
     return {
@@ -7616,8 +7645,10 @@ function handleUpdateAppointmentAdmin(data, adminToken, userEmail) {
       calendarSynced: calendarResult ? Boolean(calendarResult.synced) : false,
       calendarSyncStatus: String(row[19] || 'pendiente'),
       calendarError: calendarResult && !calendarResult.synced ? (calendarResult.errorMessage || '') : '',
+      emailStatus: String(row[20] || 'pendiente'),
+      emailDelivery: emailResult ? emailResult.deliveries : [],
       appointment: formatAppointmentRowForAdmin_(row),
-      message: 'Cita ' + targetId + ' actualizada a ' + newStatus + ' (v' + nextVersion + ').' + syncMsg
+      message: 'Cita ' + targetId + ' actualizada a ' + newStatus + ' (v' + nextVersion + ').' + syncMsg + mailMsg
     };
   } catch (err) {
     console.error('[Citas_WES] Error en handleUpdateAppointmentAdmin:', err);
@@ -7949,6 +7980,418 @@ function handleRetryAppointmentCalendarSync(data, adminToken, userEmail) {
     };
   } catch (err) {
     return { success: false, message: 'Error reintentando sincronización: ' + err.message };
+  } finally {
+    if (hasLock) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
+  }
+}
+
+// ============================================================================
+// MÓDULO CITAS WES — FASE 4 (CORREOS SEPARADOS A CLIENTE Y RESPONSABLES)
+// En modo de pruebas: TODOS los envíos se dirigen EXCLUSIVAMENTE a ing.lmlh@gmail.com
+// con el prefijo [PRUEBA WES] en el asunto. Nunca se envían correos a clientes reales.
+// ============================================================================
+
+function getAppointmentTestEmailRecipient_() {
+  const props = PropertiesService.getScriptProperties();
+  return String(props.getProperty('WES_CITAS_TEST_EMAIL_RECIPIENT') || 'ing.lmlh@gmail.com').trim().toLowerCase();
+}
+
+function getLatestAppointmentActionVersion_(history) {
+  let ver = 1;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const a = String(history[i].action || '');
+    if (['SOLICITADA', 'CONFIRMADA', 'REPROGRAMAR', 'PENDIENTE_ACUERDO', 'CANCELADA', 'RECHAZADA', 'REALIZADA'].indexOf(a) !== -1) {
+      return Number(history[i].version || (i + 1));
+    }
+  }
+  return ver;
+}
+
+function getTechnicianEmailById_(techId) {
+  const cleanId = String(techId || '').trim().toLowerCase();
+  if (!cleanId) return '';
+  if (cleanId.indexOf('@') !== -1) return cleanId;
+  const techs = getAuthorizedTechniciansForAppointments_();
+  const found = techs.find(function(t) { return String(t.id || '').trim().toLowerCase() === cleanId; });
+  return found ? String(found.email || '').trim().toLowerCase() : '';
+}
+
+function computeAppointmentDurationLabel_(startStr, endStr) {
+  const sMs = parseAppointmentDateTimeMs_(startStr);
+  const eMs = parseAppointmentDateTimeMs_(endStr);
+  if (isNaN(sMs) || isNaN(eMs) || eMs <= sMs) return 'Por confirmar';
+  const mins = Math.round((eMs - sMs) / 60000);
+  if (mins < 60) return mins + ' minutos';
+  const hrs = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem > 0 ? (hrs + ' h ' + rem + ' min') : (hrs + (hrs === 1 ? ' hora' : ' horas'));
+}
+
+function buildClientAppointmentEmail_(apt, eventType, testMode, publicReason) {
+  const prefix = testMode ? '[PRUEBA WES] ' : '';
+  const actionLabel = eventType === 'CANCELADA'
+    ? 'Cita cancelada'
+    : (eventType === 'REPROGRAMAR' ? 'Cita reprogramada' : 'Cita confirmada');
+  const subject = prefix + actionLabel + ' | ' + apt.id + ' — Warn Electrical Services';
+  const duration = computeAppointmentDurationLabel_(apt.confirmedStart, apt.confirmedEnd);
+  const viewUrl = 'https://web.warnelectricalservices.com/?cita=' + encodeURIComponent(apt.id) + '#mis-citas';
+
+  const instructions = eventType === 'CANCELADA'
+    ? ('Tu cita ha sido cancelada.' + (publicReason ? (' Motivo: ' + publicReason) : '') + ' Si deseas coordinar una nueva fecha, puedes solicitarla desde WES.')
+    : 'Por favor asegúrate de que haya acceso disponible al área del servicio en el horario confirmado. Si necesitas ajustar la cita, contáctanos por los canales oficiales de WES.';
+
+  // NUNCA incluir notas internas ni correos de técnicos/terceros en el mensaje del cliente
+  const plain = [
+    (testMode ? '[MODO PRUEBAS WES — Correo de cliente]' : 'Warn Electrical Services, SRL (WES)'),
+    actionLabel + ' — Referencia: ' + apt.id,
+    'Servicio: ' + apt.service,
+    'Fecha y horario confirmados (RD): ' + (apt.confirmedStart || (apt.preferredDate + ' ' + apt.preferredTime)) + (apt.confirmedEnd ? (' a ' + apt.confirmedEnd.slice(11)) : ''),
+    'Duración prevista: ' + duration,
+    'Dirección: ' + apt.address,
+    'Instrucciones: ' + instructions,
+    'Ver mi cita (requiere iniciar sesión): ' + viewUrl
+  ].join('\n');
+
+  const html = ''
+    + '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#ffffff;">'
+    + '  <div style="background:#0D2A5C;color:#ffffff;padding:20px 24px;">'
+    + (testMode ? '<div style="display:inline-block;background:#F5B300;color:#071836;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;margin-bottom:8px;">PRUEBA WES · CORREO CLIENTE</div>' : '')
+    + '    <h2 style="margin:0;font-size:18px;">' + actionLabel + '</h2>'
+    + '    <p style="margin:4px 0 0;font-size:12px;color:#cbd5e1;">Referencia: <strong>' + apt.id + '</strong> · Warn Electrical Services, SRL</p>'
+    + '  </div>'
+    + '  <div style="padding:22px 24px;color:#1e293b;font-size:13px;line-height:1.6;">'
+    + '    <p style="margin-top:0;">Hola <strong>' + apt.clientName + '</strong>,</p>'
+    + '    <table style="width:100%;border-collapse:collapse;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin:14px 0;">'
+    + '      <tr><td style="padding:8px 12px;color:#64748b;font-weight:700;width:36%;">Número de cita</td><td style="padding:8px 12px;font-weight:700;color:#0D2A5C;">' + apt.id + '</td></tr>'
+    + '      <tr><td style="padding:8px 12px;color:#64748b;font-weight:700;">Servicio</td><td style="padding:8px 12px;">' + apt.service + '</td></tr>'
+    + '      <tr><td style="padding:8px 12px;color:#64748b;font-weight:700;">Horario confirmado</td><td style="padding:8px 12px;font-weight:700;">' + (apt.confirmedStart || 'Por confirmar') + (apt.confirmedEnd ? (' – ' + apt.confirmedEnd.slice(11)) : '') + ' (GMT-4)</td></tr>'
+    + '      <tr><td style="padding:8px 12px;color:#64748b;font-weight:700;">Duración prevista</td><td style="padding:8px 12px;">' + duration + '</td></tr>'
+    + '      <tr><td style="padding:8px 12px;color:#64748b;font-weight:700;">Dirección</td><td style="padding:8px 12px;">' + apt.address + '</td></tr>'
+    + '    </table>'
+    + '    <p style="font-size:12px;color:#475569;">' + instructions + '</p>'
+    + '    <div style="text-align:center;margin:22px 0 8px;">'
+    + '      <a href="' + viewUrl + '" style="display:inline-block;background:#0D2A5C;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:12px 24px;border-radius:10px;">Ver mi cita</a>'
+    + '    </div>'
+    + '    <p style="font-size:11px;color:#94a3b8;text-align:center;margin-top:14px;">Por tu seguridad, el enlace solicita iniciar sesión con tu cuenta verificada WES.</p>'
+    + '  </div>'
+    + '</div>';
+
+  return { subject: subject, plain: plain, html: html };
+}
+
+function buildTechAppointmentEmail_(apt, eventType, testMode, internalNote, isPreviousTech) {
+  const prefix = testMode ? '[PRUEBA WES] ' : '';
+  const actionLabel = isPreviousTech
+    ? 'Cita reasignada a otro responsable'
+    : (eventType === 'CANCELADA'
+      ? 'Cita cancelada (Técnico)'
+      : (eventType === 'REPROGRAMAR' ? 'Cita reprogramada (Técnico)' : 'Nueva cita asignada (Técnico)'));
+  const subject = prefix + actionLabel + ' | ' + apt.id + ' — WES Operaciones';
+  const duration = computeAppointmentDurationLabel_(apt.confirmedStart, apt.confirmedEnd);
+  const detailUrl = 'https://web.warnelectricalservices.com/admin.html#citas?id=' + encodeURIComponent(apt.id);
+
+  const plain = [
+    (testMode ? '[MODO PRUEBAS WES — Aviso interno técnico]' : 'WES Operaciones — Aviso técnico'),
+    actionLabel + ' — Referencia: ' + apt.id,
+    'Horario (RD): ' + (apt.confirmedStart || '') + (apt.confirmedEnd ? (' a ' + apt.confirmedEnd.slice(11)) : '') + ' (' + duration + ')',
+    'Servicio: ' + apt.service,
+    'Dirección: ' + apt.address,
+    'Cliente: ' + apt.clientName + ' · Tel: ' + (apt.clientPhone || 'N/D'),
+    'Observaciones cliente: ' + (apt.description || 'Ninguna'),
+    'Notas internas WES: ' + (internalNote || 'Ninguna'),
+    'Detalle autorizado en WES: ' + detailUrl
+  ].join('\n');
+
+  const html = ''
+    + '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;border:1px solid #cbd5e1;border-radius:16px;overflow:hidden;background:#ffffff;">'
+    + '  <div style="background:#0f172a;color:#ffffff;padding:18px 24px;">'
+    + (testMode ? '<div style="display:inline-block;background:#F5B300;color:#071836;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;margin-bottom:8px;">PRUEBA WES · AVISO TÉCNICO</div>' : '')
+    + '    <h2 style="margin:0;font-size:17px;">' + actionLabel + '</h2>'
+    + '    <p style="margin:4px 0 0;font-size:12px;color:#94a3b8;">Cita <strong>' + apt.id + '</strong> · Responsable: ' + (apt.technicianName || 'Por asignar') + '</p>'
+    + '  </div>'
+    + '  <div style="padding:20px 24px;color:#1e293b;font-size:13px;line-height:1.55;">'
+    + '    <table style="width:100%;border-collapse:collapse;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:14px;">'
+    + '      <tr><td style="padding:7px 12px;color:#64748b;font-weight:700;width:36%;">Horario</td><td style="padding:7px 12px;font-weight:700;">' + (apt.confirmedStart || '') + (apt.confirmedEnd ? (' – ' + apt.confirmedEnd.slice(11)) : '') + ' (' + duration + ')</td></tr>'
+    + '      <tr><td style="padding:7px 12px;color:#64748b;font-weight:700;">Servicio</td><td style="padding:7px 12px;">' + apt.service + '</td></tr>'
+    + '      <tr><td style="padding:7px 12px;color:#64748b;font-weight:700;">Dirección</td><td style="padding:7px 12px;">' + apt.address + '</td></tr>'
+    + '      <tr><td style="padding:7px 12px;color:#64748b;font-weight:700;">Cliente</td><td style="padding:7px 12px;">' + apt.clientName + ' · Tel: ' + (apt.clientPhone || 'N/D') + '</td></tr>'
+    + '    </table>'
+    + '    <div style="padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-size:12px;margin-bottom:16px;">'
+    + '      <strong>Notas internas (solo personal WES):</strong> ' + (internalNote || 'Sin notas internas adicionales.')
+    + '    </div>'
+    + '    <div style="text-align:center;">'
+    + '      <a href="' + detailUrl + '" style="display:inline-block;background:#0D2A5C;color:#ffffff;text-decoration:none;font-weight:700;font-size:12px;padding:10px 20px;border-radius:10px;">Abrir detalle autorizado en WES</a>'
+    + '    </div>'
+    + '  </div>'
+    + '</div>';
+
+  return { subject: subject, plain: plain, html: html };
+}
+
+function dispatchAppointmentEmails_(sheet, rowIdx, rowInput, opts) {
+  const row = rowInput.slice();
+  const cfg = getAppointmentsTestConfig_();
+  const testRecipient = getAppointmentTestEmailRecipient_();
+  const apt = formatAppointmentRowForAdmin_(row);
+  const history = parseAppointmentHistory_(row[23]);
+  const nowStr = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+  const eventType = String(opts.eventType || apt.status).toUpperCase();
+  const aptVersion = Number(opts.appointmentVersion || getLatestAppointmentActionVersion_(history));
+  const simFail = cfg.testMode ? String(opts.simulateFailure || '').trim().toLowerCase() : '';
+
+  // Construir lista de destinatarios separados (nunca compartidos en un mismo correo)
+  const recipients = [];
+  if (apt.clientEmail) {
+    recipients.push({
+      role: 'cliente',
+      intendedEmail: apt.clientEmail.toLowerCase(),
+      isPreviousTech: false
+    });
+  }
+  const currentTechEmail = getTechnicianEmailById_(apt.technicianId) || testRecipient;
+  if (apt.technicianId || apt.technicianName) {
+    recipients.push({
+      role: 'tecnico',
+      intendedEmail: currentTechEmail,
+      isPreviousTech: false
+    });
+  }
+  if (opts.prevTechId && apt.technicianId && String(opts.prevTechId) !== String(apt.technicianId)) {
+    const prevTechEmail = getTechnicianEmailById_(opts.prevTechId) || testRecipient;
+    recipients.push({
+      role: 'tecnico_anterior',
+      intendedEmail: prevTechEmail,
+      isPreviousTech: true
+    });
+  }
+
+  // Revisar envíos ya aceptados para esta misma cita + versión + rol (evitar duplicados en reintentos)
+  const alreadyAccepted = {};
+  for (let i = 0; i < history.length; i++) {
+    const h = history[i];
+    if (h.action === 'EMAIL_DISPATCH' && h.emailResult === 'aceptado_por_proveedor' && h.dedupKey) {
+      alreadyAccepted[h.dedupKey] = true;
+    }
+  }
+
+  const deliveries = [];
+  let anyFailed = false;
+  let anyAccepted = false;
+
+  for (let r = 0; r < recipients.length; r++) {
+    const rec = recipients[r];
+    const dedupKey = apt.id + ':v' + aptVersion + ':' + eventType + ':' + rec.role + ':' + rec.intendedEmail;
+
+    if (alreadyAccepted[dedupKey]) {
+      deliveries.push({
+        role: rec.role,
+        intendedEmail: rec.intendedEmail,
+        actualRecipient: cfg.testMode ? testRecipient : rec.intendedEmail,
+        appointmentVersion: aptVersion,
+        eventType: eventType,
+        status: 'aceptado_por_proveedor',
+        skippedDuplicate: true,
+        dedupKey: dedupKey
+      });
+      anyAccepted = true;
+      continue;
+    }
+
+    // Restricción estricta en el servidor: en modo pruebas, SOLO se envía a ing.lmlh@gmail.com
+    const actualTo = cfg.testMode ? testRecipient : rec.intendedEmail;
+    if (cfg.testMode && actualTo !== testRecipient) {
+      throw new Error('Bloqueo de seguridad: en modo pruebas solo se permite enviar a ' + testRecipient);
+    }
+
+    const msg = rec.role === 'cliente'
+      ? buildClientAppointmentEmail_(apt, eventType, cfg.testMode, opts.publicReason || '')
+      : buildTechAppointmentEmail_(apt, eventType, cfg.testMode, opts.internalNote || '', rec.isPreviousTech);
+
+    // Garantizar asunto [PRUEBA WES] en modo pruebas
+    const finalSubject = (cfg.testMode && msg.subject.indexOf('[PRUEBA WES]') !== 0)
+      ? ('[PRUEBA WES] ' + msg.subject)
+      : msg.subject;
+
+    try {
+      if (simFail === 'all' || simFail === rec.role) {
+        throw new Error('SIMULATED_EMAIL_ERROR: Fallo simulado del proveedor de correo para ' + rec.role + '.');
+      }
+
+      const sendRes = sendTransactionalEmail_(actualTo, finalSubject, msg.plain, msg.html);
+      if (!sendRes || (!sendRes.success && !sendRes.sent)) {
+        throw new Error((sendRes && sendRes.error) || 'El proveedor de correo no aceptó el envío.');
+      }
+
+      anyAccepted = true;
+      const entry = {
+        role: rec.role,
+        intendedEmail: rec.intendedEmail,
+        actualRecipient: actualTo,
+        appointmentVersion: aptVersion,
+        eventType: eventType,
+        subject: finalSubject,
+        provider: sendRes.provider || 'GmailApp',
+        status: 'aceptado_por_proveedor',
+        inboxVerified: false,
+        skippedDuplicate: false,
+        containsInternalNote: rec.role !== 'cliente' && Boolean(opts.internalNote),
+        dedupKey: dedupKey
+      };
+      deliveries.push(entry);
+      history.push({
+        version: history.length + 1,
+        action: 'EMAIL_DISPATCH',
+        by: opts.actorEmail || 'system',
+        at: nowStr,
+        appointmentVersion: aptVersion,
+        recipientRole: rec.role,
+        intendedEmail: rec.intendedEmail,
+        actualRecipient: actualTo,
+        emailResult: 'aceptado_por_proveedor',
+        dedupKey: dedupKey,
+        note: 'Correo (' + rec.role + ', v' + aptVersion + ') aceptado por ' + (sendRes.provider || 'GmailApp') + ' hacia ' + actualTo + ' (recepción en bandeja pendiente de verificación humana).'
+      });
+    } catch (err) {
+      anyFailed = true;
+      const errMsg = err && err.message ? err.message : String(err);
+      deliveries.push({
+        role: rec.role,
+        intendedEmail: rec.intendedEmail,
+        actualRecipient: actualTo,
+        appointmentVersion: aptVersion,
+        eventType: eventType,
+        status: 'fallido',
+        errorMessage: errMsg,
+        skippedDuplicate: false,
+        dedupKey: dedupKey
+      });
+      history.push({
+        version: history.length + 1,
+        action: 'EMAIL_DISPATCH',
+        by: opts.actorEmail || 'system',
+        at: nowStr,
+        appointmentVersion: aptVersion,
+        recipientRole: rec.role,
+        intendedEmail: rec.intendedEmail,
+        actualRecipient: actualTo,
+        emailResult: 'fallido',
+        dedupKey: dedupKey,
+        note: 'Fallo al enviar correo (' + rec.role + ', v' + aptVersion + '): ' + errMsg
+      });
+    }
+  }
+
+  const overallStatus = anyFailed ? 'fallido' : (anyAccepted ? 'aceptado' : 'pendiente');
+  row[20] = overallStatus;
+  row[23] = JSON.stringify(history);
+  sheet.getRange(rowIdx + 1, 1, 1, 24).setValues([row]);
+
+  return {
+    overallStatus: overallStatus,
+    deliveries: deliveries,
+    updatedRow: row
+  };
+}
+
+function handleRetryAppointmentEmails(data, adminToken, userEmail) {
+  const lock = LockService.getScriptLock();
+  let hasLock = false;
+  try {
+    const auth = verifyAdminAuthorization_(adminToken, userEmail);
+    if (!auth.authorized) {
+      return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado.' };
+    }
+    if (!data || !data.appointmentId) {
+      return { success: false, message: 'ID de cita obligatorio para reintentar correos.' };
+    }
+
+    hasLock = lock.tryLock(5000);
+    if (!hasLock) {
+      return { success: false, message: 'Otra operación está en curso. Intenta de nuevo en unos segundos.' };
+    }
+
+    const sheet = getAppointmentsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    const targetId = String(data.appointmentId).trim();
+    let rowIdx = -1;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim() === targetId) {
+        rowIdx = i;
+        break;
+      }
+    }
+    if (rowIdx === -1) {
+      return { success: false, message: 'No se encontró la cita ' + targetId + '.' };
+    }
+
+    const row = rows[rowIdx].slice();
+    const status = String(row[10] || '').trim().toUpperCase();
+    if (status !== 'CONFIRMADA' && status !== 'CANCELADA') {
+      return { success: false, message: 'Solo se envían correos para citas en estado CONFIRMADA o CANCELADA.' };
+    }
+
+    const history = parseAppointmentHistory_(row[23]);
+    const latestActionVersion = getLatestAppointmentActionVersion_(history);
+
+    // Protección anti-información desactualizada: bloquear reintento de una versión anterior si la cita ya cambió
+    if (data.targetVersion !== undefined && data.targetVersion !== null && data.targetVersion !== '') {
+      if (Number(data.targetVersion) < latestActionVersion) {
+        const nowStr = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+        history.push({
+          version: history.length + 1,
+          action: 'EMAIL_STALE_BLOCKED',
+          by: auth.userEmail,
+          at: nowStr,
+          note: 'Bloqueado reintento obsoleto de versión v' + data.targetVersion + ' (versión vigente: v' + latestActionVersion + ').'
+        });
+        row[23] = JSON.stringify(history);
+        sheet.getRange(rowIdx + 1, 1, 1, 24).setValues([row]);
+        return {
+          success: false,
+          staleVersionBlocked: true,
+          requestedVersion: Number(data.targetVersion),
+          currentVersion: latestActionVersion,
+          message: 'Notificación de versión anterior (v' + data.targetVersion + ') descartada automáticamente porque la cita ya está en versión v' + latestActionVersion + '.'
+        };
+      }
+    }
+
+    // Determinar último tipo de evento y notas vigentes de la versión actual
+    let latestEventType = status;
+    let latestInternalNote = '';
+    let latestReason = '';
+    for (let i = history.length - 1; i >= 0; i--) {
+      if (Number(history[i].version) === latestActionVersion) {
+        latestEventType = String(history[i].action || status).toUpperCase();
+        latestInternalNote = String(history[i].note || '');
+        latestReason = String(history[i].reason || '');
+        break;
+      }
+    }
+
+    const emailRes = dispatchAppointmentEmails_(sheet, rowIdx, row, {
+      eventType: latestEventType,
+      appointmentVersion: latestActionVersion,
+      actorEmail: auth.userEmail,
+      internalNote: latestInternalNote,
+      publicReason: latestReason,
+      simulateFailure: data._simulateEmailFailure || ''
+    });
+
+    return {
+      success: emailRes.overallStatus === 'aceptado',
+      emailStatus: emailRes.overallStatus,
+      appointmentVersion: latestActionVersion,
+      deliveries: emailRes.deliveries,
+      appointment: formatAppointmentRowForAdmin_(emailRes.updatedRow),
+      message: emailRes.overallStatus === 'aceptado'
+        ? ('Correos de versión v' + latestActionVersion + ' aceptados por el proveedor (sin duplicados).')
+        : ('Persisten fallos al reintentar correos para ' + targetId + '.')
+    };
+  } catch (err) {
+    return { success: false, message: 'Error reintentando correos: ' + err.message };
   } finally {
     if (hasLock) {
       try { lock.releaseLock(); } catch (e) {}

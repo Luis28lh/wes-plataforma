@@ -7431,8 +7431,8 @@ Object.assign(AdminApp, {
           <div class="flex items-start space-x-2.5">
             <i class="fas fa-flask text-amber-600 text-base mt-0.5 shrink-0"></i>
             <div>
-              <strong class="block font-extrabold text-sm">Módulo Citas WES en Modo de Pruebas (Fase 3 — Google Calendar)</strong>
-              <span>Sin envío de correos ni Push todavía. Calendario privado: <strong>${st.calendarName}</strong> (cuenta <strong>ing.lmlh@gmail.com</strong>). <strong>Regla operativa:</strong> gestionar cambios exclusivamente desde WES (sincronización unidireccional hacia Google Calendar; no editar desde Calendar).</span>
+              <strong class="block font-extrabold text-sm">Módulo Citas WES en Modo de Pruebas (Fase 4 — Calendar + Correos de prueba)</strong>
+              <span>Correos de prueba dirigidos exclusivamente a <strong>ing.lmlh@gmail.com</strong> con asunto <strong>[PRUEBA WES]</strong> (clientes reales y Push desactivados). Calendario privado: <strong>${st.calendarName}</strong> (cuenta <strong>ing.lmlh@gmail.com</strong>). <strong>Regla operativa:</strong> gestionar cambios exclusivamente desde WES (sincronización unidireccional hacia Google Calendar; no editar desde Calendar).</span>
             </div>
           </div>
           <div class="flex items-center space-x-2 shrink-0">
@@ -7573,6 +7573,7 @@ Object.assign(AdminApp, {
               <th class="p-3">Técnico</th>
               <th class="p-3">Estado Cita</th>
               <th class="p-3">Google Calendar</th>
+              <th class="p-3">Correos</th>
               <th class="p-3 text-right">Acción</th>
             </tr>
           </thead>
@@ -7594,6 +7595,10 @@ Object.assign(AdminApp, {
                 <td class="p-3 whitespace-nowrap">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${a.calendarSyncStatus === 'sincronizada' ? 'bg-emerald-100 text-emerald-800' : (a.calendarSyncStatus === 'error' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600')}">${a.calendarSyncStatus || 'pendiente'}</span>
                   ${(a.status === 'CONFIRMADA' || a.status === 'CANCELADA') && a.calendarSyncStatus !== 'sincronizada' ? `<button type="button" onclick="AdminApp.retryAppointmentCalendarSync('${a.id}')" class="ml-1 px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold">Reintentar</button>` : ''}
+                </td>
+                <td class="p-3 whitespace-nowrap">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${a.emailStatus === 'aceptado' ? 'bg-emerald-100 text-emerald-800' : (a.emailStatus === 'fallido' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600')}">${a.emailStatus || 'pendiente'}</span>
+                  ${(a.status === 'CONFIRMADA' || a.status === 'CANCELADA') && a.emailStatus !== 'aceptado' ? `<button type="button" onclick="AdminApp.retryAppointmentEmails('${a.id}')" class="ml-1 px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold">Reintentar</button>` : ''}
                 </td>
                 <td class="p-3 text-right">
                   <button type="button" onclick="AdminApp.openAppointmentAdminModal('${a.id}')" class="px-3 py-1.5 rounded-lg bg-wes-blue hover:bg-wes-dark text-white text-[11px] font-bold transition">Gestionar</button>
@@ -7695,6 +7700,10 @@ Object.assign(AdminApp, {
             <label class="block font-bold text-slate-700 mb-1">Motivo / Nota administrativa (obligatorio para rechazar o cancelar)</label>
             <input id="adm-apt-reason" type="text" placeholder="Ej: Conflicto de ruta, reprogramación solicitada, etc." class="w-full p-2.5 border border-slate-300 rounded-xl">
           </div>
+          <div>
+            <label class="block font-bold text-amber-800 mb-1">Notas internas para el técnico (NUNCA se incluyen en el correo del cliente)</label>
+            <input id="adm-apt-internal-note" type="text" placeholder="Ej: Llevar escalera de 6m, confirmar acceso en garita, etc." class="w-full p-2.5 border border-amber-300 bg-amber-50/40 rounded-xl">
+          </div>
 
           <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
             <button type="button" onclick="AdminApp.submitAppointmentAdminAction('${apt.status === 'CONFIRMADA' ? 'REPROGRAMAR' : 'CONFIRMADA'}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">
@@ -7748,6 +7757,26 @@ Object.assign(AdminApp, {
     }
   },
 
+  async retryAppointmentEmails(aptId) {
+    try {
+      const { backendUrl, adminToken, userEmail } = this._getCitasBackendAndAuth();
+      const resp = await fetch(backendUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'retry_appointment_emails', adminToken, userEmail, data: { appointmentId: aptId } })
+      });
+      const res = await resp.json();
+      if (!res || !res.success) {
+        showToast((res && res.message) || 'Falló el reintento de correos.', 'error');
+      } else {
+        showToast(res.message, 'success');
+      }
+      this.loadAdminAppointments();
+    } catch (err) {
+      showToast('Error de red al reintentar correos: ' + err.message, 'error');
+    }
+  },
+
   closeAppointmentAdminModal() {
     const modal = document.getElementById('admin-appointment-modal');
     if (modal) modal.classList.add('hidden');
@@ -7768,6 +7797,7 @@ Object.assign(AdminApp, {
     const startVal = (document.getElementById('adm-apt-start')?.value || '').replace('T', ' ');
     const endVal = (document.getElementById('adm-apt-end')?.value || '').replace('T', ' ');
     const reason = (document.getElementById('adm-apt-reason')?.value || '').trim();
+    const internalNote = (document.getElementById('adm-apt-internal-note')?.value || '').trim();
 
     try {
       const { backendUrl, adminToken, userEmail } = this._getCitasBackendAndAuth();
@@ -7784,7 +7814,8 @@ Object.assign(AdminApp, {
         proposedStart: startVal,
         proposedEnd: endVal,
         reason: reason,
-        note: reason
+        note: internalNote || reason,
+        internalNote: internalNote
       };
       const resp = await fetch(backendUrl, {
         method: 'POST',

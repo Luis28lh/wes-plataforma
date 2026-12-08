@@ -47,6 +47,11 @@ function initApp() {
   // Revisar si la URL contiene un enlace directo a un producto (?p=SKU o ?sku=SKU)
   checkUrlForProduct();
 
+  // Revisar si la URL contiene enlace directo a una cita (?cita=CIT-...) — requiere autenticación
+  if (typeof checkUrlForAppointmentDeepLink === 'function') {
+    checkUrlForAppointmentDeepLink();
+  }
+
   // Revisar si la URL contiene filtro de categoría o subcategoría (?cat=... &sub=...)
   checkUrlForCategory();
 
@@ -7613,3 +7618,24 @@ window.openClientAppointmentModal = openClientAppointmentModal;
 window.closeClientAppointmentModal = closeClientAppointmentModal;
 window.handleClientAppointmentSubmit = handleClientAppointmentSubmit;
 window.loadProfileAppointments = loadProfileAppointments;
+
+function checkUrlForAppointmentDeepLink() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const citaId = (params.get('cita') || '').trim();
+    if (!citaId) return;
+    window.pendingAppointmentDeepLink = citaId;
+    const user = (typeof UserAuth !== 'undefined' && typeof UserAuth.getCurrentUser === 'function')
+      ? UserAuth.getCurrentUser()
+      : null;
+    if (!user) {
+      if (typeof openAuthModal === 'function') openAuthModal('login');
+      return;
+    }
+    if (isAppointmentsFeatureAvailable()) {
+      openUserProfileCleanModal();
+      setTimeout(() => openProfileSection('citas'), 180);
+    }
+  } catch (e) {}
+}
+window.checkUrlForAppointmentDeepLink = checkUrlForAppointmentDeepLink;
