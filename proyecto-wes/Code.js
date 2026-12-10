@@ -331,6 +331,18 @@ function doPost(e) {
         response = handleGetAppointmentDetail(payload.data, payload.userEmail, payload.clientId, payload.adminToken);
         break;
 
+      case 'setup_appointments_reminder_trigger':
+        response = handleSetupAppointmentReminderTrigger(payload.adminToken, payload.userEmail);
+        break;
+
+      case 'run_appointments_reminders_now':
+        response = handleRunAppointmentRemindersAdmin(payload.data, payload.adminToken, payload.userEmail);
+        break;
+
+      case 'get_appointments_reminders_log':
+        response = handleGetAppointmentRemindersLogAdmin(payload.data, payload.adminToken, payload.userEmail);
+        break;
+
       default:
         response = { success: false, message: 'Acción no reconocida: ' + payload.action };
     }
@@ -7419,6 +7431,7 @@ function handleGetAppointmentsAdmin(adminToken, userEmail) {
       isTechnicianScope: isTechnicianScope,
       canConfirm: !isTechnicianScope,
       travelMarginMinutes: getAppointmentsTravelMarginMinutes_(),
+      reminderLeadHours: getAppointmentReminderLeadHours_(),
       counters: counters,
       periodCounters: periodCounters,
       technicians: isTechnicianScope ? [techIdentity] : getAuthorizedTechniciansForAppointments_(),
@@ -7625,6 +7638,11 @@ function handleUpdateAppointmentAdmin(data, adminToken, userEmail) {
       }
     }
 
+    // FASE 6: Anular recordatorios previos cuando se reprograme, cancele o reasigne técnico
+    if (action === 'REPROGRAMAR' || action === 'CANCELADA' || (prevTechId && row[13] && String(prevTechId) !== String(row[13]))) {
+      invalidatePreviousAppointmentReminders_(targetId, nextVersion, action, auth.userEmail);
+    }
+
     // FASE 5: Avisos internos en el módulo existente "Avisos" (Mensajes_Directos_Clientes)
     // Si falla un aviso, la cita permanece intacta y disponible.
     let noticeResult = null;
@@ -7687,15 +7705,39 @@ function handleSaveAppointmentsConfigAdmin(data, adminToken, userEmail) {
     if (!auth.authorized) {
       return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado.' };
     }
-    const margin = parseInt(data && data.travelMarginMinutes, 10);
-    if (isNaN(margin) || margin < 0 || margin > 240) {
-      return { success: false, message: 'El margen de traslado debe estar entre 0 y 240 minutos.' };
+    const props = PropertiesService.getScriptProperties();
+    const updated = {};
+    if (data && data.travelMarginMinutes !== undefined && data.travelMarginMinutes !== null && data.travelMarginMinutes !== '') {
+      const margin = parseInt(data.travelMarginMinutes, 10);
+      if (isNaN(margin) || margin < 0 || margin > 240) {
+        return { success: false, message: 'El margen de traslado debe estar entre 0 y 240 minutos.' };
+      }
+      props.setProperty('WES_CITAS_TRAVEL_MARGIN_MIN', String(margin));
+      updated.travelMarginMinutes = margin;
     }
-    PropertiesService.getScriptProperties().setProperty('WES_CITAS_TRAVEL_MARGIN_MIN', String(margin));
+    if (data && data.reminderLeadHours !== undefined && data.reminderLeadHours !== null) {
+      const rawList = Array.isArray(data.reminderLeadHours)
+        ? data.reminderLeadHours
+        : String(data.reminderLeadHours).split(',');
+      const cleanHours = rawList
+        .map(function(x) { return Number(String(x).trim()); })
+        .filter(function(n) { return isFinite(n) && n > 0 && n <= 168; });
+      if (cleanHours.length === 0) {
+        return { success: false, message: 'Indica al menos una antelación válida en horas (ej: 24, 2).' };
+      }
+      const uniqueSorted = Array.from(new Set(cleanHours)).sort(function(a, b) { return b - a; });
+      props.setProperty('WES_CITAS_REMINDER_HOURS', uniqueSorted.join(','));
+      updated.reminderLeadHours = uniqueSorted;
+    }
     try {
-      recordAuditLog_(auth.userEmail, 'citas', 'configurar_margen_traslado', 'Margen de traslado actualizado a ' + margin + ' min', '', '', String(margin), '');
+      recordAuditLog_(auth.userEmail, 'citas', 'configurar_citas', 'Configuración de citas actualizada: ' + JSON.stringify(updated), '', '', JSON.stringify(updated), '');
     } catch (e) {}
-    return { success: true, travelMarginMinutes: margin, message: 'Margen de traslado actualizado a ' + margin + ' minutos.' };
+    return {
+      success: true,
+      travelMarginMinutes: getAppointmentsTravelMarginMinutes_(),
+      reminderLeadHours: getAppointmentReminderLeadHours_(),
+      message: 'Configuración de citas actualizada correctamente.'
+    };
   } catch (err) {
     return { success: false, message: 'Error guardando configuración de citas: ' + err.message };
   }
@@ -8638,6 +8680,443 @@ function handleGetAppointmentDetail(data, userEmail, fallbackClientId, adminToke
     };
   } catch (err) {
     return { success: false, message: 'Error consultando detalle de cita: ' + err.message };
+  }
+}
+
+// ============================================================================
+// MÓDULO CITAS WES — FASE 6 (RECORDATORIOS PROGRAMADOS DESDE EL SERVIDOR)
+// Ejecutados por trigger único de Apps Script aunque la web esté cerrada.
+// En modo pruebas: único destinatario ing.lmlh@gmail.com con asunto [PRUEBA WES].
+// ============================================================================
+
+function getAppointmentReminderLeadHours_() {
+  const props = PropertiesService.getScriptProperties();
+  const raw = props.getProperty('WES_CITAS_REMINDER_HOURS') || '24,2';
+  const parsed = String(raw).split(',')
+    .map(function(x) { return Number(String(x).trim()); })
+    .filter(function(n) { return isFinite(n) && n > 0 && n <= 168; });
+  return parsed.length > 0 ? Array.from(new Set(parsed)).sort(function(a, b) { return b - a; }) : [24, 2];
+}
+
+function getAppointmentRemindersSheet_() {
+  const ss = getOrCreateDatabase();
+  let sheet = ss.getSheetByName('Recordatorios_Citas_WES');
+  if (!sheet) {
+    sheet = ss.insertSheet('Recordatorios_Citas_WES');
+    sheet.appendRow([
+      'Dedup_Key',
+      'ID_Cita',
+      'Version_Cita',
+      'Horario_Confirmado',
+      'Rol_Destinatario',
+      'Email_Previsto',
+      'Email_Real',
+      'Ventana_Horas',
+      'Estado_Envio',
+      'Fecha_Proceso',
+      'Detalle'
+    ]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function invalidatePreviousAppointmentReminders_(aptId, newVersion, reasonAction, actorEmail) {
+  try {
+    const remSheet = getAppointmentRemindersSheet_();
+    const rows = remSheet.getDataRange().getValues();
+    const nowStr = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+    let invalidatedCount = 0;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][1] || '').trim() === String(aptId).trim()) {
+        const st = String(rows[i][8] || '').trim();
+        if (st !== 'anulado' && Number(rows[i][2] || 0) < Number(newVersion || 999999)) {
+          remSheet.getRange(i + 1, 9, 1, 3).setValues([[
+            'anulado',
+            nowStr,
+            'Anulado por ' + reasonAction + ' (v' + newVersion + ') por ' + actorEmail
+          ]]);
+          invalidatedCount++;
+        }
+      }
+    }
+    return invalidatedCount;
+  } catch (e) {
+    console.warn('[Citas_WES] Error anulando recordatorios previos:', e);
+    return 0;
+  }
+}
+
+function getAppointmentLastConfirmedTimestampMs_(history, fallbackCreatedStr) {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const a = String(history[i].action || '').toUpperCase();
+    if (a === 'CONFIRMADA' || a === 'REPROGRAMAR') {
+      const ms = parseAppointmentDateTimeMs_(String(history[i].at || '').slice(0, 16));
+      if (!isNaN(ms)) return ms;
+    }
+  }
+  const fb = parseAppointmentDateTimeMs_(String(fallbackCreatedStr || '').slice(0, 16));
+  return isNaN(fb) ? 0 : fb;
+}
+
+function buildAppointmentReminderEmail_(apt, role, leadHours, testMode, internalNote) {
+  const prefix = testMode ? '[PRUEBA WES] ' : '';
+  const leadLabel = leadHours >= 1
+    ? (leadHours + (leadHours === 1 ? ' hora' : ' horas'))
+    : (Math.round(leadHours * 60) + ' minutos');
+  const duration = computeAppointmentDurationLabel_(apt.confirmedStart, apt.confirmedEnd);
+
+  if (role === 'cliente') {
+    const viewUrl = 'https://web.warnelectricalservices.com/?cita=' + encodeURIComponent(apt.id) + '#mis-citas';
+    const subject = prefix + 'Recordatorio de cita (' + leadLabel + ' antes) | ' + apt.id + ' — WES';
+    const plain = [
+      (testMode ? '[MODO PRUEBAS WES — Recordatorio cliente]' : 'Warn Electrical Services, SRL (WES)'),
+      'Recordatorio: tu cita está programada en ' + leadLabel + '.',
+      'Referencia: ' + apt.id,
+      'Servicio: ' + apt.service,
+      'Horario confirmado (RD): ' + apt.confirmedStart + (apt.confirmedEnd ? (' a ' + apt.confirmedEnd.slice(11)) : '') + ' (' + duration + ')',
+      'Dirección: ' + apt.address,
+      'Ver mi cita: ' + viewUrl
+    ].join('\n');
+    const html = ''
+      + '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#ffffff;">'
+      + '  <div style="background:#0D2A5C;color:#ffffff;padding:18px 24px;">'
+      + (testMode ? '<div style="display:inline-block;background:#F5B300;color:#071836;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;margin-bottom:8px;">PRUEBA WES · RECORDATORIO CLIENTE (' + leadLabel + ')</div>' : '')
+      + '    <h2 style="margin:0;font-size:18px;">Recordatorio de tu cita WES</h2>'
+      + '    <p style="margin:4px 0 0;font-size:12px;color:#cbd5e1;">Faltan aproximadamente <strong>' + leadLabel + '</strong> · Referencia ' + apt.id + '</p>'
+      + '  </div>'
+      + '  <div style="padding:20px 24px;color:#1e293b;font-size:13px;line-height:1.6;">'
+      + '    <p style="margin-top:0;">Hola <strong>' + apt.clientName + '</strong>, te recordamos tu próximo servicio confirmado:</p>'
+      + '    <table style="width:100%;border-collapse:collapse;background:#f8fafc;border:1px solid #e2e8f0;margin:12px 0;">'
+      + '      <tr><td style="padding:8px 12px;color:#64748b;font-weight:700;width:36%;">Servicio</td><td style="padding:8px 12px;">' + apt.service + '</td></tr>'
+      + '      <tr><td style="padding:8px 12px;color:#64748b;font-weight:700;">Horario (RD)</td><td style="padding:8px 12px;font-weight:700;color:#0D2A5C;">' + apt.confirmedStart + (apt.confirmedEnd ? (' – ' + apt.confirmedEnd.slice(11)) : '') + ' (' + duration + ')</td></tr>'
+      + '      <tr><td style="padding:8px 12px;color:#64748b;font-weight:700;">Dirección</td><td style="padding:8px 12px;">' + apt.address + '</td></tr>'
+      + '    </table>'
+      + '    <div style="text-align:center;margin:20px 0 6px;"><a href="' + viewUrl + '" style="display:inline-block;background:#0D2A5C;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:11px 22px;border-radius:10px;">Ver mi cita</a></div>'
+      + '  </div>'
+      + '</div>';
+    return { subject: subject, plain: plain, html: html };
+  }
+
+  // Recordatorio técnico / responsable
+  const detailUrl = 'https://web.warnelectricalservices.com/admin.html#citas?id=' + encodeURIComponent(apt.id);
+  const subject = prefix + 'Recordatorio Técnico (' + leadLabel + ' antes) | ' + apt.id + ' — WES Operaciones';
+  const plain = [
+    (testMode ? '[MODO PRUEBAS WES — Recordatorio técnico]' : 'WES Operaciones — Recordatorio técnico'),
+    'Recordatorio (' + leadLabel + ' antes) — Cita ' + apt.id,
+    'Horario (RD): ' + apt.confirmedStart + (apt.confirmedEnd ? (' a ' + apt.confirmedEnd.slice(11)) : '') + ' (' + duration + ')',
+    'Servicio: ' + apt.service,
+    'Dirección: ' + apt.address,
+    'Cliente: ' + apt.clientName + ' · Tel: ' + (apt.clientPhone || 'N/D'),
+    'Notas internas: ' + (internalNote || 'Sin notas internas.'),
+    'Detalle autorizado: ' + detailUrl
+  ].join('\n');
+  const html = ''
+    + '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;border:1px solid #cbd5e1;border-radius:16px;overflow:hidden;background:#ffffff;">'
+    + '  <div style="background:#0f172a;color:#ffffff;padding:18px 24px;">'
+    + (testMode ? '<div style="display:inline-block;background:#F5B300;color:#071836;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;margin-bottom:8px;">PRUEBA WES · RECORDATORIO TÉCNICO (' + leadLabel + ')</div>' : '')
+    + '    <h2 style="margin:0;font-size:17px;">Recordatorio de servicio asignado</h2>'
+    + '    <p style="margin:4px 0 0;font-size:12px;color:#94a3b8;">Faltan ~' + leadLabel + ' · ' + apt.id + ' · ' + (apt.technicianName || '') + '</p>'
+    + '  </div>'
+    + '  <div style="padding:20px 24px;color:#1e293b;font-size:13px;line-height:1.55;">'
+    + '    <table style="width:100%;border-collapse:collapse;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:12px;">'
+    + '      <tr><td style="padding:7px 12px;color:#64748b;font-weight:700;width:36%;">Horario (RD)</td><td style="padding:7px 12px;font-weight:700;">' + apt.confirmedStart + (apt.confirmedEnd ? (' – ' + apt.confirmedEnd.slice(11)) : '') + ' (' + duration + ')</td></tr>'
+    + '      <tr><td style="padding:7px 12px;color:#64748b;font-weight:700;">Servicio</td><td style="padding:7px 12px;">' + apt.service + '</td></tr>'
+    + '      <tr><td style="padding:7px 12px;color:#64748b;font-weight:700;">Dirección</td><td style="padding:7px 12px;">' + apt.address + '</td></tr>'
+    + '      <tr><td style="padding:7px 12px;color:#64748b;font-weight:700;">Cliente</td><td style="padding:7px 12px;">' + apt.clientName + ' · Tel: ' + (apt.clientPhone || 'N/D') + '</td></tr>'
+    + '    </table>'
+    + '    <div style="padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-size:12px;margin-bottom:14px;"><strong>Notas internas:</strong> ' + (internalNote || 'Sin notas internas.') + '</div>'
+    + '    <div style="text-align:center;"><a href="' + detailUrl + '" style="display:inline-block;background:#0D2A5C;color:#ffffff;text-decoration:none;font-weight:700;font-size:12px;padding:10px 20px;border-radius:10px;">Abrir detalle autorizado en WES</a></div>'
+    + '  </div>'
+    + '</div>';
+  return { subject: subject, plain: plain, html: html };
+}
+
+function processDueAppointmentReminders_(options) {
+  const opts = options || {};
+  const lock = LockService.getScriptLock();
+  const hasLock = lock.tryLock(3000);
+  if (!hasLock) {
+    return {
+      success: true,
+      skippedConcurrent: true,
+      message: 'Ejecución omitida: otro proceso de recordatorios ya está activo.'
+    };
+  }
+
+  try {
+    const cfg = getAppointmentsTestConfig_();
+    const testRecipient = getAppointmentTestEmailRecipient_();
+    const leadHoursList = (cfg.testMode && Array.isArray(opts.overrideLeadHours) && opts.overrideLeadHours.length > 0)
+      ? opts.overrideLeadHours
+      : getAppointmentReminderLeadHours_();
+    const filterAptId = String(opts.onlyAppointmentId || '').trim();
+    const simFail = cfg.testMode ? String(opts.simulateFailure || '').trim().toLowerCase() : '';
+    const nowMs = new Date().getTime();
+    const nowStr = Utilities.formatDate(new Date(nowMs), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+
+    const aptSheet = getAppointmentsSheet_();
+    const aptRows = aptSheet.getDataRange().getValues();
+    const remSheet = getAppointmentRemindersSheet_();
+    const remRows = remSheet.getDataRange().getValues();
+
+    // Indexar recordatorios previos por Dedup_Key
+    const remByKey = {};
+    for (let r = 1; r < remRows.length; r++) {
+      const k = String(remRows[r][0] || '').trim();
+      if (k) remByKey[k] = { rowIdx: r, status: String(remRows[r][8] || '').trim() };
+    }
+
+    const summary = {
+      executedAt: nowStr,
+      timezone: 'America/Santo_Domingo',
+      testMode: cfg.testMode,
+      leadHoursChecked: leadHoursList,
+      sent: [],
+      skippedPassedAtConfirm: [],
+      skippedAlreadyHandled: [],
+      skippedPastOrInactive: 0,
+      failed: [],
+      uncertain: []
+    };
+
+    for (let i = 1; i < aptRows.length; i++) {
+      const apt = formatAppointmentRowForAdmin_(aptRows[i]);
+      if (filterAptId && apt.id !== filterAptId) continue;
+
+      if (apt.status !== 'CONFIRMADA' || !apt.confirmedStart) {
+        summary.skippedPastOrInactive++;
+        continue;
+      }
+
+      const startMs = parseAppointmentDateTimeMs_(apt.confirmedStart);
+      if (isNaN(startMs) || startMs <= nowMs) {
+        // Nunca enviar recordatorios de citas pasadas
+        summary.skippedPastOrInactive++;
+        continue;
+      }
+
+      const history = apt.history || [];
+      const aptVersion = getLatestAppointmentActionVersion_(history);
+      const confirmedAtMs = getAppointmentLastConfirmedTimestampMs_(history, apt.createdAt);
+      let latestInternalNote = '';
+      for (let h = history.length - 1; h >= 0; h--) {
+        if (history[h].note) { latestInternalNote = String(history[h].note); break; }
+      }
+
+      const recipients = [];
+      if (apt.clientEmail) {
+        recipients.push({ role: 'cliente', intendedEmail: apt.clientEmail.toLowerCase() });
+      }
+      if (apt.technicianId || apt.technicianName) {
+        recipients.push({ role: 'tecnico', intendedEmail: getTechnicianEmailById_(apt.technicianId) || testRecipient });
+      }
+
+      for (let w = 0; w < leadHoursList.length; w++) {
+        const leadHrs = Number(leadHoursList[w]);
+        const leadMs = Math.round(leadHrs * 3600 * 1000);
+        const windowAtMs = startMs - leadMs;
+
+        // Si ya pasó esta ventana antes de confirmar la cita, omitirla y conservar futuras
+        if (confirmedAtMs > 0 && confirmedAtMs > (windowAtMs + 60000)) {
+          summary.skippedPassedAtConfirm.push({ appointmentId: apt.id, leadHours: leadHrs });
+          continue;
+        }
+
+        // Aún no llega la ventana de envío
+        if (nowMs < windowAtMs) continue;
+
+        for (let rIdx = 0; rIdx < recipients.length; rIdx++) {
+          const rec = recipients[rIdx];
+          const dedupKey = apt.id + ':v' + aptVersion + ':' + apt.confirmedStart + ':' + rec.role + ':' + String(apt.technicianId || '') + ':lead' + leadHrs + 'h';
+          const prev = remByKey[dedupKey];
+
+          // No reenviar automáticamente si ya fue aceptado, anulado o quedó incierto
+          if (prev && (prev.status === 'aceptado_por_proveedor' || prev.status === 'incierto' || prev.status === 'anulado')) {
+            summary.skippedAlreadyHandled.push({ dedupKey: dedupKey, previousStatus: prev.status });
+            continue;
+          }
+
+          const actualTo = cfg.testMode ? testRecipient : rec.intendedEmail;
+          if (cfg.testMode && actualTo !== testRecipient) {
+            continue;
+          }
+
+          const msg = buildAppointmentReminderEmail_(apt, rec.role, leadHrs, cfg.testMode, latestInternalNote);
+          const finalSubject = (cfg.testMode && msg.subject.indexOf('[PRUEBA WES]') !== 0)
+            ? ('[PRUEBA WES] ' + msg.subject)
+            : msg.subject;
+
+          let finalStatus = 'fallido';
+          let detailText = '';
+          try {
+            if (simFail === 'uncertain' || simFail === ('uncertain_' + rec.role)) {
+              finalStatus = 'incierto';
+              detailText = 'SIMULATED_UNCERTAIN: Respuesta interrumpida tras invocar proveedor; no se reenviará automáticamente para evitar duplicados.';
+            } else if (simFail === 'all' || simFail === rec.role) {
+              throw new Error('SIMULATED_REMINDER_FAIL: Fallo previo al envío para ' + rec.role + '.');
+            } else {
+              const sendRes = sendTransactionalEmail_(actualTo, finalSubject, msg.plain, msg.html);
+              if (sendRes && (sendRes.success || sendRes.sent)) {
+                finalStatus = 'aceptado_por_proveedor';
+                detailText = 'Aceptado por ' + (sendRes.provider || 'GmailApp') + ' hacia ' + actualTo + ' (recepción en bandeja pendiente de verificación humana).';
+              } else {
+                throw new Error((sendRes && sendRes.error) || 'Proveedor rechazó el envío.');
+              }
+            }
+          } catch (sendErr) {
+            finalStatus = 'fallido';
+            detailText = sendErr && sendErr.message ? sendErr.message : String(sendErr);
+          }
+
+          const rowVals = [
+            dedupKey,
+            apt.id,
+            aptVersion,
+            "'" + apt.confirmedStart,
+            rec.role,
+            rec.intendedEmail,
+            actualTo,
+            leadHrs,
+            finalStatus,
+            "'" + nowStr,
+            detailText
+          ];
+          if (prev && prev.rowIdx > 0) {
+            remSheet.getRange(prev.rowIdx + 1, 1, 1, 11).setValues([rowVals]);
+            remByKey[dedupKey].status = finalStatus;
+          } else {
+            remSheet.appendRow(rowVals);
+            remByKey[dedupKey] = { rowIdx: remSheet.getLastRow() - 1, status: finalStatus };
+          }
+
+          const entry = {
+            dedupKey: dedupKey,
+            appointmentId: apt.id,
+            version: aptVersion,
+            role: rec.role,
+            actualRecipient: actualTo,
+            leadHours: leadHrs,
+            subject: finalSubject,
+            status: finalStatus,
+            inboxVerified: false,
+            detail: detailText
+          };
+          if (finalStatus === 'aceptado_por_proveedor') summary.sent.push(entry);
+          else if (finalStatus === 'incierto') summary.uncertain.push(entry);
+          else summary.failed.push(entry);
+        }
+      }
+    }
+
+    return { success: true, skippedConcurrent: false, summary: summary };
+  } catch (err) {
+    return { success: false, message: 'Error ejecutando recordatorios: ' + err.message };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+function cronSendAppointmentReminders() {
+  return processDueAppointmentReminders_({});
+}
+
+function autorizarYActivarRecordatoriosWES() {
+  const existing = ScriptApp.getProjectTriggers().filter(function(t) {
+    return t.getHandlerFunction() === 'cronSendAppointmentReminders';
+  });
+  for (let i = 1; i < existing.length; i++) {
+    ScriptApp.deleteTrigger(existing[i]);
+  }
+  let createdNew = false;
+  if (existing.length === 0) {
+    ScriptApp.newTrigger('cronSendAppointmentReminders')
+      .timeBased()
+      .everyMinutes(5)
+      .create();
+    createdNew = true;
+  }
+  const activeCount = ScriptApp.getProjectTriggers().filter(function(t) {
+    return t.getHandlerFunction() === 'cronSendAppointmentReminders';
+  }).length;
+  Logger.log('Recordatorios WES autorizados. Triggers activos: ' + activeCount + ' (nuevo=' + createdNew + ')');
+  return { success: true, createdNew: createdNew, activeTriggersCount: activeCount, intervalMinutes: 5 };
+}
+
+function handleSetupAppointmentReminderTrigger(adminToken, userEmail) {
+  try {
+    const auth = verifyAdminAuthorization_(adminToken, userEmail);
+    if (!auth.authorized) {
+      return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado.' };
+    }
+    const existing = ScriptApp.getProjectTriggers().filter(function(t) {
+      return t.getHandlerFunction() === 'cronSendAppointmentReminders';
+    });
+    // Evitar triggers duplicados: conservar solo 1 o crear 1 cada 5 minutos
+    for (let i = 1; i < existing.length; i++) {
+      ScriptApp.deleteTrigger(existing[i]);
+    }
+    let createdNew = false;
+    if (existing.length === 0) {
+      ScriptApp.newTrigger('cronSendAppointmentReminders')
+        .timeBased()
+        .everyMinutes(5)
+        .create();
+      createdNew = true;
+    }
+    const activeCount = ScriptApp.getProjectTriggers().filter(function(t) {
+      return t.getHandlerFunction() === 'cronSendAppointmentReminders';
+    }).length;
+    return {
+      success: true,
+      createdNew: createdNew,
+      activeTriggersCount: activeCount,
+      intervalMinutes: 5,
+      message: 'Trigger programado único activo para cronSendAppointmentReminders (cada 5 min).'
+    };
+  } catch (err) {
+    return { success: false, message: 'Error configurando trigger de recordatorios: ' + err.message };
+  }
+}
+
+function handleRunAppointmentRemindersAdmin(data, adminToken, userEmail) {
+  const auth = verifyAdminAuthorization_(adminToken, userEmail);
+  if (!auth.authorized) {
+    return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado.' };
+  }
+  return processDueAppointmentReminders_(data || {});
+}
+
+function handleGetAppointmentRemindersLogAdmin(data, adminToken, userEmail) {
+  try {
+    const auth = verifyAdminAuthorization_(adminToken, userEmail);
+    if (!auth.authorized) {
+      return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado.' };
+    }
+    const filterAptId = String((data && data.appointmentId) || '').trim();
+    const remSheet = getAppointmentRemindersSheet_();
+    const rows = remSheet.getDataRange().getValues();
+    const list = [];
+    for (let i = rows.length - 1; i >= 1; i--) {
+      const r = rows[i];
+      if (filterAptId && String(r[1] || '').trim() !== filterAptId) continue;
+      list.push({
+        dedupKey: String(r[0] || ''),
+        appointmentId: String(r[1] || ''),
+        version: Number(r[2] || 0),
+        confirmedStart: formatAppointmentDateCell_(r[3], 'yyyy-MM-dd HH:mm'),
+        role: String(r[4] || ''),
+        intendedEmail: String(r[5] || ''),
+        actualRecipient: String(r[6] || ''),
+        leadHours: Number(r[7] || 0),
+        status: String(r[8] || ''),
+        processedAt: formatAppointmentDateCell_(r[9], 'yyyy-MM-dd HH:mm:ss'),
+        detail: String(r[10] || '')
+      });
+    }
+    return { success: true, count: list.length, reminders: list };
+  } catch (err) {
+    return { success: false, message: 'Error consultando log de recordatorios: ' + err.message };
   }
 }
 

@@ -7403,6 +7403,7 @@ Object.assign(AdminApp, {
     counters: { total: 0, SOLICITADA: 0, PENDIENTE_ACUERDO: 0, CONFIRMADA: 0, REALIZADA: 0, CANCELADA: 0, RECHAZADA: 0 },
     periodCounters: { pendingRequests: 0, confirmedTotal: 0, confirmedToday: 0, confirmedThisWeek: 0, confirmedThisMonth: 0, timezone: 'America/Santo_Domingo' },
     travelMarginMinutes: 30,
+    reminderLeadHours: [24, 2],
     calendarOwnerEmail: '',
     calendarName: 'Citas WES - Pruebas',
     testMode: true,
@@ -7432,13 +7433,15 @@ Object.assign(AdminApp, {
           <div class="flex items-start space-x-2.5">
             <i class="fas fa-flask text-amber-600 text-base mt-0.5 shrink-0"></i>
             <div>
-              <strong class="block font-extrabold text-sm">Módulo Citas WES en Modo de Pruebas (Fase 4 — Calendar + Correos de prueba)</strong>
+              <strong class="block font-extrabold text-sm">Módulo Citas WES en Modo de Pruebas (Fase 6 — Calendar + Correos + Recordatorios Servidor)</strong>
               <span>Correos de prueba dirigidos exclusivamente a <strong>ing.lmlh@gmail.com</strong> con asunto <strong>[PRUEBA WES]</strong> (clientes reales y Push desactivados). Calendario privado: <strong>${st.calendarName}</strong> (cuenta <strong>ing.lmlh@gmail.com</strong>). <strong>Regla operativa:</strong> gestionar cambios exclusivamente desde WES (sincronización unidireccional hacia Google Calendar; no editar desde Calendar).</span>
             </div>
           </div>
           <div class="flex items-center space-x-2 shrink-0">
             <label class="text-[11px] font-bold text-amber-900">Margen traslado (min):</label>
             <input id="citas-travel-margin-input" type="number" min="0" max="240" value="${st.travelMarginMinutes}" class="w-16 px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-bold text-center">
+            <label class="text-[11px] font-bold text-amber-900 ml-1">Recordatorios (h):</label>
+            <input id="citas-reminder-hours-input" type="text" value="${(st.reminderLeadHours || [24, 2]).join(',')}" placeholder="24,2" class="w-20 px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-bold text-center">
             <button type="button" onclick="AdminApp.saveAppointmentsTravelMargin()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">Guardar</button>
           </div>
         </div>
@@ -7496,6 +7499,7 @@ Object.assign(AdminApp, {
       this._citasState.counters = res.counters || this._citasState.counters;
       this._citasState.periodCounters = res.periodCounters || this._citasState.periodCounters;
       this._citasState.travelMarginMinutes = res.travelMarginMinutes !== undefined ? res.travelMarginMinutes : 30;
+      if (Array.isArray(res.reminderLeadHours)) this._citasState.reminderLeadHours = res.reminderLeadHours;
       this._citasState.calendarOwnerEmail = res.calendarOwnerEmail || '';
       this._citasState.calendarName = res.calendarName || 'Citas WES - Pruebas';
 
@@ -7503,6 +7507,8 @@ Object.assign(AdminApp, {
       if (ownerEl) ownerEl.textContent = this._citasState.calendarOwnerEmail || 'No disponible';
       const marginEl = document.getElementById('citas-travel-margin-input');
       if (marginEl) marginEl.value = this._citasState.travelMarginMinutes;
+      const remEl = document.getElementById('citas-reminder-hours-input');
+      if (remEl) remEl.value = (this._citasState.reminderLeadHours || [24, 2]).join(',');
 
       const techSel = document.getElementById('citas-filter-tech');
       if (techSel) {
@@ -7639,7 +7645,7 @@ Object.assign(AdminApp, {
       const resp = await fetch(backendUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'save_appointments_config_admin', adminToken, userEmail, data: { travelMarginMinutes: margin } })
+        body: JSON.stringify({ action: 'save_appointments_config_admin', adminToken, userEmail, data: { travelMarginMinutes: margin, reminderLeadHours: (document.getElementById('citas-reminder-hours-input')?.value || '24,2') } })
       });
       const res = await resp.json();
       if (!res || !res.success) throw new Error((res && res.message) || 'Error guardando margen.');
