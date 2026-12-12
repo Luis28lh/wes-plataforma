@@ -6182,6 +6182,19 @@ const UserMessagesService = (function() {
     }
   }
 
+  async function fetchPushPublicConfig(userEmail) {
+    const resp = await fetch(BACKEND_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'get_push_public_config',
+        userEmail: userEmail || ''
+      })
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    return await resp.json();
+  }
+
   async function togglePushSubscriptionFromProfile() {
     if (!checkPushSupport()) {
       alert('Tu navegador no es compatible con Notificaciones Web Push estándar. En iPhone asegúrate de tener la app añadida a la Pantalla de Inicio en iOS 16.4 o superior.');
@@ -6195,7 +6208,6 @@ const UserMessagesService = (function() {
     }
 
     if (isPushSubscribed()) {
-      // Desactivar
       const confirmDeact = confirm('¿Deseas dejar de recibir notificaciones push en este dispositivo?');
       if (!confirmDeact) return;
 
@@ -6205,86 +6217,114 @@ const UserMessagesService = (function() {
         if (sub) {
           const endpoint = sub.endpoint;
           await sub.unsubscribe();
-          fetch(BACKEND_URL, {
+          await fetch(BACKEND_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'remove_push_subscription',
-              data: { endpoint }
+              userEmail: user.email,
+              data: { endpoint, userId: user.id || '' }
             })
           }).catch(() => {});
         }
-      } catch(e) {}
+      } catch (e) {}
       localStorage.removeItem(PUSH_LOCAL_KEY);
+      localStorage.removeItem('wes_push_vapid_pub');
       updatePushUI();
+      if (typeof renderAppointmentsPushBanner === 'function') renderAppointmentsPushBanner(user);
       if (window.showToast) window.showToast('Notificaciones push desactivadas en este dispositivo.', 'info');
       return;
     }
 
-    // Explicación de finalidad previa al permiso del navegador
-    const confirmAct = confirm('WES solicitará permiso para enviarte notificaciones push discretas cuando recibas mensajes de soporte o cotizaciones.\n\n¿Deseas activar las notificaciones ahora?');
+    // Verificar primero en el servidor que la cuenta está autorizada y obtener clave VAPID pública real
+    let pushCfg;
+    try {
+      pushCfg = await fetchPushPublicConfig(user.email);
+    } catch (cfgErr) {
+      alert('No se pudo consultar la configuración Push del servidor. Intenta de nuevo.');
+      return;
+    }
+    if (!pushCfg || !pushCfg.success || !pushCfg.pushAllowedForUser) {
+      alert('Las notificaciones Push de citas están en fase de pruebas privadas y aún no están habilitadas para esta cuenta.');
+      return;
+    }
+    if (!pushCfg.configured || !pushCfg.vapidPublicKey) {
+      alert('El servidor aún no tiene configurada la clave pública VAPID.');
+      return;
+    }
+
+    const confirmAct = confirm('WES solicitará permiso para enviarte notificaciones push discretas sobre tus citas (confirmaciones, reprogramaciones, cancelaciones y recordatorios).\n\n¿Deseas activar las notificaciones ahora?');
     if (!confirmAct) return;
 
     try {
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
-        alert('Has rechazado las notificaciones o están bloqueadas en tu navegador. Puedes habilitarlas en la configuración de permisos del sitio.');
+        alert('Has rechazado las notificaciones o están bloqueadas en tu navegador. Puedes habilitarlas en la configuración de permisos del sitio. Seguirás recibiendo correo y Avisos internos.');
         updatePushUI();
+        if (typeof renderAppointmentsPushBanner === 'function') renderAppointmentsPushBanner(user);
         return;
       }
 
-      // Obtener Service Worker activo
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
+      const prevPubKey = localStorage.getItem('wes_push_vapid_pub') || '';
+
+      // Si había una suscripción previa con otra clave (p. ej. dummyKey anterior), renovarla con la clave VAPID real
+      if (sub && prevPubKey !== pushCfg.vapidPublicKey) {
+        try { await sub.unsubscribe(); } catch (unsubErr) {}
+        sub = null;
+      }
 
       if (!sub) {
-        // Clave VAPID pública oficial estándar para WES
-        const dummyKey = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U';
-        try {
-          sub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlB64ToUint8Array(dummyKey)
-          });
-        } catch(subErr) {
-          console.warn('[Push] Error con applicationServerKey, intentando suscripción nativa:', subErr);
-          sub = await reg.pushManager.subscribe({ userVisibleOnly: true });
-        }
-      }
-
-      if (sub) {
-        const subJson = sub.toJSON();
-        const payloadData = {
-          endpoint: sub.endpoint,
-          keys: subJson.keys || { p256dh: 'browser_p256dh', auth: 'browser_auth' },
-          email: user.email,
-          userId: user.id || '',
-          userAgent: navigator.userAgent,
-          deviceType: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop'
-        };
-
-        const res = await fetch(BACKEND_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'save_push_subscription',
-            data: payloadData
-          })
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlB64ToUint8Array(pushCfg.vapidPublicKey)
         });
-
-        localStorage.setItem(PUSH_LOCAL_KEY, 'true');
-        updatePushUI();
-        if (window.showToast) {
-          window.showToast('¡Notificaciones activadas exitosamente en este dispositivo!', 'success');
-        } else {
-          alert('¡Notificaciones activadas con éxito!');
-        }
       }
-    } catch(err) {
-      console.warn('[UserMessages] Error activando push:', err);
-      // Guardar preferencia local y registrar dispositivo
+
+      if (!sub) {
+        throw new Error('El navegador no devolvió una suscripción Push válida.');
+      }
+
+      const subJson = sub.toJSON();
+      const payloadData = {
+        endpoint: sub.endpoint,
+        keys: subJson.keys || {},
+        email: user.email,
+        userId: user.id || user.clientId || '',
+        userAgent: navigator.userAgent,
+        deviceType: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop'
+      };
+
+      const res = await fetch(BACKEND_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'save_push_subscription',
+          userEmail: user.email,
+          data: payloadData
+        })
+      });
+      const saveJson = await res.json();
+      if (!saveJson || !saveJson.success) {
+        throw new Error((saveJson && saveJson.message) || 'El servidor no confirmó el registro de la suscripción.');
+      }
+
       localStorage.setItem(PUSH_LOCAL_KEY, 'true');
+      localStorage.setItem('wes_push_vapid_pub', pushCfg.vapidPublicKey);
       updatePushUI();
-      if (window.showToast) window.showToast('Notificaciones registradas en tu navegador.', 'info');
+      if (typeof renderAppointmentsPushBanner === 'function') renderAppointmentsPushBanner(user);
+      if (window.showToast) {
+        window.showToast('Notificaciones Push vinculadas a tu cuenta verificada en este dispositivo.', 'success');
+      } else {
+        alert('Notificaciones Push vinculadas exitosamente.');
+      }
+    } catch (err) {
+      console.warn('[UserMessages] Error activando push:', err);
+      localStorage.removeItem(PUSH_LOCAL_KEY);
+      updatePushUI();
+      if (typeof renderAppointmentsPushBanner === 'function') renderAppointmentsPushBanner(user);
+      alert('No se pudieron activar las notificaciones Push: ' + (err && err.message ? err.message : 'Error del navegador'));
     }
   }
 
@@ -6474,18 +6514,20 @@ const UserMessagesService = (function() {
       updatePushUI();
     });
     window.addEventListener('wes_user_logout', () => {
-      // Al cerrar sesión, desvincular recepción privada del usuario anterior
+      // Al cerrar sesión, desvincular recepción privada y cancelar suscripción local para que no lleguen avisos de la cuenta anterior
       try {
         if ('serviceWorker' in navigator) {
           navigator.serviceWorker.ready.then(reg => {
-            reg.pushManager.getSubscription().then(sub => {
+            reg.pushManager.getSubscription().then(async sub => {
               if (sub) {
+                const ep = sub.endpoint;
+                try { await sub.unsubscribe(); } catch (uErr) {}
                 fetch(BACKEND_URL, {
                   method: 'POST',
                   headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                   body: JSON.stringify({
                     action: 'remove_push_subscription',
-                    data: { endpoint: sub.endpoint }
+                    data: { endpoint: ep }
                   })
                 }).catch(() => {});
               }
@@ -6495,6 +6537,7 @@ const UserMessagesService = (function() {
       } catch(e) {}
       cachedMessages = [];
       localStorage.removeItem(PUSH_LOCAL_KEY);
+      localStorage.removeItem('wes_push_vapid_pub');
       updateBadge();
       updatePushUI();
     });
@@ -7638,12 +7681,14 @@ async function loadProfileAppointments(userArg) {
     const appointments = Array.isArray(result.appointments) ? result.appointments : [];
     if (appointments.length === 0) {
       listEl.innerHTML = `
+        <div id="appointments-push-optin-banner"></div>
         <div class="p-6 text-center bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
           <i class="fas fa-calendar-times text-2xl text-slate-300"></i>
           <p class="font-bold text-slate-700">Aún no tienes citas registradas</p>
           <p class="text-[11px] text-slate-500">Puedes proponer una fecha y hora desde «Solicitar cita».</p>
         </div>
       `;
+      if (typeof renderAppointmentsPushBanner === 'function') renderAppointmentsPushBanner(user);
       return;
     }
 
@@ -7661,9 +7706,13 @@ async function loadProfileAppointments(userArg) {
     `;
 
     listEl.innerHTML =
+      '<div id="appointments-push-optin-banner"></div>' +
       sectionBlock('Solicitudes pendientes', 'fa-hourglass-half', 'text-amber-700', pendientes, 'No tienes solicitudes pendientes.') +
       sectionBlock('Citas confirmadas', 'fa-calendar-check', 'text-emerald-700', confirmadas, 'No tienes citas confirmadas próximas.') +
       sectionBlock('Historial', 'fa-history', 'text-slate-600', historial, 'Sin historial previo.');
+    if (typeof renderAppointmentsPushBanner === 'function') {
+      renderAppointmentsPushBanner(user);
+    }
   } catch (err) {
     console.error('[Citas WES] Error cargando Mis citas:', err);
     listEl.innerHTML = `
@@ -7675,6 +7724,80 @@ async function loadProfileAppointments(userArg) {
     `;
   }
 }
+
+async function renderAppointmentsPushBanner(userArg) {
+  const banner = document.getElementById('appointments-push-optin-banner');
+  if (!banner) return;
+  const user = userArg || ((typeof UserAuth !== 'undefined' && typeof UserAuth.getCurrentUser === 'function') ? UserAuth.getCurrentUser() : null);
+  if (!user || !user.email) { banner.innerHTML = ''; return; }
+
+  try {
+    const backendUrl = (typeof getWesBackendUrl === 'function')
+      ? getWesBackendUrl()
+      : 'https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec';
+    const resp = await fetch(backendUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'get_push_public_config', userEmail: user.email })
+    });
+    const cfg = await resp.json();
+    // En modo pruebas, ocultar completamente para cuentas no autorizadas
+    if (!cfg || !cfg.success || !cfg.pushAllowedForUser || !cfg.configured) {
+      banner.innerHTML = '';
+      return;
+    }
+
+    const supported = ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+    if (!supported) {
+      banner.innerHTML = `
+        <div class="mb-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+          <i class="fas fa-bell-slash mr-1.5 text-slate-400"></i>Este navegador no admite notificaciones Push. Seguirás recibiendo avisos por correo y en «Avisos».
+        </div>`;
+      return;
+    }
+
+    const perm = Notification.permission;
+    let hasSub = false;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      hasSub = Boolean(sub && localStorage.getItem('wes_push_subscription_active') === 'true');
+    } catch (e) {}
+
+    if (perm === 'denied') {
+      banner.innerHTML = `
+        <div class="mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+          <i class="fas fa-exclamation-triangle mr-1.5"></i>Permiso de notificaciones bloqueado en este navegador. Habilítalo en los ajustes del sitio si deseas recibir avisos en el teléfono.
+        </div>`;
+      return;
+    }
+
+    if (hasSub) {
+      banner.innerHTML = `
+        <div class="mb-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+          <div class="text-[11px] text-emerald-900">
+            <p class="font-bold"><i class="fas fa-bell mr-1.5 text-emerald-600"></i>Notificaciones de mis citas activas</p>
+            <p class="text-[10px] text-emerald-700">Dispositivo vinculado a ${user.email} (${cfg.activeDevicesCount || 1} activo${(cfg.activeDevicesCount || 1) === 1 ? '' : 's'}).</p>
+          </div>
+          <button type="button" onclick="toggleSettingsPushSubscription()" class="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-bold hover:bg-emerald-100 transition shrink-0">Desactivar</button>
+        </div>`;
+    } else {
+      banner.innerHTML = `
+        <div class="mb-3 p-3 rounded-xl bg-sky-50 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="text-[11px] text-sky-900">
+            <p class="font-bold"><i class="fas fa-mobile-alt mr-1.5 text-wes-blue"></i>Recibe avisos de tus citas en este teléfono</p>
+            <p class="text-[10px] text-sky-700">Mensajes discretos al confirmar, reprogramar, cancelar o recordar tu cita.</p>
+          </div>
+          <button type="button" onclick="toggleSettingsPushSubscription()" class="px-3 py-2 rounded-xl bg-wes-blue text-white text-[11px] font-bold hover:bg-blue-800 transition shrink-0">
+            <i class="fas fa-bell mr-1.5"></i>Activar notificaciones de mis citas
+          </button>
+        </div>`;
+    }
+  } catch (e) {
+    banner.innerHTML = '';
+  }
+}
+window.renderAppointmentsPushBanner = renderAppointmentsPushBanner;
 
 async function openAppointmentDetailById(aptId) {
   const user = (typeof UserAuth !== 'undefined' && typeof UserAuth.getCurrentUser === 'function')

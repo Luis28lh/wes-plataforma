@@ -1,5 +1,6 @@
 // Service Worker Oficial de Warn Electrical Services (WES) PWA
-const CACHE_NAME = 'wes-pwa-v20261130_1750';
+const CACHE_NAME = 'wes-pwa-v20261212_fase7_push';
+const WES_PUSH_BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec';
 const CORE_ASSETS = [
   './',
   'index.html',
@@ -83,34 +84,64 @@ self.addEventListener('message', event => {
 // ============================================================================
 
 self.addEventListener('push', event => {
-  let data = {};
-  if (event.data) {
-    try {
-      data = event.data.json();
-    } catch(e) {
-      data = { title: 'WES · Notificación', body: event.data.text() };
+  event.waitUntil((async () => {
+    let data = {};
+    if (event.data) {
+      try {
+        data = event.data.json() || {};
+      } catch (e) {
+        const txt = event.data.text();
+        if (txt) data = { title: 'WES | Notificación', body: txt };
+      }
     }
-  }
 
-  // Aviso por defecto discreto: No expone información privada en la pantalla bloqueada
-  const title = data.title || 'WES: tiene un nuevo mensaje';
-  const options = {
-    body: data.body || 'Tiene una nueva notificación en su cuenta de Warn Electrical Services.',
-    icon: 'assets/icon-192.png',
-    badge: 'assets/icon-192.png',
-    tag: data.tag || ('wes-msg-' + Date.now()),
-    data: {
-      url: data.url || 'index.html?openMessages=true',
-      messageId: data.messageId || null,
-      timestamp: Date.now()
-    },
-    vibrate: [100, 50, 100],
-    requireInteraction: false
-  };
+    // Si llega una señal VAPID sin cuerpo (RFC 8030/8292), consultar al servidor el aviso discreto pendiente para este dispositivo
+    if (!data.title || !data.body) {
+      try {
+        const sub = await self.registration.pushManager.getSubscription();
+        if (sub && sub.endpoint) {
+          const resp = await fetch(WES_PUSH_BACKEND_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            redirect: 'follow',
+            body: JSON.stringify({
+              action: 'pull_pending_push_for_device',
+              data: { endpoint: sub.endpoint }
+            })
+          });
+          const resJson = await resp.json();
+          if (resJson && resJson.success && resJson.notification) {
+            data = resJson.notification;
+          } else if (resJson && resJson.inactive) {
+            // Suscripción desvinculada (p. ej. cerró sesión): no mostrar aviso de cuenta anterior
+            return;
+          }
+        }
+      } catch (pullErr) {
+        // Fallback discreto sin datos sensibles si el dispositivo estaba momentáneamente sin respuesta
+      }
+    }
 
-  event.waitUntil(
-    self.registration.showNotification(title, options)
-  );
+    // Aviso discreto: nunca expone direcciones completas ni datos privados en la pantalla bloqueada
+    const title = data.title || 'WES | Actualización disponible';
+    const options = {
+      body: data.body || 'Tienes una actualización en tu cuenta WES. Toca para ver los detalles.',
+      icon: 'assets/icon-192.png',
+      badge: 'assets/icon-192.png',
+      tag: data.tag || ('wes-msg-' + Date.now()),
+      data: {
+        url: data.url || '/#mis-citas',
+        messageId: data.messageId || null,
+        appointmentId: data.appointmentId || null,
+        pushId: data.pushId || null,
+        timestamp: Date.now()
+      },
+      vibrate: [100, 50, 100],
+      requireInteraction: false
+    };
+
+    await self.registration.showNotification(title, options);
+  })());
 });
 
 self.addEventListener('notificationclick', event => {

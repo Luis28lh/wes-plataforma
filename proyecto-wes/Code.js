@@ -138,11 +138,11 @@ function doPost(e) {
         break;
 
       case 'save_push_subscription':
-        response = savePushSubscriptionHandler(payload.data);
+        response = savePushSubscriptionHandler(payload.data, payload.userEmail);
         break;
 
       case 'remove_push_subscription':
-        response = removePushSubscriptionHandler(payload.data);
+        response = removePushSubscriptionHandler(payload.data, payload.userEmail);
         break;
 
       case 'mark_message_read_user':
@@ -341,6 +341,26 @@ function doPost(e) {
 
       case 'get_appointments_reminders_log':
         response = handleGetAppointmentRemindersLogAdmin(payload.data, payload.adminToken, payload.userEmail);
+        break;
+
+      case 'configure_vapid_keys_admin':
+        response = handleConfigureVapidKeysAdmin(payload.data, payload.adminToken, payload.userEmail);
+        break;
+
+      case 'get_push_public_config':
+        response = handleGetPushPublicConfig(payload.userEmail);
+        break;
+
+      case 'pull_pending_push_for_device':
+        response = handlePullPendingPushForDevice(payload.data);
+        break;
+
+      case 'send_test_appointment_push_admin':
+        response = handleSendTestAppointmentPushAdmin(payload.data, payload.adminToken, payload.userEmail);
+        break;
+
+      case 'get_push_notifications_log_admin':
+        response = handleGetPushNotificationsLogAdmin(payload.data, payload.adminToken, payload.userEmail);
         break;
 
       default:
@@ -2203,71 +2223,116 @@ function getPushSubscriptionsSheet_() {
   return sheet;
 }
 
-function savePushSubscriptionHandler(data) {
+function savePushSubscriptionHandler(data, sessionUserEmail) {
   try {
     if (!data || !data.endpoint || !data.keys || !data.keys.p256dh || !data.keys.auth) {
       return { success: false, message: 'Datos de suscripción incompletos.' };
     }
 
+    // Validación estricta de identidad en servidor: nunca vincular solo por correo sin cuenta verificada
+    const authEmail = String(sessionUserEmail || data.email || '').toLowerCase().trim();
+    const verified = resolveVerifiedAppointmentClient_(authEmail, data.userId || '', '', '');
+    if (!verified || !verified.valid) {
+      return { success: false, unauthorized: true, message: (verified && verified.message) || 'Debes iniciar sesión con una cuenta WES verificada para activar notificaciones.' };
+    }
+
+    // En modo pruebas de Citas/Push, permitir suscripción Push únicamente a la cuenta autorizada (ing.lmlh@gmail.com)
+    const cfg = getAppointmentsTestConfig_();
+    const allowedPushEmail = getAppointmentTestEmailRecipient_();
+    if (cfg.testMode && verified.email !== allowedPushEmail) {
+      return {
+        success: false,
+        unauthorized: true,
+        testModeBlocked: true,
+        message: 'Las notificaciones Push están en fase de pruebas privadas y aún no están habilitadas para otras cuentas.'
+      };
+    }
+
     const sheet = getPushSubscriptionsSheet_();
     const rows = sheet.getDataRange().getValues();
     const endpoint = String(data.endpoint).trim();
-    const email = String(data.email || '').toLowerCase().trim();
-    const userId = String(data.userId || '').trim();
+    const email = verified.email;
+    const userId = verified.clientId;
     const p256dh = String(data.keys.p256dh).trim();
     const auth = String(data.keys.auth).trim();
     const userAgent = String(data.userAgent || '').slice(0, 255);
     const deviceType = String(data.deviceType || (userAgent.includes('Mobile') ? 'Mobile' : 'Desktop'));
-    const now = Utilities.formatDate(new Date(), 'GMT-4', 'yyyy-MM-dd HH:mm:ss');
+    const now = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
 
     let existingRowIndex = -1;
+    let existingSubId = '';
+    let reassignedFromUser = '';
     for (let i = 1; i < rows.length; i++) {
       if (String(rows[i][3]).trim() === endpoint) {
         existingRowIndex = i + 1;
+        existingSubId = String(rows[i][0] || '').trim();
+        const prevUid = String(rows[i][1] || '').trim();
+        if (prevUid && prevUid !== userId) {
+          reassignedFromUser = prevUid;
+        }
         break;
       }
     }
 
+    let finalSubId = existingSubId;
     if (existingRowIndex > 0) {
-      // Actualizar registro existente
-      sheet.getRange(existingRowIndex, 2).setValue(userId || rows[existingRowIndex - 1][1]);
-      sheet.getRange(existingRowIndex, 3).setValue(email || rows[existingRowIndex - 1][2]);
+      // Reasignar dispositivo al usuario autenticado actual (evita que reciba avisos de una cuenta anterior)
+      sheet.getRange(existingRowIndex, 2).setValue(userId);
+      sheet.getRange(existingRowIndex, 3).setValue(email);
       sheet.getRange(existingRowIndex, 5).setValue(p256dh);
       sheet.getRange(existingRowIndex, 6).setValue(auth);
+      sheet.getRange(existingRowIndex, 7).setValue(userAgent);
+      sheet.getRange(existingRowIndex, 8).setValue(deviceType);
       sheet.getRange(existingRowIndex, 9).setValue('ACTIVO');
       sheet.getRange(existingRowIndex, 11).setValue(now);
     } else {
-      // Insertar nueva suscripción
-      const subId = 'SUB-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(Math.random() * 899 + 100);
+      finalSubId = 'SUB-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(Math.random() * 899 + 100);
       sheet.appendRow([
-        subId, userId, email, endpoint, p256dh, auth,
+        finalSubId, userId, email, endpoint, p256dh, auth,
         userAgent, deviceType, 'ACTIVO', now, now
       ]);
     }
 
-    return { success: true, message: 'Dispositivo suscrito a notificaciones exitosamente.' };
+    return {
+      success: true,
+      subscriptionId: finalSubId,
+      userId: userId,
+      email: email,
+      reassignedFromUser: reassignedFromUser || null,
+      message: 'Dispositivo vinculado a tu cuenta verificada para notificaciones Push.'
+    };
   } catch (err) {
     return { success: false, message: 'Error guardando suscripción push: ' + err.toString() };
   }
 }
 
-function removePushSubscriptionHandler(data) {
+function removePushSubscriptionHandler(data, sessionUserEmail) {
   try {
-    if (!data || !data.endpoint) {
+    const endpoint = String((data && data.endpoint) || '').trim();
+    const deactivateAll = Boolean(data && data.deactivateAllForUser);
+    const cleanEmail = String(sessionUserEmail || (data && data.email) || '').toLowerCase().trim();
+    const cleanUid = String((data && data.userId) || '').trim();
+    if (!endpoint && !deactivateAll) {
       return { success: false, message: 'Endpoint requerido.' };
     }
     const sheet = getPushSubscriptionsSheet_();
     const rows = sheet.getDataRange().getValues();
-    const endpoint = String(data.endpoint).trim();
+    const now = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+    let unlinkedCount = 0;
 
     for (let i = 1; i < rows.length; i++) {
-      if (String(rows[i][3]).trim() === endpoint) {
+      const rowEp = String(rows[i][3] || '').trim();
+      const rowUid = String(rows[i][1] || '').trim();
+      const rowEmail = String(rows[i][2] || '').toLowerCase().trim();
+      const matchesEndpoint = endpoint && rowEp === endpoint;
+      const matchesUser = deactivateAll && ((cleanUid && rowUid === cleanUid) || (cleanEmail && rowEmail === cleanEmail));
+      if ((matchesEndpoint || matchesUser) && String(rows[i][8] || '').toUpperCase().trim() === 'ACTIVO') {
         sheet.getRange(i + 1, 9).setValue('DESVINCULADO');
-        sheet.getRange(i + 1, 11).setValue(Utilities.formatDate(new Date(), 'GMT-4', 'yyyy-MM-dd HH:mm:ss'));
-        break;
+        sheet.getRange(i + 1, 11).setValue(now);
+        unlinkedCount++;
       }
     }
-    return { success: true, message: 'Suscripción desvinculada.' };
+    return { success: true, unlinkedCount: unlinkedCount, message: 'Suscripción desvinculada.' };
   } catch (err) {
     return { success: false, message: 'Error: ' + err.toString() };
   }
@@ -7657,6 +7722,21 @@ function handleUpdateAppointmentAdmin(data, adminToken, userEmail) {
       });
     }
 
+    // Fase 7: Push adicional (exclusivo para cuenta autorizada en modo pruebas; nunca bloquea cita/correo/avisos)
+    let pushResult = null;
+    if (action === 'CONFIRMADA' || action === 'REPROGRAMAR' || action === 'CANCELADA') {
+      try {
+        pushResult = dispatchAppointmentPushNotifications_(formatAppointmentRowForAdmin_(row), {
+          eventType: action,
+          appointmentVersion: nextVersion,
+          prevTechId: prevTechId,
+          simulatePushResult: data._simulatePushResult || ''
+        });
+      } catch (pushErr) {
+        pushResult = { success: false, error: pushErr.message };
+      }
+    }
+
     try {
       recordAuditLog_(
         auth.userEmail,
@@ -7686,6 +7766,7 @@ function handleUpdateAppointmentAdmin(data, adminToken, userEmail) {
       emailStatus: String(row[20] || 'pendiente'),
       emailDelivery: emailResult ? emailResult.deliveries : [],
       noticeResult: noticeResult,
+      pushResult: pushResult,
       appointment: formatAppointmentRowForAdmin_(row),
       message: 'Cita ' + targetId + ' actualizada a ' + newStatus + ' (v' + nextVersion + ').' + syncMsg + mailMsg
     };
@@ -8730,7 +8811,9 @@ function invalidatePreviousAppointmentReminders_(aptId, newVersion, reasonAction
     for (let i = 1; i < rows.length; i++) {
       if (String(rows[i][1] || '').trim() === String(aptId).trim()) {
         const st = String(rows[i][8] || '').trim();
-        if (st !== 'anulado' && Number(rows[i][2] || 0) < Number(newVersion || 999999)) {
+        // Conservar intactos los resultados y fechas de envíos ya realizados ('aceptado_por_proveedor' o 'incierto');
+        // anular únicamente registros 'pendiente' o 'fallido' que podrían reintentarse.
+        if ((st === 'pendiente' || st === 'fallido') && Number(rows[i][2] || 0) < Number(newVersion || 999999)) {
           remSheet.getRange(i + 1, 9, 1, 3).setValues([[
             'anulado',
             nowStr,
@@ -9002,7 +9085,13 @@ function processDueAppointmentReminders_(options) {
             inboxVerified: false,
             detail: detailText
           };
-          if (finalStatus === 'aceptado_por_proveedor') summary.sent.push(entry);
+          if (finalStatus === 'aceptado_por_proveedor') {
+            summary.sent.push(entry);
+            // Fase 7: Enviar recordatorio Push adicional al dispositivo autorizado del destinatario (sin bloquear correo)
+            try {
+              dispatchAppointmentReminderPush_(apt, rec.role, leadHrs, aptVersion, opts.simulatePushResult || '');
+            } catch (remPushErr) {}
+          }
           else if (finalStatus === 'incierto') summary.uncertain.push(entry);
           else summary.failed.push(entry);
         }
@@ -9120,3 +9209,641 @@ function handleGetAppointmentRemindersLogAdmin(data, adminToken, userEmail) {
   }
 }
 
+
+/**
+ * =========================================================================
+ * MÓDULO CITAS WES — FASE 7: WEB PUSH AUTENTICADO (VAPID ES256 EN SERVIDOR)
+ * Sin endpoints públicos de envío arbitrario. Clave privada exclusiva en ScriptProperties.
+ * En modo pruebas, restringido estrictamente a ing.lmlh@gmail.com.
+ * =========================================================================
+ */
+
+function getPushNotificationsLogSheet_() {
+  const ss = getOrCreateDatabase();
+  let sheet = ss.getSheetByName('Push_Notifications_Log');
+  if (!sheet) {
+    sheet = ss.insertSheet('Push_Notifications_Log');
+    sheet.appendRow([
+      'Push_ID',
+      'Dedup_Key',
+      'User_ID',
+      'Email',
+      'Subscription_ID',
+      'Endpoint_Hash',
+      'Appointment_ID',
+      'Event_Type',
+      'Title',
+      'Body',
+      'Target_URL',
+      'Status',
+      'Created_At',
+      'Detail'
+    ]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function hashPushEndpoint_(endpoint) {
+  const raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(endpoint || '').trim());
+  let hex = '';
+  for (let i = 0; i < raw.length; i++) {
+    hex += ((raw[i] + 256) % 256).toString(16).padStart(2, '0');
+  }
+  return hex.slice(0, 24);
+}
+
+function getVapidConfig_() {
+  const props = PropertiesService.getScriptProperties();
+  const publicKey = String(props.getProperty('WES_VAPID_PUBLIC_KEY') || '').trim();
+  const privateKey = String(props.getProperty('WES_VAPID_PRIVATE_KEY') || '').trim();
+  const subject = String(props.getProperty('WES_VAPID_SUBJECT') || 'mailto:wes.inform@gmail.com').trim();
+  return {
+    configured: Boolean(publicKey && privateKey),
+    publicKey: publicKey,
+    privateKey: privateKey,
+    subject: subject
+  };
+}
+
+function handleConfigureVapidKeysAdmin(data, adminToken, userEmail) {
+  try {
+    const auth = verifyAdminAuthorization_(adminToken, userEmail);
+    if (!auth.authorized) {
+      return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado.' };
+    }
+    const pub = String((data && data.publicKey) || '').trim();
+    const priv = String((data && data.privateKey) || '').trim();
+    const subj = String((data && data.subject) || 'mailto:wes.inform@gmail.com').trim();
+    if (!pub || pub.length < 80 || !priv || priv.length < 40) {
+      return { success: false, message: 'Claves VAPID inválidas.' };
+    }
+    const props = PropertiesService.getScriptProperties();
+    props.setProperty('WES_VAPID_PUBLIC_KEY', pub);
+    props.setProperty('WES_VAPID_PRIVATE_KEY', priv);
+    props.setProperty('WES_VAPID_SUBJECT', subj);
+    try {
+      recordAuditLog_(auth.userEmail, 'push', 'configurar_vapid', 'Par de claves VAPID configurado en ScriptProperties (clave privada almacenada solo en servidor).', '', '', pub.slice(0, 16) + '...', '');
+    } catch (e) {}
+    return {
+      success: true,
+      configured: true,
+      vapidPublicKey: pub,
+      subject: subj,
+      message: 'Claves VAPID guardadas de forma segura en ScriptProperties.'
+    };
+  } catch (err) {
+    return { success: false, message: 'Error configurando VAPID: ' + err.message };
+  }
+}
+
+function handleGetPushPublicConfig(userEmail) {
+  try {
+    const vapid = getVapidConfig_();
+    const cfg = getAppointmentsTestConfig_();
+    const allowedEmail = getAppointmentTestEmailRecipient_();
+    const cleanEmail = String(userEmail || '').toLowerCase().trim();
+    const pushAllowedForUser = cfg.testMode
+      ? Boolean(cleanEmail && cleanEmail === allowedEmail)
+      : Boolean(cleanEmail);
+    let activeDevices = 0;
+    if (cleanEmail && pushAllowedForUser) {
+      activeDevices = countActivePushDevicesForUser_('', cleanEmail);
+    }
+    return {
+      success: true,
+      configured: vapid.configured,
+      vapidPublicKey: vapid.configured ? vapid.publicKey : '',
+      testMode: cfg.testMode,
+      pushAllowedForUser: pushAllowedForUser,
+      activeDevicesCount: activeDevices
+    };
+  } catch (err) {
+    return { success: false, message: 'Error consultando configuración Push: ' + err.message };
+  }
+}
+
+// Firma criptográfica RFC 8292 VAPID ES256 (NIST P-256) pura en V8 BigInt (sin librerías externas)
+function signVapidJwtEs256_(audienceOrigin, vapidPublicKey, vapidPrivateKey, subject) {
+  const P = BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff');
+  const N = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+  const A = P - BigInt(3);
+  const GX = BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296');
+  const GY = BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5');
+
+  function mod(a, m) { const r = a % m; return r >= BigInt(0) ? r : r + m; }
+  function modInv(a, m) {
+    let t = BigInt(0), newT = BigInt(1), r = m, newR = mod(a, m);
+    while (newR !== BigInt(0)) {
+      const q = r / newR;
+      const tmpT = newT; newT = t - q * newT; t = tmpT;
+      const tmpR = newR; newR = r - q * newR; r = tmpR;
+    }
+    return mod(t, m);
+  }
+  function ecAdd(p1, p2) {
+    if (!p1) return p2;
+    if (!p2) return p1;
+    const x1 = p1[0], y1 = p1[1], x2 = p2[0], y2 = p2[1];
+    if (x1 === x2) {
+      if (mod(y1 + y2, P) === BigInt(0)) return null;
+      const lam = mod((BigInt(3) * x1 * x1 + A) * modInv(BigInt(2) * y1, P), P);
+      const x3 = mod(lam * lam - BigInt(2) * x1, P);
+      const y3 = mod(lam * (x1 - x3) - y1, P);
+      return [x3, y3];
+    }
+    const lam = mod((y2 - y1) * modInv(x2 - x1, P), P);
+    const x3 = mod(lam * lam - x1 - x2, P);
+    const y3 = mod(lam * (x1 - x3) - y1, P);
+    return [x3, y3];
+  }
+  function ecMul(k, pt) {
+    let res = null, addend = pt, kk = k;
+    while (kk > BigInt(0)) {
+      if ((kk & BigInt(1)) === BigInt(1)) res = ecAdd(res, addend);
+      addend = ecAdd(addend, addend);
+      kk >>= BigInt(1);
+    }
+    return res;
+  }
+  function signedBytesToBigInt(arr) {
+    let hex = '';
+    for (let i = 0; i < arr.length; i++) {
+      hex += ((arr[i] + 256) % 256).toString(16).padStart(2, '0');
+    }
+    return BigInt('0x' + (hex || '0'));
+  }
+  function bigIntToSigned32Bytes(v) {
+    const hex = v.toString(16).padStart(64, '0');
+    const out = [];
+    for (let i = 0; i < 64; i += 2) {
+      const b = parseInt(hex.slice(i, i + 2), 16);
+      out.push(b > 127 ? b - 256 : b);
+    }
+    return out;
+  }
+  function b64u(bytesOrStr) {
+    return Utilities.base64EncodeWebSafe(bytesOrStr).replace(/=+$/, '');
+  }
+
+  const headerB64 = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
+  const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
+  const payloadB64 = b64u(JSON.stringify({ aud: audienceOrigin, exp: exp, sub: subject }));
+  const signingInput = headerB64 + '.' + payloadB64;
+
+  const hashBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, signingInput);
+  const privBytes = Utilities.base64DecodeWebSafe(vapidPrivateKey);
+  const z = signedBytesToBigInt(hashBytes);
+  const d = signedBytesToBigInt(privBytes);
+
+  let r = BigInt(0), s = BigInt(0);
+  for (let ctr = 1; ctr < 20; ctr++) {
+    const seed = privBytes.concat(hashBytes, [ctr]);
+    const kHash = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, seed);
+    const k = mod(signedBytesToBigInt(kHash), N - BigInt(1)) + BigInt(1);
+    const pt = ecMul(k, [GX, GY]);
+    if (!pt) continue;
+    r = mod(pt[0], N);
+    if (r === BigInt(0)) continue;
+    s = mod(modInv(k, N) * (z + r * d), N);
+    if (s === BigInt(0)) continue;
+    if (s > N / BigInt(2)) s = N - s;
+    break;
+  }
+
+  const sigBytes = bigIntToSigned32Bytes(r).concat(bigIntToSigned32Bytes(s));
+  const jwt = signingInput + '.' + b64u(sigBytes);
+  return {
+    jwt: jwt,
+    authorizationHeader: 'vapid t=' + jwt + ', k=' + vapidPublicKey
+  };
+}
+
+function getEndpointOrigin_(endpoint) {
+  const m = String(endpoint || '').trim().match(/^(https?:\/\/[^\/]+)/i);
+  return m ? m[1] : '';
+}
+
+function getActivePushSubscriptionsForUser_(userId, userEmail) {
+  const sheet = getPushSubscriptionsSheet_();
+  const rows = sheet.getDataRange().getValues();
+  const cleanId = String(userId || '').trim();
+  const cleanEmail = String(userEmail || '').toLowerCase().trim();
+  const subs = [];
+  for (let i = 1; i < rows.length; i++) {
+    const rStatus = String(rows[i][8] || '').toUpperCase().trim();
+    if (rStatus !== 'ACTIVO') continue;
+    const rUid = String(rows[i][1] || '').trim();
+    const rEmail = String(rows[i][2] || '').toLowerCase().trim();
+    if ((cleanId && rUid === cleanId) || (cleanEmail && rEmail === cleanEmail)) {
+      subs.push({
+        rowNumber: i + 1,
+        subscriptionId: String(rows[i][0] || '').trim(),
+        userId: rUid,
+        email: rEmail,
+        endpoint: String(rows[i][3] || '').trim(),
+        deviceType: String(rows[i][7] || '').trim()
+      });
+    }
+  }
+  return subs;
+}
+
+function dispatchWebPushToUser_(params) {
+  const vapid = getVapidConfig_();
+  if (!vapid.configured) {
+    return { success: false, skippedUnconfigured: true, message: 'Claves VAPID aún no configuradas en el servidor.' };
+  }
+
+  const cfg = getAppointmentsTestConfig_();
+  const allowedTestEmail = getAppointmentTestEmailRecipient_();
+  const targetEmail = String(params.userEmail || '').toLowerCase().trim();
+  const targetUserId = String(params.userId || '').trim();
+
+  // Blindaje estricto en modo pruebas: Push únicamente a ing.lmlh@gmail.com
+  if (cfg.testMode && targetEmail !== allowedTestEmail) {
+    return {
+      success: true,
+      skippedTestMode: true,
+      sentCount: 0,
+      message: 'Modo pruebas activo: Push omitido para destinatario distinto de ' + allowedTestEmail
+    };
+  }
+
+  const subs = getActivePushSubscriptionsForUser_(targetUserId, targetEmail);
+  if (subs.length === 0) {
+    return {
+      success: true,
+      noActiveSubscriptions: true,
+      sentCount: 0,
+      deliveries: [],
+      message: 'El usuario no tiene dispositivos Push activos.'
+    };
+  }
+
+  const logSheet = getPushNotificationsLogSheet_();
+  const logRows = logSheet.getDataRange().getValues();
+  const existingByKey = {};
+  for (let i = 1; i < logRows.length; i++) {
+    const dk = String(logRows[i][1] || '').trim();
+    if (dk) existingByKey[dk] = { rowIdx: i + 1, status: String(logRows[i][11] || '').trim() };
+  }
+
+  const subSheet = getPushSubscriptionsSheet_();
+  const nowStr = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+  const simMode = cfg.testMode ? String(params.simulatePushResult || '').trim().toLowerCase() : '';
+  const deliveries = [];
+  let sentCount = 0;
+
+  for (let s = 0; s < subs.length; s++) {
+    const sub = subs[s];
+    const dedupKey = String(params.dedupKeyPrefix || ('push:' + Date.now())) + ':' + sub.subscriptionId;
+    const prev = existingByKey[dedupKey];
+    if (prev && (prev.status === 'envio_aceptado' || prev.status === 'entregado_sw')) {
+      deliveries.push({
+        subscriptionId: sub.subscriptionId,
+        dedupKey: dedupKey,
+        skippedDuplicate: true,
+        previousStatus: prev.status
+      });
+      continue;
+    }
+
+    const pushId = 'PSH-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(Math.random() * 899 + 100);
+    const epHash = hashPushEndpoint_(sub.endpoint);
+    let status = 'fallido';
+    let detail = '';
+
+    try {
+      if (simMode === 'expired') {
+        status = 'suscripcion_expirada';
+        detail = 'SIMULATED_410_GONE: Suscripción expirada/revocada marcada automáticamente como EXPIRADO.';
+        subSheet.getRange(sub.rowNumber, 9).setValue('EXPIRADO');
+        subSheet.getRange(sub.rowNumber, 11).setValue(nowStr);
+      } else if (simMode === 'fail') {
+        status = 'fallido';
+        detail = 'SIMULATED_PUSH_FAIL: Fallo temporal del servicio Push; cita y respaldos conservados.';
+      } else if (simMode === 'accepted') {
+        status = 'envio_aceptado';
+        detail = 'SIMULATED_201_CREATED: Envío aceptado (simulado en modo pruebas; requiere prueba física en teléfono).';
+        sentCount++;
+      } else {
+        const origin = getEndpointOrigin_(sub.endpoint);
+        if (!origin) throw new Error('Endpoint Push inválido.');
+        const vapidAuth = signVapidJwtEs256_(origin, vapid.publicKey, vapid.privateKey, vapid.subject);
+        // Guardar fila como 'pendiente_entrega' antes de invocar al Push Service para que el SW la lea de inmediato al despertar
+        const pendingRow = [
+          pushId, dedupKey, sub.userId, sub.email, sub.subscriptionId, epHash,
+          String(params.appointmentId || ''), String(params.eventType || ''),
+          String(params.title || 'WES | Notificación'), String(params.body || 'Tienes una actualización en WES.'),
+          String(params.targetUrl || '/?openMessages=true'), 'pendiente_entrega', "'" + nowStr, 'Enviando señal VAPID al servicio Push...'
+        ];
+        let targetLogRow = 0;
+        if (prev && prev.rowIdx > 0) {
+          logSheet.getRange(prev.rowIdx, 1, 1, 14).setValues([pendingRow]);
+          targetLogRow = prev.rowIdx;
+        } else {
+          logSheet.appendRow(pendingRow);
+          targetLogRow = logSheet.getLastRow();
+        }
+        SpreadsheetApp.flush();
+
+        const resp = UrlFetchApp.fetch(sub.endpoint, {
+          method: 'post',
+          headers: {
+            'Authorization': vapidAuth.authorizationHeader,
+            'TTL': '86400',
+            'Urgency': 'high'
+          },
+          payload: '',
+          muteHttpExceptions: true
+        });
+        const code = resp.getResponseCode();
+        if (code >= 200 && code < 300) {
+          status = 'envio_aceptado';
+          detail = 'Aceptado por Push Service (HTTP ' + code + '). Observación en teléfono pendiente de confirmación humana.';
+          sentCount++;
+        } else if (code === 404 || code === 410) {
+          status = 'suscripcion_expirada';
+          detail = 'Push Service devolvió HTTP ' + code + ' (suscripción vencida/revocada). Marcada como EXPIRADO.';
+          subSheet.getRange(sub.rowNumber, 9).setValue('EXPIRADO');
+          subSheet.getRange(sub.rowNumber, 11).setValue(nowStr);
+        } else {
+          status = 'fallido';
+          detail = 'Push Service devolvió HTTP ' + code + ': ' + String(resp.getContentText() || '').slice(0, 180);
+        }
+        logSheet.getRange(targetLogRow, 12, 1, 3).setValues([[status, "'" + nowStr, detail]]);
+        existingByKey[dedupKey] = { rowIdx: targetLogRow, status: status };
+        deliveries.push({
+          pushId: pushId,
+          subscriptionId: sub.subscriptionId,
+          deviceType: sub.deviceType,
+          dedupKey: dedupKey,
+          status: status,
+          observedOnPhone: false,
+          detail: detail
+        });
+        continue;
+      }
+    } catch (sendErr) {
+      status = 'fallido';
+      detail = sendErr && sendErr.message ? sendErr.message : String(sendErr);
+    }
+
+    const finalRow = [
+      pushId, dedupKey, sub.userId, sub.email, sub.subscriptionId, epHash,
+      String(params.appointmentId || ''), String(params.eventType || ''),
+      String(params.title || 'WES | Notificación'), String(params.body || 'Tienes una actualización en WES.'),
+      String(params.targetUrl || '/?openMessages=true'), status, "'" + nowStr, detail
+    ];
+    if (prev && prev.rowIdx > 0) {
+      logSheet.getRange(prev.rowIdx, 1, 1, 14).setValues([finalRow]);
+      existingByKey[dedupKey].status = status;
+    } else {
+      logSheet.appendRow(finalRow);
+      existingByKey[dedupKey] = { rowIdx: logSheet.getLastRow(), status: status };
+    }
+    deliveries.push({
+      pushId: pushId,
+      subscriptionId: sub.subscriptionId,
+      deviceType: sub.deviceType,
+      dedupKey: dedupKey,
+      status: status,
+      observedOnPhone: false,
+      detail: detail
+    });
+  }
+
+  return {
+    success: true,
+    sentCount: sentCount,
+    deliveries: deliveries
+  };
+}
+
+function buildDiscreetAppointmentPushCopy_(apt, eventType, role, leadHours) {
+  // Texto estrictamente discreto para pantalla bloqueada: sin dirección completa ni notas internas
+  const startStr = String(apt.confirmedStart || '').trim();
+  const parts = startStr.split(' ');
+  const datePart = parts[0] || '';
+  const timePart = parts[1] || '';
+  const whenLabel = (datePart && timePart) ? (datePart + ' a las ' + timePart) : (startStr || 'próximamente');
+  const targetUrl = '/?cita=' + encodeURIComponent(apt.id) + '#mis-citas';
+
+  if (eventType === 'RECORDATORIO') {
+    const hrsTxt = leadHours === 1 ? '1 hora' : (leadHours + ' horas');
+    return {
+      title: role === 'tecnico' ? 'Recordatorio técnico | WES' : 'Recordatorio de cita | WES',
+      body: 'Tienes un servicio programado en ' + hrsTxt + ' (' + whenLabel + '). Toca para ver los detalles.',
+      targetUrl: targetUrl
+    };
+  }
+  if (eventType === 'CONFIRMADA') {
+    return {
+      title: role === 'tecnico' ? 'Nueva cita asignada | WES' : 'Cita confirmada | WES',
+      body: role === 'tecnico'
+        ? ('Servicio asignado para ' + whenLabel + ' (' + apt.id + '). Toca para ver los detalles.')
+        : ('Tu servicio está programado para ' + whenLabel + '. Toca para ver los detalles.'),
+      targetUrl: targetUrl
+    };
+  }
+  if (eventType === 'REPROGRAMAR') {
+    return {
+      title: 'Cita reprogramada | WES',
+      body: 'Nuevo horario confirmado: ' + whenLabel + ' (' + apt.id + '). Toca para ver los detalles.',
+      targetUrl: targetUrl
+    };
+  }
+  return {
+    title: 'Cita cancelada | WES',
+    body: 'Tu cita ' + apt.id + ' fue cancelada. Toca para ver los detalles.',
+    targetUrl: targetUrl
+  };
+}
+
+function dispatchAppointmentPushNotifications_(apt, opts) {
+  const results = [];
+  const ev = String(opts.eventType || '').toUpperCase();
+  const ver = Number(opts.appointmentVersion || 1);
+  const sim = opts.simulatePushResult || '';
+
+  // Cliente
+  if (apt.clientEmail) {
+    const copyCli = buildDiscreetAppointmentPushCopy_(apt, ev, 'cliente', 0);
+    results.push({
+      role: 'cliente',
+      result: dispatchWebPushToUser_({
+        userId: apt.clientId,
+        userEmail: apt.clientEmail,
+        appointmentId: apt.id,
+        eventType: ev,
+        title: copyCli.title,
+        body: copyCli.body,
+        targetUrl: copyCli.targetUrl,
+        dedupKeyPrefix: 'push:' + apt.id + ':v' + ver + ':' + ev + ':cliente',
+        simulatePushResult: sim
+      })
+    });
+  }
+
+  // Técnico (evitar doble push si en pruebas cliente y técnico son exactamente el mismo usuario)
+  const techEmail = getTechnicianEmailById_(apt.technicianId);
+  if (techEmail && techEmail.toLowerCase() !== String(apt.clientEmail || '').toLowerCase()) {
+    const copyTech = buildDiscreetAppointmentPushCopy_(apt, ev, 'tecnico', 0);
+    results.push({
+      role: 'tecnico',
+      result: dispatchWebPushToUser_({
+        userId: apt.technicianId,
+        userEmail: techEmail,
+        appointmentId: apt.id,
+        eventType: ev,
+        title: copyTech.title,
+        body: copyTech.body,
+        targetUrl: copyTech.targetUrl,
+        dedupKeyPrefix: 'push:' + apt.id + ':v' + ver + ':' + ev + ':tecnico',
+        simulatePushResult: sim
+      })
+    });
+  }
+
+  return { success: true, dispatches: results };
+}
+
+function dispatchAppointmentReminderPush_(apt, role, leadHours, aptVersion, simMode) {
+  const targetEmail = role === 'tecnico' ? getTechnicianEmailById_(apt.technicianId) : apt.clientEmail;
+  const targetUid = role === 'tecnico' ? apt.technicianId : apt.clientId;
+  // Evitar doble push al mismo teléfono cuando en modo pruebas cliente y técnico son la misma cuenta
+  if (role === 'tecnico' && String(targetEmail || '').toLowerCase() === String(apt.clientEmail || '').toLowerCase()) {
+    return { success: true, skippedSameAccount: true };
+  }
+  const copy = buildDiscreetAppointmentPushCopy_(apt, 'RECORDATORIO', role, leadHours);
+  return dispatchWebPushToUser_({
+    userId: targetUid,
+    userEmail: targetEmail,
+    appointmentId: apt.id,
+    eventType: 'RECORDATORIO_' + leadHours + 'H',
+    title: copy.title,
+    body: copy.body,
+    targetUrl: copy.targetUrl,
+    dedupKeyPrefix: 'push:' + apt.id + ':v' + aptVersion + ':REM' + leadHours + 'H:' + role,
+    simulatePushResult: simMode || ''
+  });
+}
+
+// Endpoint que llama sw.js al despertar por un Push VAPID sin cuerpo, autenticado por el endpoint único del dispositivo
+function handlePullPendingPushForDevice(data) {
+  try {
+    const endpoint = String((data && data.endpoint) || '').trim();
+    if (!endpoint) return { success: false, message: 'Endpoint requerido.' };
+
+    // Confirmar que la suscripción está ACTIVA (nunca entregar si fue desvinculada/cerró sesión)
+    const subSheet = getPushSubscriptionsSheet_();
+    const subRows = subSheet.getDataRange().getValues();
+    let activeSubId = '';
+    for (let i = 1; i < subRows.length; i++) {
+      if (String(subRows[i][3] || '').trim() === endpoint && String(subRows[i][8] || '').toUpperCase().trim() === 'ACTIVO') {
+        activeSubId = String(subRows[i][0] || '').trim();
+        break;
+      }
+    }
+    if (!activeSubId) {
+      return { success: false, inactive: true, message: 'Suscripción inactiva o desvinculada.' };
+    }
+
+    const epHash = hashPushEndpoint_(endpoint);
+    const logSheet = getPushNotificationsLogSheet_();
+    const rows = logSheet.getDataRange().getValues();
+    const nowStr = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+
+    for (let i = rows.length - 1; i >= 1; i--) {
+      const rSubId = String(rows[i][4] || '').trim();
+      const rHash = String(rows[i][5] || '').trim();
+      const rStatus = String(rows[i][11] || '').trim();
+      if ((rSubId === activeSubId || rHash === epHash) && (rStatus === 'pendiente_entrega' || rStatus === 'envio_aceptado')) {
+        const notification = {
+          pushId: String(rows[i][0] || ''),
+          appointmentId: String(rows[i][6] || ''),
+          eventType: String(rows[i][7] || ''),
+          title: String(rows[i][8] || 'WES | Notificación'),
+          body: String(rows[i][9] || 'Tienes una actualización en WES.'),
+          url: String(rows[i][10] || '/?openMessages=true'),
+          tag: 'wes-apt-' + String(rows[i][6] || rows[i][0] || Date.now())
+        };
+        logSheet.getRange(i + 1, 12, 1, 3).setValues([['entregado_sw', "'" + nowStr, 'Leído por Service Worker del dispositivo (' + activeSubId + ').']]);
+        return { success: true, notification: notification };
+      }
+    }
+    return { success: true, notification: null };
+  } catch (err) {
+    return { success: false, message: 'Error consultando push pendiente: ' + err.message };
+  }
+}
+
+// Envío manual de prueba: estrictamente autenticado como administrador y restringido a ing.lmlh@gmail.com en modo pruebas
+function handleSendTestAppointmentPushAdmin(data, adminToken, userEmail) {
+  try {
+    const auth = verifyAdminAuthorization_(adminToken, userEmail);
+    if (!auth.authorized) {
+      return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado: solo administradores.' };
+    }
+    const cfg = getAppointmentsTestConfig_();
+    const allowedEmail = getAppointmentTestEmailRecipient_();
+    const targetEmail = cfg.testMode ? allowedEmail : String((data && data.userEmail) || allowedEmail).toLowerCase().trim();
+    const aptId = String((data && data.appointmentId) || 'PRUEBA-MANUAL').trim();
+    const title = String((data && data.title) || '[PRUEBA WES] Cita confirmada | WES').trim();
+    const body = String((data && data.body) || 'Notificación Push de prueba WES. Toca para abrir tu cita de forma segura.').trim();
+    const targetUrl = aptId !== 'PRUEBA-MANUAL'
+      ? ('/?cita=' + encodeURIComponent(aptId) + '#mis-citas')
+      : '/#mis-citas';
+    const dedupPrefix = String((data && data.dedupKeyPrefix) || ('push:manual:' + aptId + ':' + Date.now()));
+
+    return dispatchWebPushToUser_({
+      userId: String((data && data.userId) || 'USR-001'),
+      userEmail: targetEmail,
+      appointmentId: aptId,
+      eventType: 'PRUEBA_MANUAL',
+      title: title,
+      body: body,
+      targetUrl: targetUrl,
+      dedupKeyPrefix: dedupPrefix,
+      simulatePushResult: (data && data.simulatePushResult) || ''
+    });
+  } catch (err) {
+    return { success: false, message: 'Error enviando push de prueba: ' + err.message };
+  }
+}
+
+function handleGetPushNotificationsLogAdmin(data, adminToken, userEmail) {
+  try {
+    const auth = verifyAdminAuthorization_(adminToken, userEmail);
+    if (!auth.authorized) {
+      return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado.' };
+    }
+    const filterAptId = String((data && data.appointmentId) || '').trim();
+    const sheet = getPushNotificationsLogSheet_();
+    const rows = sheet.getDataRange().getValues();
+    const list = [];
+    for (let i = rows.length - 1; i >= 1; i--) {
+      const r = rows[i];
+      if (filterAptId && String(r[6] || '').trim() !== filterAptId) continue;
+      list.push({
+        pushId: String(r[0] || ''),
+        dedupKey: String(r[1] || ''),
+        userId: String(r[2] || ''),
+        email: String(r[3] || ''),
+        subscriptionId: String(r[4] || ''),
+        appointmentId: String(r[6] || ''),
+        eventType: String(r[7] || ''),
+        title: String(r[8] || ''),
+        body: String(r[9] || ''),
+        targetUrl: String(r[10] || ''),
+        status: String(r[11] || ''),
+        createdAt: formatAppointmentDateCell_(r[12], 'yyyy-MM-dd HH:mm:ss'),
+        detail: String(r[13] || '')
+      });
+    }
+    return { success: true, count: list.length, logs: list.slice(0, 50) };
+  } catch (err) {
+    return { success: false, message: 'Error consultando log Push: ' + err.message };
+  }
+}
