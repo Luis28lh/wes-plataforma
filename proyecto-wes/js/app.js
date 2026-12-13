@@ -6138,47 +6138,83 @@ const UserMessagesService = (function() {
     return localStorage.getItem(PUSH_LOCAL_KEY) === 'true' && Notification.permission === 'granted';
   }
 
+  function isIosNeedsPwaInstall() {
+    const ua = navigator.userAgent || '';
+    const isIos = /iPhone|iPad|iPod/i.test(ua);
+    const isStandalone = Boolean(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+    return isIos && !isStandalone;
+  }
+
   function updatePushUI() {
     const profileBtn = document.getElementById('profile-push-toggle-btn');
     const profileText = document.getElementById('profile-push-btn-text');
     const profileHint = document.getElementById('profile-push-status-hint');
     const modalLabel = document.getElementById('user-messages-push-label');
     const modalBtn = document.getElementById('user-messages-push-btn');
+    const settingsBtn = document.getElementById('settings-push-toggle-btn');
 
-    const supported = checkPushSupport();
-    if (!supported) {
-      if (profileText) profileText.textContent = 'Notificaciones no admitidas en este navegador';
-      if (profileHint) profileHint.textContent = 'Tu navegador actual no admite Web Push. Puedes añadir la app a tu pantalla de inicio.';
-      if (modalLabel) modalLabel.innerHTML = 'Notificaciones: <span class="text-slate-400">No admitidas</span>';
+    const user = typeof UserAuth !== 'undefined' ? UserAuth.getCurrentUser() : null;
+    if (!user || !user.email) {
+      if (modalLabel) modalLabel.innerHTML = 'Inicia sesión para activar notificaciones en este dispositivo.';
       if (modalBtn) modalBtn.classList.add('hidden');
       return;
     }
 
-    const granted = Notification.permission === 'granted';
+    const iosNeedsInstall = isIosNeedsPwaInstall();
+    const supported = checkPushSupport();
+    if (iosNeedsInstall || !supported) {
+      const instr = iosNeedsInstall
+        ? 'En iPhone/iPad (iOS 16.4+): toca Compartir → «Agregar a pantalla de inicio» y abre WES desde ese ícono para activar notificaciones.'
+        : 'Este navegador no admite Web Push. Instala la app WES o usa Chrome/Edge/Safari actualizado.';
+      if (profileText) profileText.textContent = iosNeedsInstall ? 'Instala la app para activar notificaciones' : 'Notificaciones no admitidas aquí';
+      if (profileHint) profileHint.textContent = instr;
+      if (modalLabel) modalLabel.innerHTML = `<span class="text-amber-700 leading-tight block">${instr}</span>`;
+      if (modalBtn) modalBtn.classList.add('hidden');
+      return;
+    }
+
+    if (modalBtn) modalBtn.classList.remove('hidden');
+
+    const perm = Notification.permission;
+    if (perm === 'denied') {
+      const deniedMsg = 'Permiso bloqueado en el navegador. Toca el ícono de candado/ajustes junto a la dirección → Notificaciones → Permitir y recarga.';
+      if (profileText) profileText.innerHTML = '<i class="fas fa-ban text-rose-500 mr-1"></i>Permiso de notificaciones bloqueado';
+      if (profileHint) profileHint.textContent = deniedMsg;
+      if (modalLabel) modalLabel.innerHTML = `<span class="text-rose-700 leading-tight block">${deniedMsg}</span>`;
+      if (modalBtn) {
+        modalBtn.textContent = 'Cómo habilitar';
+        modalBtn.className = 'px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[10px] font-bold shrink-0 transition';
+      }
+      return;
+    }
+
+    const granted = perm === 'granted';
     const active = isPushSubscribed();
 
     if (granted && active) {
       if (profileBtn) {
         profileBtn.className = 'w-full py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 shadow-xs';
       }
-      if (profileText) profileText.innerHTML = '<i class="fas fa-check-circle text-emerald-600 mr-1"></i>Notificaciones Push Activas';
-      if (profileHint) profileHint.textContent = 'Tu dispositivo recibirá avisos discretos cuando WES te envíe un mensaje.';
-      if (modalLabel) modalLabel.innerHTML = 'Notificaciones: <strong class="text-emerald-700">Activadas en este equipo</strong>';
+      if (profileText) profileText.innerHTML = '<i class="fas fa-check-circle text-emerald-600 mr-1"></i>Notificaciones activas en este dispositivo';
+      if (profileHint) profileHint.textContent = 'Dispositivo vinculado a tu cuenta autenticada. Puedes desactivarlas cuando quieras.';
+      if (modalLabel) modalLabel.innerHTML = 'Notificaciones: <strong class="text-emerald-700">Activadas en este dispositivo</strong>';
       if (modalBtn) {
         modalBtn.textContent = 'Desactivar';
         modalBtn.className = 'px-2.5 py-1 bg-slate-100 hover:bg-rose-50 text-rose-600 border border-slate-300 rounded-lg text-[10px] font-bold shrink-0 transition';
       }
+      if (settingsBtn) settingsBtn.textContent = 'Notificaciones activas · Desactivar';
     } else {
       if (profileBtn) {
         profileBtn.className = 'w-full py-2.5 bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 text-blue-900 border border-blue-200 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 shadow-xs';
       }
-      if (profileText) profileText.innerHTML = '<i class="fas fa-bell text-amber-500 mr-1"></i>Activar Notificaciones Push';
-      if (profileHint) profileHint.textContent = 'Recibe avisos discretos de mensajes directos y cotizaciones en tu teléfono.';
-      if (modalLabel) modalLabel.innerHTML = 'Notificaciones en este navegador: <span class="text-slate-500">Inactivas</span>';
+      if (profileText) profileText.innerHTML = '<i class="fas fa-bell text-amber-500 mr-1"></i>Activar notificaciones';
+      if (profileHint) profileHint.textContent = 'Activa avisos discretos en este dispositivo vinculados a tu cuenta WES.';
+      if (modalLabel) modalLabel.innerHTML = 'Notificaciones en este dispositivo: <span class="text-slate-500">Inactivas</span>';
       if (modalBtn) {
-        modalBtn.textContent = 'Activar';
-        modalBtn.className = 'px-2.5 py-1 bg-wes-blue hover:bg-wes-dark text-white border border-wes-blue rounded-lg text-[10px] font-bold shrink-0 transition shadow-xs';
+        modalBtn.textContent = 'Activar notificaciones';
+        modalBtn.className = 'px-2.5 py-1.5 bg-wes-blue hover:bg-wes-dark text-white border border-wes-blue rounded-lg text-[10px] font-bold shrink-0 transition shadow-xs';
       }
+      if (settingsBtn) settingsBtn.textContent = 'Activar notificaciones';
     }
   }
 
@@ -6196,14 +6232,24 @@ const UserMessagesService = (function() {
   }
 
   async function togglePushSubscriptionFromProfile() {
+    if (isIosNeedsPwaInstall()) {
+      alert('En iPhone/iPad (iOS 16.4 o superior): primero toca el botón Compartir de Safari → «Agregar a pantalla de inicio», y luego abre WES desde ese ícono para activar notificaciones.');
+      return;
+    }
     if (!checkPushSupport()) {
-      alert('Tu navegador no es compatible con Notificaciones Web Push estándar. En iPhone asegúrate de tener la app añadida a la Pantalla de Inicio en iOS 16.4 o superior.');
+      alert('Tu navegador no es compatible con Notificaciones Web Push estándar. Instala la aplicación WES o abre desde Chrome, Edge o Safari actualizado.');
       return;
     }
 
     const user = typeof UserAuth !== 'undefined' ? UserAuth.getCurrentUser() : null;
     if (!user || !user.email) {
-      alert('Debes iniciar sesión con tu correo para vincular las notificaciones de este dispositivo.');
+      alert('Debes iniciar sesión con tu cuenta WES para activar notificaciones en este dispositivo.');
+      return;
+    }
+
+    if (Notification.permission === 'denied') {
+      alert('Las notificaciones están bloqueadas en tu navegador.\n\nPara habilitarlas:\n1. Toca el ícono de candado o ajustes junto a la dirección web.\n2. Entra a Permisos / Notificaciones y elige «Permitir».\n3. Recarga la página y pulsa «Activar notificaciones» nuevamente.');
+      updatePushUI();
       return;
     }
 
@@ -6212,8 +6258,8 @@ const UserMessagesService = (function() {
       if (!confirmDeact) return;
 
       try {
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.getSubscription();
+        const reg = await navigator.serviceWorker.getRegistration();
+        const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
         if (sub) {
           const endpoint = sub.endpoint;
           await sub.unsubscribe();
@@ -6231,38 +6277,26 @@ const UserMessagesService = (function() {
       localStorage.removeItem(PUSH_LOCAL_KEY);
       localStorage.removeItem('wes_push_vapid_pub');
       updatePushUI();
+      renderMessages();
       if (typeof renderAppointmentsPushBanner === 'function') renderAppointmentsPushBanner(user);
-      if (window.showToast) window.showToast('Notificaciones push desactivadas en este dispositivo.', 'info');
+      if (window.showToast) window.showToast('Notificaciones desactivadas en este dispositivo.', 'info');
       return;
     }
-
-    // Verificar primero en el servidor que la cuenta está autorizada y obtener clave VAPID pública real
-    let pushCfg;
-    try {
-      pushCfg = await fetchPushPublicConfig(user.email);
-    } catch (cfgErr) {
-      alert('No se pudo consultar la configuración Push del servidor. Intenta de nuevo.');
-      return;
-    }
-    if (!pushCfg || !pushCfg.success || !pushCfg.pushAllowedForUser) {
-      alert('Las notificaciones Push de citas están en fase de pruebas privadas y aún no están habilitadas para esta cuenta.');
-      return;
-    }
-    if (!pushCfg.configured || !pushCfg.vapidPublicKey) {
-      alert('El servidor aún no tiene configurada la clave pública VAPID.');
-      return;
-    }
-
-    const confirmAct = confirm('WES solicitará permiso para enviarte notificaciones push discretas sobre tus citas (confirmaciones, reprogramaciones, cancelaciones y recordatorios).\n\n¿Deseas activar las notificaciones ahora?');
-    if (!confirmAct) return;
 
     try {
+      // Solicitar el permiso directamente desde el clic del usuario (requerido por Safari/iOS y Chrome)
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
-        alert('Has rechazado las notificaciones o están bloqueadas en tu navegador. Puedes habilitarlas en la configuración de permisos del sitio. Seguirás recibiendo correo y Avisos internos.');
+        alert('No se concedió el permiso de notificaciones. Si lo bloqueaste, puedes habilitarlo desde el ícono de candado/ajustes del navegador → Notificaciones → Permitir.');
         updatePushUI();
         if (typeof renderAppointmentsPushBanner === 'function') renderAppointmentsPushBanner(user);
         return;
+      }
+
+      // Obtener clave VAPID pública oficial desde el servidor
+      const pushCfg = await fetchPushPublicConfig(user.email);
+      if (!pushCfg || !pushCfg.success || !pushCfg.configured || !pushCfg.vapidPublicKey) {
+        throw new Error('El servidor no devolvió una configuración VAPID válida.');
       }
 
       let reg = await navigator.serviceWorker.getRegistration();
@@ -6273,7 +6307,6 @@ const UserMessagesService = (function() {
       let sub = await reg.pushManager.getSubscription();
       const prevPubKey = localStorage.getItem('wes_push_vapid_pub') || '';
 
-      // Si había una suscripción previa con otra clave (p. ej. dummyKey anterior), renovarla con la clave VAPID real
       if (sub && prevPubKey !== pushCfg.vapidPublicKey) {
         try { await sub.unsubscribe(); } catch (unsubErr) {}
         sub = null;
@@ -6300,6 +6333,7 @@ const UserMessagesService = (function() {
         deviceType: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop'
       };
 
+      // Confirmar activación ÚNICAMENTE después de guardar la suscripción en el servidor
       const res = await fetch(BACKEND_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -6311,24 +6345,25 @@ const UserMessagesService = (function() {
       });
       const saveJson = await res.json();
       if (!saveJson || !saveJson.success) {
-        throw new Error((saveJson && saveJson.message) || 'El servidor no confirmó el registro de la suscripción.');
+        throw new Error((saveJson && saveJson.message) || 'El servidor no confirmó el guardado de la suscripción.');
       }
 
       localStorage.setItem(PUSH_LOCAL_KEY, 'true');
       localStorage.setItem('wes_push_vapid_pub', pushCfg.vapidPublicKey);
       updatePushUI();
+      renderMessages();
       if (typeof renderAppointmentsPushBanner === 'function') renderAppointmentsPushBanner(user);
       if (window.showToast) {
-        window.showToast('Notificaciones Push vinculadas a tu cuenta verificada en este dispositivo.', 'success');
+        window.showToast('Notificaciones activadas y vinculadas a tu cuenta WES en este dispositivo.', 'success');
       } else {
-        alert('Notificaciones Push vinculadas exitosamente.');
+        alert('Notificaciones activadas y guardadas en el servidor.');
       }
     } catch (err) {
       console.warn('[UserMessages] Error activando push:', err);
       localStorage.removeItem(PUSH_LOCAL_KEY);
       updatePushUI();
       if (typeof renderAppointmentsPushBanner === 'function') renderAppointmentsPushBanner(user);
-      alert('No se pudieron activar las notificaciones Push: ' + (err && err.message ? err.message : 'Error del navegador'));
+      alert('No se pudieron activar las notificaciones: ' + (err && err.message ? err.message : 'Error del navegador'));
     }
   }
 
@@ -6387,11 +6422,21 @@ const UserMessagesService = (function() {
       if (currentTab === 'read') emptyText = 'Aún no tienes mensajes en el listado de leídos.';
       if (currentTab === 'archived') emptyText = 'No tienes mensajes archivados.';
 
+      const showEmptyPushCta = !isPushSubscribed() && checkPushSupport() && !isIosNeedsPwaInstall() && Notification.permission !== 'denied';
       list.innerHTML = `
-        <div class="p-8 text-center text-slate-400 text-xs">
-          <i class="fas fa-envelope-open text-3xl mb-2 text-slate-300 block"></i>
-          <span class="font-medium text-slate-600 block">${emptyText}</span>
-          <span class="text-[11px] text-slate-400 mt-1 block">Cualquier respuesta o notificación de WES aparecerá aquí.</span>
+        <div class="p-8 text-center text-slate-400 text-xs space-y-3">
+          <i class="fas fa-envelope-open text-3xl text-slate-300 block"></i>
+          <div>
+            <span class="font-medium text-slate-600 block">${emptyText}</span>
+            <span class="text-[11px] text-slate-400 mt-1 block">Cualquier respuesta o notificación de WES aparecerá aquí.</span>
+          </div>
+          ${showEmptyPushCta ? `
+            <div class="pt-2">
+              <button type="button" onclick="UserMessagesService.togglePushSubscriptionFromProfile()" class="px-4 py-2 bg-wes-blue hover:bg-wes-dark text-white rounded-xl text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+                <i class="fas fa-bell"></i><span>Activar notificaciones</span>
+              </button>
+            </div>
+          ` : ''}
         </div>
       `;
       return;
@@ -7745,8 +7790,8 @@ async function renderAppointmentsPushBanner(userArg) {
       body: JSON.stringify({ action: 'get_push_public_config', userEmail: user.email })
     });
     const cfg = await resp.json();
-    // En modo pruebas, ocultar completamente para cuentas no autorizadas
-    if (!cfg || !cfg.success || !cfg.pushAllowedForUser || !cfg.configured) {
+    // En modo pruebas de Citas, mantener separado el banner específico de citas para cuentas autorizadas
+    if (!cfg || !cfg.success || !cfg.appointmentsPushAllowedForUser || !cfg.configured) {
       banner.innerHTML = '';
       return;
     }

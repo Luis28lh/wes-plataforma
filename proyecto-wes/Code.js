@@ -2236,17 +2236,8 @@ function savePushSubscriptionHandler(data, sessionUserEmail) {
       return { success: false, unauthorized: true, message: (verified && verified.message) || 'Debes iniciar sesión con una cuenta WES verificada para activar notificaciones.' };
     }
 
-    // En modo pruebas de Citas/Push, permitir suscripción Push únicamente a la cuenta autorizada (ing.lmlh@gmail.com)
-    const cfg = getAppointmentsTestConfig_();
-    const allowedPushEmail = getAppointmentTestEmailRecipient_();
-    if (cfg.testMode && verified.email !== allowedPushEmail) {
-      return {
-        success: false,
-        unauthorized: true,
-        testModeBlocked: true,
-        message: 'Las notificaciones Push están en fase de pruebas privadas y aún no están habilitadas para otras cuentas.'
-      };
-    }
+    // Suscripción Push voluntaria habilitada para cualquier cliente autenticado (desacoplada del modo pruebas de Citas).
+    // El envío automático de Citas y envíos masivos siguen restringidos por separado.
 
     const sheet = getPushSubscriptionsSheet_();
     const rows = sheet.getDataRange().getValues();
@@ -9374,11 +9365,14 @@ function handleGetPushPublicConfig(userEmail) {
     const cfg = getAppointmentsTestConfig_();
     const allowedEmail = getAppointmentTestEmailRecipient_();
     const cleanEmail = String(userEmail || '').toLowerCase().trim();
-    const pushAllowedForUser = cfg.testMode
+    // Suscripción general voluntaria habilitada para cualquier cliente autenticado
+    const pushSubscriptionAllowed = Boolean(cleanEmail);
+    // Restricción del módulo de Citas separada de la suscripción Push general
+    const appointmentsPushAllowedForUser = cfg.testMode
       ? Boolean(cleanEmail && cleanEmail === allowedEmail)
       : Boolean(cleanEmail);
     let activeDevices = 0;
-    if (cleanEmail && pushAllowedForUser) {
+    if (cleanEmail) {
       activeDevices = countActivePushDevicesForUser_('', cleanEmail);
     }
     return {
@@ -9386,7 +9380,9 @@ function handleGetPushPublicConfig(userEmail) {
       configured: vapid.configured,
       vapidPublicKey: vapid.configured ? vapid.publicKey : '',
       testMode: cfg.testMode,
-      pushAllowedForUser: pushAllowedForUser,
+      pushAllowedForUser: pushSubscriptionAllowed,
+      pushSubscriptionAllowed: pushSubscriptionAllowed,
+      appointmentsPushAllowedForUser: appointmentsPushAllowedForUser,
       activeDevicesCount: activeDevices
     };
   } catch (err) {
