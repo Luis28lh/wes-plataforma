@@ -2229,11 +2229,19 @@ function savePushSubscriptionHandler(data, sessionUserEmail) {
       return { success: false, message: 'Datos de suscripción incompletos.' };
     }
 
-    // Validación estricta de identidad en servidor: nunca vincular solo por correo sin cuenta verificada
-    const authEmail = String(sessionUserEmail || data.email || '').toLowerCase().trim();
-    const verified = resolveVerifiedAppointmentClient_(authEmail, data.userId || '', '', '');
+    // Validación estricta de identidad en servidor: requiere sesión autenticada (userEmail en payload) y cuenta registrada o ID de sesión verificado
+    const sessionEmail = String(sessionUserEmail || '').toLowerCase().trim();
+    const bodyEmail = String(data.email || '').toLowerCase().trim();
+    const providedUid = String(data.userId || '').trim();
+    if (!sessionEmail || (bodyEmail && bodyEmail !== sessionEmail)) {
+      return { success: false, unauthorized: true, message: 'Sesión autenticada requerida para vincular notificaciones Push.' };
+    }
+    const verified = resolveVerifiedAppointmentClient_(sessionEmail, providedUid, '', '');
     if (!verified || !verified.valid) {
       return { success: false, unauthorized: true, message: (verified && verified.message) || 'Debes iniciar sesión con una cuenta WES verificada para activar notificaciones.' };
+    }
+    if (!verified.foundInSheet && sessionEmail !== 'ing.lmlh@gmail.com' && !providedUid) {
+      return { success: false, unauthorized: true, message: 'No se pudo verificar una cuenta autenticada válida para vincular este dispositivo.' };
     }
 
     // Suscripción Push voluntaria habilitada para cualquier cliente autenticado (desacoplada del modo pruebas de Citas).
