@@ -3098,51 +3098,122 @@ function sendUserDirectMessageHandler(data, adminToken, userEmail) {
     }
 
     const sheet = getCustomerMessagesSheet_();
-    const id = 'MSG-' + Utilities.formatDate(new Date(), 'GMT-4', 'yyyyMMdd-HHmmss');
-    const now = Utilities.formatDate(new Date(), 'GMT-4', 'yyyy-MM-dd HH:mm:ss');
+    const now = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
     const sender = data.sender || 'Ing. Luis Lizardo · WES';
-
-    const targetUserId = data.targetUserId || '';
+    const targetUserId = String(data.targetUserId || '').trim();
     const targetEmail = String(data.targetEmail).toLowerCase().trim();
+    const subjectStr = String(data.subject || 'Mensaje de WES').trim();
+    const contentStr = String(data.content || '').trim();
+    const dedupTag = String(data.dedupKey || '').trim();
 
+    // Evitar duplicados si se reintenta exactamente el mismo aviso reciente al mismo usuario
+    const existingRows = sheet.getDataRange().getValues();
+    for (let i = existingRows.length - 1; i >= 1; i--) {
+      const rEmail = String(existingRows[i][2] || '').toLowerCase().trim();
+      const rSubj = String(existingRows[i][4] || '').trim();
+      const rContent = String(existingRows[i][5] || '').trim();
+      if (rEmail === targetEmail && rSubj === subjectStr && rContent === contentStr) {
+        return {
+          success: true,
+          duplicateSkipped: true,
+          messageId: String(existingRows[i][0] || ''),
+          targetUserId: String(existingRows[i][8] || targetUserId),
+          targetEmail: targetEmail,
+          message: 'Aviso ya registrado previamente para ' + targetEmail + ' (duplicado evitado).'
+        };
+      }
+    }
+
+    const id = 'MSG-' + Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyyMMdd-HHmmss');
     sheet.appendRow([
       id,
       now,
       targetEmail,
       sender,
-      data.subject || 'Mensaje de WES',
-      data.content.trim(),
+      subjectStr,
+      contentStr,
       data.suggestedPrompt || 'Hola, deseo consultar sobre este mensaje.',
       'NO_LEIDO',
       targetUserId // Columna 9: ID permanente del usuario
     ]);
 
-    // Registrar aviso Push si el usuario tiene dispositivos registrados
+    // Verificar dispositivos Push activos y enviar una única notificación si está autorizado y activo
     let pushCount = 0;
+    let pushStatus = 'no_solicitado';
+    let pushDetail = '';
+    let pushResult = null;
     try {
       pushCount = countActivePushDevicesForUser_(targetUserId, targetEmail);
-    } catch(pErr) {}
+      if (data.sendPushIfActive) {
+        if (pushCount > 0) {
+          pushResult = dispatchWebPushToUser_({
+            userId: targetUserId,
+            userEmail: targetEmail,
+            appointmentId: '',
+            eventType: 'AVISO_DIRECTO_PRUEBA',
+            title: subjectStr,
+            body: contentStr.split('\n')[0] || 'Tienes un nuevo aviso en WES.',
+            targetUrl: '/?openMessages=true',
+            dedupKeyPrefix: dedupTag || ('push:direct:' + id),
+            allowExplicitAdminTarget: true
+          });
+          pushStatus = (pushResult && pushResult.sentCount > 0) ? 'envio_aceptado' : 'fallido';
+          pushDetail = pushResult ? JSON.stringify(pushResult.deliveries || []) : 'Sin respuesta Push.';
+        } else {
+          pushStatus = 'sin_suscripcion_activa';
+          pushDetail = 'La cuenta no tiene suscripciones Push activas en Push_Subscriptions.';
+        }
+      }
+    } catch (pErr) {
+      pushStatus = 'fallido';
+      pushDetail = pErr && pErr.message ? pErr.message : String(pErr);
+    }
 
-    // Opcional: Notificar por correo al cliente si tiene habilitado envío
-    if (data.sendEmailCopy && data.targetEmail.includes('@')) {
+    // Notificar por correo electrónico cuando se solicita explícitamente
+    let emailStatus = 'no_solicitado';
+    let emailDetail = '';
+    if (data.sendEmailCopy && targetEmail.includes('@')) {
       try {
-        MailApp.sendEmail({
-          to: data.targetEmail,
-          subject: data.subject || 'Mensaje de Warn Electrical Services (WES)',
-          htmlBody: '<div style="font-family:Arial,sans-serif;padding:20px;border:1px solid #e2e8f0;border-radius:10px;">' +
-                    '<h3 style="color:#0D2A5C;">Warn Electrical Services (WES)</h3>' +
-                    '<p>Tienes un nuevo mensaje directo de nuestro equipo:</p>' +
-                    '<blockquote style="background:#f8fafc;padding:12px;border-left:4px solid #0D2A5C;">' + data.content + '</blockquote>' +
-                    '<p>Puedes acceder a la plataforma para interactuar con nosotros o con nuestro asistente virtual Sofía.</p>' +
-                    '</div>'
-        });
-      } catch (mErr) {}
+        const htmlContent = contentStr
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/\n/g, '<br>');
+        const sendRes = sendTransactionalEmail_(
+          targetEmail,
+          subjectStr,
+          contentStr,
+          '<div style="font-family:Arial,sans-serif;padding:20px;border:1px solid #e2e8f0;border-radius:10px;max-width:560px;">' +
+          '<h3 style="color:#0D2A5C;margin-top:0;">Warn Electrical Services (WES)</h3>' +
+          '<div style="background:#f8fafc;padding:14px;border-left:4px solid #0D2A5C;line-height:1.5;color:#1e293b;">' + htmlContent + '</div>' +
+          '<p style="font-size:12px;color:#64748b;margin-top:14px;">También puedes consultar este aviso dentro de WES en la sección «Avisos».</p>' +
+          '</div>'
+        );
+        if (sendRes && (sendRes.success || sendRes.sent)) {
+          emailStatus = 'aceptado_por_proveedor';
+          emailDetail = 'Aceptado por ' + (sendRes.provider || 'GmailApp') + ' hacia ' + targetEmail + ' (recepción en bandeja pendiente de comprobación humana).';
+        } else {
+          emailStatus = 'fallido';
+          emailDetail = (sendRes && sendRes.error) || 'El proveedor rechazó el envío.';
+        }
+      } catch (mErr) {
+        emailStatus = 'fallido';
+        emailDetail = mErr && mErr.message ? mErr.message : String(mErr);
+      }
     }
 
     return {
       success: true,
-      message: 'Mensaje enviado exitosamente a ' + data.targetEmail,
-      messageId: id
+      message: 'Mensaje procesado para ' + targetEmail,
+      messageId: id,
+      targetUserId: targetUserId,
+      targetEmail: targetEmail,
+      emailStatus: emailStatus,
+      emailDetail: emailDetail,
+      pushDevicesCount: pushCount,
+      pushStatus: pushStatus,
+      pushDetail: pushDetail,
+      pushResult: pushResult
     };
   } catch (err) {
     return { success: false, message: 'Error enviando mensaje: ' + err.toString() };
@@ -9460,8 +9531,8 @@ function dispatchWebPushToUser_(params) {
   const targetEmail = String(params.userEmail || '').toLowerCase().trim();
   const targetUserId = String(params.userId || '').trim();
 
-  // Blindaje estricto en modo pruebas: Push únicamente a ing.lmlh@gmail.com
-  if (cfg.testMode && targetEmail !== allowedTestEmail) {
+  // Blindaje estricto en modo pruebas: Push únicamente a ing.lmlh@gmail.com (salvo envío puntual explícitamente autorizado por admin)
+  if (cfg.testMode && targetEmail !== allowedTestEmail && !params.allowExplicitAdminTarget) {
     return {
       success: true,
       skippedTestMode: true,
