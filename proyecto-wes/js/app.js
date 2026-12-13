@@ -6265,7 +6265,11 @@ const UserMessagesService = (function() {
         return;
       }
 
-      const reg = await navigator.serviceWorker.ready;
+      let reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) {
+        reg = await navigator.serviceWorker.register('sw.js');
+      }
+      reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
       const prevPubKey = localStorage.getItem('wes_push_vapid_pub') || '';
 
@@ -7759,9 +7763,11 @@ async function renderAppointmentsPushBanner(userArg) {
     const perm = Notification.permission;
     let hasSub = false;
     try {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
-      hasSub = Boolean(sub && localStorage.getItem('wes_push_subscription_active') === 'true');
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && reg.pushManager) {
+        const sub = await reg.pushManager.getSubscription();
+        hasSub = Boolean(sub && localStorage.getItem('wes_push_subscription_active') === 'true');
+      }
     } catch (e) {}
 
     if (perm === 'denied') {
