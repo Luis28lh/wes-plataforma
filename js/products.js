@@ -12170,8 +12170,9 @@ const INITIAL_PRODUCTS = [
 ];
 
 const StorageService = {
+  CATALOG_VERSION_KEY: 'wes_products_v35_catalog',
   getProducts: function() {
-    const versionKey = 'wes_products_v35_catalog';
+    const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
@@ -12363,7 +12364,7 @@ const StorageService = {
   saveProducts: function(products) {
     if (typeof localStorage !== 'undefined') {
       try {
-        localStorage.setItem('wes_products_v34_catalog', JSON.stringify(products));
+        localStorage.setItem(this.CATALOG_VERSION_KEY, JSON.stringify(products));
         localStorage.setItem('wes_custom_products', JSON.stringify(products));
       } catch (e) {}
     }

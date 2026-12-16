@@ -115,7 +115,8 @@ function initApp() {
 
   // Reaccionar inmediatamente si el administrador actualiza precios en otra pestaña
   window.addEventListener('storage', (e) => {
-    if (e.key === 'wes_catalog_price_updated_at' || e.key === 'wes_products_v34_catalog') {
+    const activeCatalogKey = (typeof StorageService !== 'undefined' && StorageService.CATALOG_VERSION_KEY) || 'wes_products_v35_catalog';
+    if (e.key === 'wes_catalog_price_updated_at' || e.key === activeCatalogKey) {
       renderProducts();
       if (typeof renderHomeFeaturedProducts === 'function') {
         renderHomeFeaturedProducts();
