@@ -121,6 +121,10 @@ function doPost(e) {
         response = listRegisteredClientsAdminHandler(payload.adminToken, payload.userEmail);
         break;
 
+      case 'reconcile_verified_clients_admin':
+        response = handleReconcileVerifiedClientsAdmin(payload.adminToken, payload.userEmail);
+        break;
+
       case 'update_client_admin':
         response = updateClientAdminHandler(payload.data, payload.adminToken, payload.userEmail);
         break;
@@ -2367,6 +2371,187 @@ function countActivePushDevicesForUser_(userId, userEmail) {
  * GESTIÓN DE USUARIOS REGISTRADOS PARA EL PANEL ADMINISTRATIVO
  * =========================================================================
  */
+function classifyDirectoryAccount_(email, role, isEmployee) {
+  const e = String(email || '').toLowerCase().trim();
+  const r = String(role || 'cliente').toLowerCase().trim();
+  const testEmails = ['operaciones.qa.6822@wes.com.do', 'warnelectrical@gmail.com', 'wes.inform@gmail.com'];
+  const internalEmails = ['ing.lmlh@gmail.com', 'admin@wes.com.do', 'soporte@wes.com.do', 'cotizaciones@wes.com.do', 'tienda@wes.com.do'];
+  const internalRoles = ['propietario', 'administrador', 'tecnico_interno', 'tecnico_externo', 'gestor_soporte', 'gestor_cotizaciones', 'gestor_tienda'];
+  if (testEmails.indexOf(e) !== -1 || e.indexOf('.qa.') !== -1) {
+    return 'prueba';
+  }
+  if (isEmployee || internalEmails.indexOf(e) !== -1 || internalRoles.indexOf(r) !== -1) {
+    return 'personal_interno';
+  }
+  return 'cliente';
+}
+
+function getPushDirectorySummary_() {
+  try {
+    const sheet = getPushSubscriptionsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    const activeUsers = {};
+    let activeDevices = 0;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][8] || '').toUpperCase().trim() === 'ACTIVO') {
+        activeDevices++;
+        const uKey = String(rows[i][2] || rows[i][1] || '').toLowerCase().trim();
+        if (uKey) activeUsers[uKey] = true;
+      }
+    }
+    return { activeUsersCount: Object.keys(activeUsers).length, activeDevicesCount: activeDevices };
+  } catch (e) {
+    return { activeUsersCount: 0, activeDevicesCount: 0 };
+  }
+}
+
+function reconcileVerifiedOtpUsersToClientsSheet_() {
+  const lock = LockService.getScriptLock();
+  let hasLock = false;
+  try {
+    hasLock = lock.tryLock(8000);
+    if (!hasLock) return { reconciled: [], skipped: 0, message: 'Servidor ocupado.' };
+
+    const clientSheet = getClientsSheet_();
+    const clientRows = clientSheet.getDataRange().getValues();
+    const existingByEmail = {};
+    for (let i = 1; i < clientRows.length; i++) {
+      const em = String(clientRows[i][2] || '').toLowerCase().trim();
+      if (em) existingByEmail[em] = { rowNum: i + 1, row: clientRows[i] };
+    }
+
+    // Recopilar únicamente correos con OTP realmente CONSUMIDO en Auth_OTP_Tokens (verificación real de identidad)
+    const otpSheet = getOtpSheet_();
+    const otpRows = otpSheet.getDataRange().getValues();
+    const verifiedByEmail = {};
+    for (let i = 1; i < otpRows.length; i++) {
+      const em = String(otpRows[i][1] || '').toLowerCase().trim();
+      const st = String(otpRows[i][9] || '').toUpperCase().trim();
+      if (!em || st !== 'CONSUMIDO') continue;
+      const consumedVal = otpRows[i][8] || otpRows[i][6];
+      const dt = consumedVal ? new Date(consumedVal) : null;
+      const ms = (dt && !isNaN(dt.getTime())) ? dt.getTime() : 0;
+      if (!verifiedByEmail[em]) {
+        verifiedByEmail[em] = { email: em, firstMs: ms, lastMs: ms, count: 1 };
+      } else {
+        verifiedByEmail[em].count++;
+        if (ms > 0 && (verifiedByEmail[em].firstMs === 0 || ms < verifiedByEmail[em].firstMs)) verifiedByEmail[em].firstMs = ms;
+        if (ms > verifiedByEmail[em].lastMs) verifiedByEmail[em].lastMs = ms;
+      }
+    }
+
+    // Buscar IDs previos existentes en Customer_Messages para preservar relaciones intactas (p. ej. WES-CLI-solvianta01)
+    const preservedIdByEmail = {};
+    try {
+      const msgSheet = getCustomerMessagesSheet_();
+      const msgRows = msgSheet.getDataRange().getValues();
+      for (let i = 1; i < msgRows.length; i++) {
+        const mEm = String(msgRows[i][2] || '').toLowerCase().trim();
+        const mUid = String(msgRows[i][8] || '').trim();
+        if (mEm && mUid && !preservedIdByEmail[mEm]) preservedIdByEmail[mEm] = mUid;
+      }
+    } catch (e) {}
+
+    // Buscar nombres/teléfonos reales en Cotizaciones si existen
+    const quoteInfoByEmail = {};
+    try {
+      const ss = getOrCreateDatabase();
+      const qSheet = ss.getSheetByName('Cotizaciones');
+      if (qSheet) {
+        const qRows = qSheet.getDataRange().getValues();
+        for (let i = 1; i < qRows.length; i++) {
+          const qEm = String(qRows[i][3] || '').toLowerCase().trim();
+          if (qEm && !quoteInfoByEmail[qEm]) {
+            quoteInfoByEmail[qEm] = {
+              name: String(qRows[i][2] || '').trim(),
+              phone: String(qRows[i][4] || '').trim()
+            };
+          }
+        }
+      }
+    } catch (e) {}
+
+    const reconciled = [];
+    const updatedLastLogin = [];
+    Object.keys(verifiedByEmail).forEach(function(em) {
+      const info = verifiedByEmail[em];
+      const firstStr = info.firstMs > 0
+        ? Utilities.formatDate(new Date(info.firstMs), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss')
+        : Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+      const lastStr = info.lastMs > 0
+        ? Utilities.formatDate(new Date(info.lastMs), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss')
+        : firstStr;
+
+      if (existingByEmail[em]) {
+        // Ya existe en Clientes: NO duplicar ni cambiar ID/rol/permisos; solo actualizar Last_Login si es más reciente
+        const ex = existingByEmail[em];
+        const prevLastMs = ex.row[8] ? new Date(ex.row[8]).getTime() : 0;
+        if (info.lastMs > prevLastMs) {
+          clientSheet.getRange(ex.rowNum, 9).setValue(lastStr);
+          updatedLastLogin.push(em);
+        }
+        return;
+      }
+
+      const prefix = em.split('@')[0];
+      const preservedId = preservedIdByEmail[em] || ('WES-CLI-' + prefix);
+      const qInfo = quoteInfoByEmail[em] || {};
+      const resolvedName = qInfo.name || prefix;
+      const resolvedPhone = qInfo.phone || '';
+
+      clientSheet.appendRow([
+        preservedId,
+        resolvedName,
+        em,
+        resolvedPhone,
+        'cliente',
+        'Vista Cliente',
+        false,
+        firstStr,
+        lastStr,
+        'ACTIVO',
+        'true'
+      ]);
+      reconciled.push({
+        id: preservedId,
+        email: em,
+        name: resolvedName,
+        role: 'cliente',
+        firstVerifiedAt: firstStr,
+        lastLoginAt: lastStr,
+        verifiedOtpCount: info.count
+      });
+    });
+
+    return {
+      success: true,
+      reconciledCount: reconciled.length,
+      reconciled: reconciled,
+      updatedLastLoginCount: updatedLastLogin.length
+    };
+  } catch (err) {
+    return { success: false, message: 'Error conciliando cuentas verificadas: ' + err.message };
+  } finally {
+    if (hasLock) { try { lock.releaseLock(); } catch (e) {} }
+  }
+}
+
+function handleReconcileVerifiedClientsAdmin(adminToken, userEmail) {
+  const auth = verifyAdminAuthorization_(adminToken, userEmail);
+  if (!auth.authorized) {
+    return { success: false, unauthorized: true, message: auth.message || 'Acceso denegado.' };
+  }
+  const rec = reconcileVerifiedOtpUsersToClientsSheet_();
+  const list = listRegisteredClientsAdminHandler(adminToken, userEmail);
+  return {
+    success: Boolean(rec.success && list.success),
+    reconciliation: rec,
+    totalAfterReconciliation: list.count || 0,
+    directoryMetrics: list.directoryMetrics || null,
+    clients: list.clients || []
+  };
+}
+
 function listRegisteredClientsAdminHandler(adminToken, userEmail) {
   try {
     const auth = verifyAdminAuthorization_(adminToken, userEmail);
@@ -2377,30 +2562,60 @@ function listRegisteredClientsAdminHandler(adminToken, userEmail) {
     const sheet = getClientsSheet_();
     const rows = sheet.getDataRange().getValues();
     const clients = [];
+    const seenEmails = {};
+
+    const nowDate = new Date();
+    const todayStr = Utilities.formatDate(nowDate, 'America/Santo_Domingo', 'yyyy-MM-dd');
+    const monthStr = Utilities.formatDate(nowDate, 'America/Santo_Domingo', 'yyyy-MM');
+    const dow = Number(Utilities.formatDate(nowDate, 'America/Santo_Domingo', 'u')) || 1; // 1=Lun..7=Dom
+    const weekStartMs = nowDate.getTime() - (dow - 1) * 86400000;
+    const weekStartStr = Utilities.formatDate(new Date(weekStartMs), 'America/Santo_Domingo', 'yyyy-MM-dd');
+
+    let uniqueRealClients = 0;
+    let newClientsToday = 0;
+    let newClientsThisWeek = 0;
+    let newClientsThisMonth = 0;
+    let internalStaffCount = 0;
+    let testAccountsCount = 0;
 
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
       const id = String(r[0] || '').trim();
       const name = String(r[1] || '').trim();
       const email = String(r[2] || '').toLowerCase().trim();
-      if (!email) continue;
+      if (!email || seenEmails[email]) continue;
+      seenEmails[email] = true;
 
       const phone = String(r[3] || '').trim();
       const role = String(r[4] || 'cliente').trim();
       const roleLabel = String(r[5] || 'Vista Cliente').trim();
       const isEmployee = Boolean(r[6]);
-      const createdAt = r[7] ? Utilities.formatDate(new Date(r[7]), 'GMT-4', "yyyy-MM-dd'T'HH:mm:ss'Z'") : '';
-      const lastLogin = r[8] ? Utilities.formatDate(new Date(r[8]), 'GMT-4', "yyyy-MM-dd HH:mm:ss") : 'Sin accesos';
+      const createdDateObj = r[7] ? new Date(r[7]) : null;
+      const createdValid = Boolean(createdDateObj && !isNaN(createdDateObj.getTime()));
+      const createdAt = createdValid ? Utilities.formatDate(createdDateObj, 'America/Santo_Domingo', "yyyy-MM-dd'T'HH:mm:ss'Z'") : '';
+      const createdDayStr = createdValid ? Utilities.formatDate(createdDateObj, 'America/Santo_Domingo', 'yyyy-MM-dd') : '';
+      const createdMonthStr = createdValid ? Utilities.formatDate(createdDateObj, 'America/Santo_Domingo', 'yyyy-MM') : '';
+      const lastLogin = r[8] ? Utilities.formatDate(new Date(r[8]), 'America/Santo_Domingo', "yyyy-MM-dd HH:mm:ss") : 'Sin accesos';
       const status = String(r[9] || 'ACTIVO').toUpperCase().trim();
       const pushCount = countActivePushDevicesForUser_(id, email);
+      const accountCategory = classifyDirectoryAccount_(email, role, isEmployee);
 
-      // Estado de verificación: si la columna 11 tiene valor explícito, respetarlo; de lo contrario verificar si tiene lastLogin
+      if (accountCategory === 'cliente') {
+        uniqueRealClients++;
+        if (createdDayStr === todayStr) newClientsToday++;
+        if (createdDayStr && createdDayStr >= weekStartStr && createdDayStr <= todayStr) newClientsThisWeek++;
+        if (createdMonthStr === monthStr) newClientsThisMonth++;
+      } else if (accountCategory === 'prueba') {
+        testAccountsCount++;
+      } else {
+        internalStaffCount++;
+      }
+
       let isVerified = true;
       if (r.length > 10 && r[10] !== undefined && r[10] !== '') {
         const vRaw = String(r[10]).toLowerCase().trim();
         isVerified = (vRaw === 'true' || vRaw === 'verificado' || vRaw === 'si' || vRaw === '1');
       } else if (lastLogin === 'Sin accesos') {
-        // Creado administrativamente sin accesos previos
         isVerified = false;
       }
 
@@ -2412,6 +2627,7 @@ function listRegisteredClientsAdminHandler(adminToken, userEmail) {
         role: role,
         roleLabel: roleLabel,
         isEmployee: isEmployee,
+        accountCategory: accountCategory,
         createdAt: createdAt,
         lastLogin: lastLogin,
         status: status,
@@ -2420,10 +2636,33 @@ function listRegisteredClientsAdminHandler(adminToken, userEmail) {
       });
     }
 
+    const pushSummary = getPushDirectorySummary_();
+
     return {
       success: true,
       count: clients.length,
-      clients: clients
+      clients: clients,
+      directoryMetrics: {
+        timezone: 'America/Santo_Domingo',
+        today: todayStr,
+        weekStart: weekStartStr,
+        month: monthStr,
+        totalPersistedAccounts: clients.length,
+        uniqueRealClients: uniqueRealClients,
+        newClientsToday: newClientsToday,
+        newClientsThisWeek: newClientsThisWeek,
+        newClientsThisMonth: newClientsThisMonth,
+        internalStaffCount: internalStaffCount,
+        testAccountsCount: testAccountsCount,
+        internalAndTestTotal: internalStaffCount + testAccountsCount,
+        pushActiveUsersCount: pushSummary.activeUsersCount,
+        pushActiveDevicesCount: pushSummary.activeDevicesCount,
+        appInstalls: {
+          measured: false,
+          count: null,
+          note: 'Sin medición real de instalaciones en servidor (no se deduce de suscripciones Push).'
+        }
+      }
     };
   } catch (err) {
     return { success: false, message: 'Error consultando usuarios: ' + err.toString() };
@@ -3689,12 +3928,28 @@ function handleVerifyAuthOtp(data) {
         message: '¡Bienvenido/a de nuevo, ' + existingUser.name + '!'
       };
     } else {
-      // Usuario nuevo: se verificó el correo, procede a pedir su nombre
+      // Usuario nuevo con OTP verificado: persistir cuenta inmediatamente en Clientes para que nunca se pierda del directorio
+      const prefix = email.split('@')[0];
+      const newClientId = 'WES-CLI-' + prefix;
+      clientSheet.appendRow([
+        newClientId,
+        prefix,
+        email,
+        '',
+        'cliente',
+        'Vista Cliente',
+        false,
+        nowFormatted,
+        nowFormatted,
+        'ACTIVO',
+        'true'
+      ]);
       return {
         success: true,
         isNewUser: true,
         sessionToken: sessionToken,
         email: email,
+        userId: newClientId,
         message: 'Correo verificado correctamente. Por favor completa tu nombre.'
       };
     }
@@ -3728,21 +3983,31 @@ function handleCompleteAuthOtpProfile(data) {
     const sheet = getClientsSheet_();
     const rows = sheet.getDataRange().getValues();
 
-    // Evitar cuentas duplicadas
+    // Evitar cuentas duplicadas: si ya existe en Clientes (p. ej. recién creado al consumir OTP), actualizar nombre/teléfono en su misma fila
     for (var i = 1; i < rows.length; i++) {
       if (String(rows[i][2]).toLowerCase().trim() === email) {
+        const existingName = String(rows[i][1] || '').trim();
+        const emailPrefix = email.split('@')[0];
+        if (name && (!existingName || existingName.toLowerCase() === emailPrefix.toLowerCase())) {
+          sheet.getRange(i + 1, 2).setValue(name);
+        }
+        if (phone && !String(rows[i][3] || '').trim()) {
+          sheet.getRange(i + 1, 4).setValue(phone);
+        }
+        sheet.getRange(i + 1, 9).setValue(nowFormatted);
+        const finalName = (name && (!existingName || existingName.toLowerCase() === emailPrefix.toLowerCase())) ? name : existingName;
         return {
           success: true,
           user: {
             id: String(rows[i][0]),
-            name: String(rows[i][1]),
+            name: finalName,
             email: email,
-            phone: String(rows[i][3] || ''),
+            phone: phone || String(rows[i][3] || ''),
             role: String(rows[i][4] || 'cliente'),
             roleLabel: String(rows[i][5] || 'Vista Cliente'),
             isEmployee: Boolean(rows[i][6])
           },
-          message: '¡Bienvenido/a a WES, ' + rows[i][1] + '!'
+          message: '¡Bienvenido/a a WES, ' + finalName + '!'
         };
       }
     }

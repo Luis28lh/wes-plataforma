@@ -610,7 +610,10 @@ Moca, Provincia Espaillat, República Dominicana`;
             // Excluir cualquier registro de prueba o demo
             const realClients = json.clients.filter(c => c && c.id && !String(c.id).startsWith('USR-REG-'));
             saveRegisteredClients(realClients);
-            return { success: true, clients: realClients };
+            if (typeof window !== 'undefined') {
+              window._wesDirectoryMetrics = json.directoryMetrics || null;
+            }
+            return { success: true, clients: realClients, directoryMetrics: json.directoryMetrics || null };
           }
         }
       } catch (e) {
@@ -1599,43 +1602,71 @@ Moca, Provincia Espaillat, República Dominicana`;
       }
     },
 
-    // Crear la cuenta definitiva para usuarios nuevos tras verificar el correo
-    completeNewUserProfile(email, name, remember = true) {
+    // Crear o completar la cuenta definitiva en el servidor (web y PWA instalada) tras verificar el correo por OTP
+    async completeNewUserProfile(email, name, remember = true) {
       if (!email || !name || !name.trim()) {
         return { success: false, message: "Por favor indica tu nombre completo." };
       }
       const cleanEmail = email.trim().toLowerCase();
+      const cleanName = name.trim();
 
-      // Verificar si por carrera ya existía
-      const existing = findUserByIdentifier(cleanEmail);
-      if (existing) {
-        const session = this.setSession(existing, remember);
-        return { success: true, user: session, message: "¡Bienvenido/a a WES, " + existing.name + "!" };
+      // Persistir siempre en el backend oficial (hoja Clientes) para que el directorio administrativo muestre el registro inmediatamente
+      let serverUser = null;
+      try {
+        const backendUrl = (typeof getWesBackendUrl === "function")
+          ? getWesBackendUrl()
+          : "https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec";
+        const resp = await fetch(backendUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "complete_auth_otp_profile",
+            data: { email: cleanEmail, name: cleanName, phone: "" }
+          })
+        });
+        const resJson = await resp.json();
+        if (resJson && resJson.success && resJson.user) {
+          serverUser = resJson.user;
+        }
+      } catch (srvErr) {
+        console.warn("[UserAuth] No se pudo completar perfil en servidor:", srvErr);
       }
 
-      const newClient = {
-        id: generateId("CLI"),
-        name: name.trim(),
+      const existing = findUserByIdentifier(cleanEmail);
+      const finalUser = serverUser ? {
+        id: serverUser.id,
+        name: serverUser.name || cleanName,
         email: cleanEmail,
-        phone: "", // Se solicitará solo cuando sea necesario para un servicio o cotización
+        phone: serverUser.phone || "",
+        role: serverUser.role || "cliente",
+        roleLabel: serverUser.roleLabel || "Vista Cliente",
+        isEmployee: Boolean(serverUser.isEmployee),
+        createdAt: serverUser.createdAt || new Date().toISOString(),
+        verified: true
+      } : (existing || {
+        id: "WES-CLI-" + cleanEmail.split("@")[0],
+        name: cleanName,
+        email: cleanEmail,
+        phone: "",
         role: "cliente",
         roleLabel: "Vista Cliente",
         isEmployee: false,
         createdAt: new Date().toISOString(),
         verified: true
-      };
+      });
 
-      const clients = getRegisteredClients();
-      clients.unshift(newClient);
+      const clients = getRegisteredClients().filter(c => String(c.email || "").toLowerCase().trim() !== cleanEmail);
+      clients.unshift(finalUser);
       saveRegisteredClients(clients);
 
-      const session = this.setSession(newClient, remember);
-      notifyAdminNewRegistration(newClient);
+      const session = this.setSession(finalUser, remember);
+      notifyAdminNewRegistration(finalUser);
 
       return {
         success: true,
         user: session,
-        message: "¡Cuenta creada exitosamente! Bienvenido/a a Warn Electrical Services, " + newClient.name + "."
+        persistedOnServer: Boolean(serverUser),
+        message: "¡Cuenta creada exitosamente! Bienvenido/a a Warn Electrical Services, " + finalUser.name + "."
       };
     },
 

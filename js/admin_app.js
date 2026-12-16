@@ -3439,6 +3439,7 @@ const AdminApp = {
     this.currentRegSearch = this.currentRegSearch || '';
     this.currentRegRoleFilter = this.currentRegRoleFilter || 'all';
     this.currentRegStatusFilter = this.currentRegStatusFilter || 'all';
+    if (this.currentRegAllTimeMode === undefined) this.currentRegAllTimeMode = true;
     this.currentRegAllTimeMode = Boolean(this.currentRegAllTimeMode);
     this.currentRegPage = this.currentRegPage || 1;
     this.regPageSize = 10;
@@ -3640,53 +3641,53 @@ const AdminApp = {
             </div>
           </div>
 
-          <!-- TARJETAS KPI DE REGISTROS -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <!-- TARJETAS KPI SEPARADAS (CLIENTES ÚNICOS | INTERNO/PRUEBAS | PUSH ACTIVO | INSTALACIONES APP) -->
+          ${(() => {
+            const m = (typeof window !== 'undefined' && window._wesDirectoryMetrics) ? window._wesDirectoryMetrics : null;
+            const realClientsCount = m ? m.uniqueRealClients : stats.roleCounts.cliente;
+            const newToday = m ? m.newClientsToday : 0;
+            const newWeek = m ? m.newClientsThisWeek : 0;
+            const newMonth = m ? m.newClientsThisMonth : 0;
+            const internalCount = m ? m.internalStaffCount : (stats.roleCounts.tecnico_interno + stats.roleCounts.tecnico_externo);
+            const testCount = m ? m.testAccountsCount : 0;
+            const pushUsers = m ? m.pushActiveUsersCount : 0;
+            const pushDevices = m ? m.pushActiveDevicesCount : 0;
+            return `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-xs">
               <div class="flex items-center justify-between mb-2">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Registrados</span>
-                <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs"><i class="fas fa-users"></i></span>
-              </div>
-              <div class="text-2xl font-black text-slate-900">${stats.totalAllTime}</div>
-              <div class="text-[10px] text-slate-500 mt-1">Cuentas creadas (OTP)</div>
-            </div>
-
-            <div class="bg-gradient-to-br from-amber-50 to-amber-100/60 p-4 rounded-2xl border border-amber-300/80 shadow-xs">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-[10px] font-black text-amber-900 uppercase tracking-wider">${this.currentRegAllTimeMode ? 'Listado Total' : 'En Este Período'}</span>
-                <span class="w-7 h-7 rounded-lg bg-amber-200/80 text-amber-800 flex items-center justify-center text-xs"><i class="fas fa-filter"></i></span>
-              </div>
-              <div class="text-2xl font-black text-amber-900">${filteredList.length}</div>
-              <div class="text-[10px] text-amber-800 mt-1 font-semibold">${this.currentRegAllTimeMode ? 'Todos los registros' : (stats.activeWeek !== 'all' ? 'Semana ' + stats.activeWeek : formatMonthKey(stats.activeMonth))}</div>
-            </div>
-
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Vista Cliente</span>
+                <span class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Clientes Registrados Únicos</span>
                 <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs"><i class="fas fa-user-check"></i></span>
               </div>
-              <div class="text-2xl font-black text-emerald-700">${stats.roleCounts.cliente}</div>
-              <div class="text-[10px] text-slate-400 mt-1">Seguimiento personal</div>
+              <div class="text-2xl font-black text-emerald-800">${realClientsCount}</div>
+              <div class="text-[10px] text-slate-600 mt-1 font-semibold">Hoy: ${newToday} · Semana: ${newWeek} · Mes: ${newMonth}</div>
             </div>
-
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="bg-white p-4 rounded-2xl border border-blue-200 shadow-xs">
               <div class="flex items-center justify-between mb-2">
-                <span class="text-[10px] font-bold text-blue-700 uppercase tracking-wider">Técnicos Internos</span>
-                <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs"><i class="fas fa-tools"></i></span>
+                <span class="text-[10px] font-bold text-blue-700 uppercase tracking-wider">Personal Interno y Pruebas</span>
+                <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs"><i class="fas fa-user-shield"></i></span>
               </div>
-              <div class="text-2xl font-black text-blue-700">${stats.roleCounts.tecnico_interno}</div>
-              <div class="text-[10px] text-slate-400 mt-1">Laboratorio & Taller WES</div>
+              <div class="text-2xl font-black text-blue-800">${internalCount + testCount}</div>
+              <div class="text-[10px] text-slate-600 mt-1">Interno: ${internalCount} · Pruebas: ${testCount} · Directorio: ${stats.totalAllTime}</div>
             </div>
-
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs col-span-2 sm:col-span-1">
+            <div class="bg-white p-4 rounded-2xl border border-indigo-200 shadow-xs">
               <div class="flex items-center justify-between mb-2">
-                <span class="text-[10px] font-bold text-amber-700 uppercase tracking-wider">Técnicos Externos</span>
-                <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs"><i class="fas fa-car-side"></i></span>
+                <span class="text-[10px] font-bold text-indigo-700 uppercase tracking-wider">Push Activo</span>
+                <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs"><i class="fas fa-bell"></i></span>
               </div>
-              <div class="text-2xl font-black text-amber-700">${stats.roleCounts.tecnico_externo}</div>
-              <div class="text-[10px] text-slate-400 mt-1">Campo & Instalaciones</div>
+              <div class="text-2xl font-black text-indigo-800">${pushUsers} <span class="text-xs font-bold text-slate-500">usuario(s)</span></div>
+              <div class="text-[10px] text-slate-600 mt-1">${pushDevices} dispositivo(s) suscrito(s)</div>
             </div>
-          </div>
+            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 shadow-xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Instalaciones de la App</span>
+                <span class="w-7 h-7 rounded-lg bg-slate-200/70 text-slate-500 flex items-center justify-center text-xs"><i class="fas fa-mobile-alt"></i></span>
+              </div>
+              <div class="text-sm font-black text-slate-700 mt-1">Sin medición real</div>
+              <div class="text-[10px] text-slate-500 mt-1">No existe telemetría en servidor; no se deduce de Push.</div>
+            </div>
+          </div>`;
+          })()}
 
           <!-- TABLA DE USUARIOS REGISTRADOS Y ASIGNADOR DE VISTAS CON ACCIONES DIRECTAS -->
           <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
