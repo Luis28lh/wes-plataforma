@@ -7282,20 +7282,21 @@ function getAppointmentsTestConfig_() {
   const props = PropertiesService.getScriptProperties();
   const testModeRaw = props.getProperty('WES_CITAS_TEST_MODE');
   const testMode = testModeRaw === null ? true : String(testModeRaw).toLowerCase() !== 'false';
-  const allowedRaw = props.getProperty('WES_CITAS_ALLOWED_EMAILS') || 'ing.lmlh@gmail.com,warnelectrical@gmail.com';
+  const allowedRaw = props.getProperty('WES_CITAS_ALLOWED_EMAILS') || 'ing.lmlh@gmail.com,warnelectrical@gmail.com,romeoje001@gmail.com';
   const allowedEmails = allowedRaw.split(',').map(function(e) {
     return String(e || '').trim().toLowerCase();
   }).filter(Boolean);
   const calendarName = testMode
     ? (props.getProperty('WES_CITAS_TEST_CALENDAR') || 'Citas WES - Pruebas')
     : (props.getProperty('WES_CITAS_PROD_CALENDAR') || 'Citas WES');
+  const vapidConfigured = Boolean(props.getProperty('WES_VAPID_PUBLIC_KEY') && props.getProperty('WES_VAPID_PRIVATE_KEY'));
   return {
     testMode: testMode,
     allowedEmails: allowedEmails,
     calendarName: calendarName,
-    allowExternalEmails: false,
-    allowCalendarSync: false,
-    allowPush: false
+    allowExternalEmails: !testMode,
+    allowCalendarSync: true,
+    allowPush: vapidConfigured
   };
 }
 
@@ -7826,8 +7827,10 @@ function handleGetAppointmentsAdmin(adminToken, userEmail) {
     return {
       success: true,
       testMode: cfg.testMode,
+      allowedEmails: cfg.allowedEmails,
       calendarName: cfg.calendarName,
       calendarOwnerEmail: calendarOwnerEmail,
+      pushConfigured: cfg.allowPush,
       isTechnicianScope: isTechnicianScope,
       canConfirm: !isTechnicianScope,
       travelMarginMinutes: getAppointmentsTravelMarginMinutes_(),
@@ -8145,11 +8148,21 @@ function handleSaveAppointmentsConfigAdmin(data, adminToken, userEmail) {
       props.setProperty('WES_CITAS_REMINDER_HOURS', uniqueSorted.join(','));
       updated.reminderLeadHours = uniqueSorted;
     }
+    if (data && data.testMode !== undefined && data.testMode !== null) {
+      // Activación general / reversión segura: nunca cancela citas confirmadas ni borra eventos de Calendar
+      const nextTestMode = Boolean(data.testMode);
+      props.setProperty('WES_CITAS_TEST_MODE', nextTestMode ? 'true' : 'false');
+      updated.testMode = nextTestMode;
+    }
     try {
       recordAuditLog_(auth.userEmail, 'citas', 'configurar_citas', 'Configuración de citas actualizada: ' + JSON.stringify(updated), '', '', JSON.stringify(updated), '');
     } catch (e) {}
+    const latestCfg = getAppointmentsTestConfig_();
     return {
       success: true,
+      testMode: latestCfg.testMode,
+      calendarName: latestCfg.calendarName,
+      allowedEmails: latestCfg.allowedEmails,
       travelMarginMinutes: getAppointmentsTravelMarginMinutes_(),
       reminderLeadHours: getAppointmentReminderLeadHours_(),
       message: 'Configuración de citas actualizada correctamente.'
@@ -8678,10 +8691,11 @@ function dispatchAppointmentEmails_(sheet, rowIdx, rowInput, opts) {
       continue;
     }
 
-    // Restricción estricta en el servidor: en modo pruebas, SOLO se envía a ing.lmlh@gmail.com
-    const actualTo = cfg.testMode ? testRecipient : rec.intendedEmail;
-    if (cfg.testMode && actualTo !== testRecipient) {
-      throw new Error('Bloqueo de seguridad: en modo pruebas solo se permite enviar a ' + testRecipient);
+    // En modo piloto/pruebas, permitir envío únicamente a las cuentas expresamente autorizadas (cfg.allowedEmails)
+    const isPilotAllowed = cfg.allowedEmails.indexOf(rec.intendedEmail) !== -1;
+    const actualTo = cfg.testMode ? (isPilotAllowed ? rec.intendedEmail : testRecipient) : rec.intendedEmail;
+    if (cfg.testMode && cfg.allowedEmails.indexOf(actualTo) === -1 && actualTo !== testRecipient) {
+      throw new Error('Bloqueo de seguridad: destinatario no autorizado en modo piloto/pruebas.');
     }
 
     const msg = rec.role === 'cliente'
@@ -9355,8 +9369,9 @@ function processDueAppointmentReminders_(options) {
             continue;
           }
 
-          const actualTo = cfg.testMode ? testRecipient : rec.intendedEmail;
-          if (cfg.testMode && actualTo !== testRecipient) {
+          const isRemPilotAllowed = cfg.allowedEmails.indexOf(rec.intendedEmail) !== -1;
+          const actualTo = cfg.testMode ? (isRemPilotAllowed ? rec.intendedEmail : testRecipient) : rec.intendedEmail;
+          if (cfg.testMode && cfg.allowedEmails.indexOf(actualTo) === -1 && actualTo !== testRecipient) {
             continue;
           }
 
@@ -9642,7 +9657,7 @@ function handleGetPushPublicConfig(userEmail) {
     const pushSubscriptionAllowed = Boolean(cleanEmail);
     // Restricción del módulo de Citas separada de la suscripción Push general
     const appointmentsPushAllowedForUser = cfg.testMode
-      ? Boolean(cleanEmail && cleanEmail === allowedEmail)
+      ? Boolean(cleanEmail && (cfg.allowedEmails.indexOf(cleanEmail) !== -1 || cleanEmail === allowedEmail))
       : Boolean(cleanEmail);
     let activeDevices = 0;
     if (cleanEmail) {
@@ -9800,13 +9815,14 @@ function dispatchWebPushToUser_(params) {
   const targetEmail = String(params.userEmail || '').toLowerCase().trim();
   const targetUserId = String(params.userId || '').trim();
 
-  // Blindaje estricto en modo pruebas: Push únicamente a ing.lmlh@gmail.com (salvo envío puntual explícitamente autorizado por admin)
-  if (cfg.testMode && targetEmail !== allowedTestEmail && !params.allowExplicitAdminTarget) {
+  // Blindaje estricto en modo piloto/pruebas: Push únicamente a cuentas expresamente autorizadas (o envío puntual admin)
+  const isPushPilotAllowed = cfg.allowedEmails.indexOf(targetEmail) !== -1 || targetEmail === allowedTestEmail;
+  if (cfg.testMode && !isPushPilotAllowed && !params.allowExplicitAdminTarget) {
     return {
       success: true,
       skippedTestMode: true,
       sentCount: 0,
-      message: 'Modo pruebas activo: Push omitido para destinatario distinto de ' + allowedTestEmail
+      message: 'Modo piloto/pruebas activo: Push omitido para destinatario no autorizado.'
     };
   }
 

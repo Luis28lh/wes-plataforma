@@ -19,12 +19,13 @@ const DEFAULT_FEATURE_FLAGS = {
     testMode: true,
     allowedTestEmails: [
       'ing.lmlh@gmail.com',
-      'warnelectrical@gmail.com'
+      'warnelectrical@gmail.com',
+      'romeoje001@gmail.com'
     ],
     calendarName: 'Citas WES - Pruebas',
     allowExternalEmails: false,
-    allowCalendarSync: false,
-    allowPush: false
+    allowCalendarSync: true,
+    allowPush: true
   },
   featuredSkus: [
     'FUB-1270', 'FUB-1245', 'RG-RAP2260G', 'RG-EG105G-V2',

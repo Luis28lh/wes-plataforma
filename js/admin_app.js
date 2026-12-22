@@ -7430,20 +7430,28 @@ Object.assign(AdminApp, {
     const st = this._citasState;
     container.innerHTML = `
       <div class="space-y-5">
-        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-start space-x-2.5">
-            <i class="fas fa-flask text-amber-600 text-base mt-0.5 shrink-0"></i>
-            <div>
-              <strong class="block font-extrabold text-sm">Módulo Citas WES en Modo de Pruebas (Fase 6 — Calendar + Correos + Recordatorios Servidor)</strong>
-              <span>Correos de prueba dirigidos exclusivamente a <strong>ing.lmlh@gmail.com</strong> con asunto <strong>[PRUEBA WES]</strong> (clientes reales y Push desactivados). Calendario privado: <strong>${st.calendarName}</strong> (cuenta <strong>ing.lmlh@gmail.com</strong>). <strong>Regla operativa:</strong> gestionar cambios exclusivamente desde WES (sincronización unidireccional hacia Google Calendar; no editar desde Calendar).</span>
+        <div id="citas-status-banner" class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex flex-col gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start space-x-2.5">
+              <i class="fas fa-calendar-check text-amber-600 text-base mt-0.5 shrink-0"></i>
+              <div id="citas-banner-summary">
+                <strong class="block font-extrabold text-sm">Módulo Citas WES — Modo Piloto / Pruebas (Acceso general desactivado)</strong>
+                <span><strong>Calendar:</strong> ${st.calendarName} (unidireccional desde WES) · <strong>Correos y Recordatorios:</strong> activos (${(st.reminderLeadHours || [24, 2]).join('h, ')}h, cron 5 min) · <strong>Push:</strong> VAPID ES256 activo · <strong>Cuentas piloto:</strong> ing.lmlh@gmail.com, warnelectrical@gmail.com, romeoje001@gmail.com.</span>
+              </div>
+            </div>
+            <div class="flex items-center space-x-2 shrink-0 flex-wrap">
+              <label class="text-[11px] font-bold text-amber-900">Margen traslado (min):</label>
+              <input id="citas-travel-margin-input" type="number" min="0" max="240" value="${st.travelMarginMinutes}" class="w-16 px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-bold text-center">
+              <label class="text-[11px] font-bold text-amber-900 ml-1">Recordatorios (h):</label>
+              <input id="citas-reminder-hours-input" type="text" value="${(st.reminderLeadHours || [24, 2]).join(',')}" placeholder="24,2" class="w-20 px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-bold text-center">
+              <button type="button" onclick="AdminApp.saveAppointmentsTravelMargin()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">Guardar</button>
             </div>
           </div>
-          <div class="flex items-center space-x-2 shrink-0">
-            <label class="text-[11px] font-bold text-amber-900">Margen traslado (min):</label>
-            <input id="citas-travel-margin-input" type="number" min="0" max="240" value="${st.travelMarginMinutes}" class="w-16 px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-bold text-center">
-            <label class="text-[11px] font-bold text-amber-900 ml-1">Recordatorios (h):</label>
-            <input id="citas-reminder-hours-input" type="text" value="${(st.reminderLeadHours || [24, 2]).join(',')}" placeholder="24,2" class="w-20 px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-bold text-center">
-            <button type="button" onclick="AdminApp.saveAppointmentsTravelMargin()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">Guardar</button>
+          <div class="text-[11px] text-amber-900/90 border-t border-amber-200/80 pt-2 flex flex-wrap items-center justify-between gap-2">
+            <span><strong>Regla operativa:</strong> gestionar cambios solo desde WES (sin edición bidireccional en Calendar). En caso de reversión a modo piloto, se conservan las citas confirmadas y sus eventos.</span>
+            <button type="button" id="citas-toggle-general-btn" onclick="AdminApp.toggleAppointmentsGeneralMode()" class="px-3 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-950 text-[11px] font-bold transition">
+              Activar para todos los clientes
+            </button>
           </div>
         </div>
 
@@ -7503,6 +7511,24 @@ Object.assign(AdminApp, {
       if (Array.isArray(res.reminderLeadHours)) this._citasState.reminderLeadHours = res.reminderLeadHours;
       this._citasState.calendarOwnerEmail = res.calendarOwnerEmail || '';
       this._citasState.calendarName = res.calendarName || 'Citas WES - Pruebas';
+      this._citasState.testMode = res.testMode !== false;
+      this._citasState.allowedEmails = Array.isArray(res.allowedEmails) ? res.allowedEmails : ['ing.lmlh@gmail.com', 'warnelectrical@gmail.com', 'romeoje001@gmail.com'];
+      this._citasState.pushConfigured = Boolean(res.pushConfigured);
+      const bannerSum = document.getElementById('citas-banner-summary');
+      const toggleBtn = document.getElementById('citas-toggle-general-btn');
+      if (bannerSum) {
+        const hrsTxt = (this._citasState.reminderLeadHours || [24, 2]).map(h => h + 'h').join(', ');
+        const modeTitle = this._citasState.testMode
+          ? 'Módulo Citas WES — Modo Piloto / Pruebas (Acceso general desactivado)'
+          : 'Módulo Citas WES — Producción General Activa';
+        const scopeTxt = this._citasState.testMode
+          ? '<strong>Cuentas piloto autorizadas:</strong> ' + this._citasState.allowedEmails.join(', ') + ' (asunto [PRUEBA WES]).'
+          : '<strong>Acceso:</strong> habilitado para todos los clientes autenticados.';
+        bannerSum.innerHTML = '<strong class="block font-extrabold text-sm">' + modeTitle + '</strong><span><strong>Calendar:</strong> ' + this._citasState.calendarName + ' (' + (this._citasState.calendarOwnerEmail || 'ing.lmlh@gmail.com') + ', unidireccional) · <strong>Correos y Recordatorios:</strong> activos (' + hrsTxt + ', cron 5 min) · <strong>Push:</strong> ' + (this._citasState.pushConfigured ? 'VAPID ES256 activo' : 'sin configurar') + ' · ' + scopeTxt + '</span>';
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = this._citasState.testMode ? 'Activar para todos los clientes' : 'Revertir a Modo Piloto (conserva citas)';
+      }
 
       const ownerEl = document.getElementById('citas-owner-email');
       if (ownerEl) ownerEl.textContent = this._citasState.calendarOwnerEmail || 'No disponible';
@@ -7636,6 +7662,34 @@ Object.assign(AdminApp, {
         </table>
       </div>
     `;
+  },
+
+  async toggleAppointmentsGeneralMode() {
+    const currentlyTest = this._citasState.testMode !== false;
+    const msg = currentlyTest
+      ? '¿Confirmas activar el módulo de Citas WES para TODOS los clientes autenticados en producción?\n\nUsará el calendario «Citas WES» y correos sin prefijo [PRUEBA WES]. Podrás revertir a Modo Piloto en cualquier momento sin cancelar citas confirmadas.'
+      : '¿Revertir Citas WES a Modo Piloto / Pruebas?\n\nSe ocultará el alta a clientes generales, pero se conservarán todas las citas confirmadas, su consulta y sus eventos en Google Calendar.';
+    if (!confirm(msg)) return;
+    try {
+      const { backendUrl, adminToken, userEmail } = this._getCitasBackendAndAuth();
+      const nextTestMode = !currentlyTest;
+      const resp = await fetch(backendUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'save_appointments_config_admin', adminToken, userEmail, data: { testMode: nextTestMode } })
+      });
+      const res = await resp.json();
+      if (!res || !res.success) throw new Error((res && res.message) || 'No se pudo cambiar el modo.');
+      if (typeof FeatureFlags !== 'undefined' && typeof FeatureFlags.saveFlags === 'function') {
+        const flags = FeatureFlags.getFlags();
+        flags.appointmentsModule = Object.assign({}, flags.appointmentsModule || {}, { enabled: !nextTestMode, testMode: nextTestMode });
+        FeatureFlags.saveFlags(flags);
+      }
+      if (window.showToast) window.showToast(nextTestMode ? 'Revertido a Modo Piloto (citas confirmadas conservadas).' : 'Módulo Citas activado para todos los clientes.', 'success');
+      this.loadAdminAppointments();
+    } catch (err) {
+      alert('Error cambiando modo de Citas: ' + err.message);
+    }
   },
 
   async saveAppointmentsTravelMargin() {
