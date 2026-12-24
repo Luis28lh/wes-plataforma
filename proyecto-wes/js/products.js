@@ -12189,7 +12189,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "USD",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "assets/products/placeholder-pending.svg",
+    "imagen_url": "assets/products/wes-eco-asi-001.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -12216,7 +12216,7 @@ const INITIAL_PRODUCTS = [
     "price": 700,
     "currency": "USD",
     "availability": "Disponible",
-    "image": "assets/products/placeholder-pending.svg",
+    "image": "assets/products/wes-eco-asi-001.jpg",
     "description": "Solución de control de asistencia mediante reconocimiento facial. Incluye una tablet o terminal táctil compatible con el software, configuración inicial y puesta en funcionamiento. Plataforma de gestión en la nube, con acceso desde dispositivos conectados a internet, panel de control y reportes por colaborador de entradas, salidas, tardanzas y ausencias. Licencia anual del software cotizada por separado. Notificaciones y reportes por WhatsApp sujetos al alcance del plan contratado.",
     "features": [
       "Referencia interna: WES-ECO-ASI-001",
@@ -12259,7 +12259,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "USD",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "assets/products/placeholder-pending.svg",
+    "imagen_url": "assets/products/wes-lic-asi-001-an.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -12286,7 +12286,7 @@ const INITIAL_PRODUCTS = [
     "price": 200,
     "currency": "USD",
     "availability": "Disponible",
-    "image": "assets/products/placeholder-pending.svg",
+    "image": "assets/products/wes-lic-asi-001-an.jpg",
     "description": "Licencia de uso de la plataforma de control de asistencia en la nube por doce meses desde su activación. Incluye gestión de colaboradores, consulta de marcaciones, reportes y panel de control, según los límites del plan contratado. Renovación anual.",
     "features": [
       "Referencia interna: WES-LIC-ASI-001-AN",
@@ -12310,14 +12310,14 @@ const INITIAL_PRODUCTS = [
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v36_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v37_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }
