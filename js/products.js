@@ -12166,18 +12166,158 @@ const INITIAL_PRODUCTS = [
     ],
     "needs_review": false,
     "subcategoria_id": "sub-ene-smart"
+  },
+  {
+    "id": "wes-eco-asi-001",
+    "codigo": "WES-ECO-ASI-001",
+    "nombre": "Ecosistema de control de asistencia facial — Tablet + plataforma cloud",
+    "marca": "WES",
+    "categoria_id": "acceso",
+    "descripcion": "Solución de control de asistencia mediante reconocimiento facial. Incluye una tablet o terminal táctil compatible con el software, configuración inicial y puesta en funcionamiento. Plataforma de gestión en la nube, con acceso desde dispositivos conectados a internet, panel de control y reportes por colaborador de entradas, salidas, tardanzas y ausencias. Licencia anual del software cotizada por separado. Notificaciones y reportes por WhatsApp sujetos al alcance del plan contratado.",
+    "caracteristicas": [
+      "Referencia interna: WES-ECO-ASI-001",
+      "Categoría comercial: Ecosistemas / Control de asistencia",
+      "Tipo: Producto almacenable (Equipo + configuración inicial y puesta en funcionamiento)",
+      "Unidad de medida: Unidades",
+      "Incluye: Tablet o terminal táctil compatible con el software + configuración inicial",
+      "Plataforma cloud: acceso web, panel de control y reportes de entradas, salidas, tardanzas y ausencias",
+      "Licencia anual del software cotizada por separado (Ref. WES-LIC-ASI-001-AN)",
+      "Notificaciones y reportes por WhatsApp sujetos al alcance del plan contratado",
+      "Precio de referencia inicial: US$700 (sujeto a confirmación de modelo de tablet y alcance definitivo)"
+    ],
+    "precio": 700,
+    "moneda": "USD",
+    "disponibilidad": "Disponible",
+    "stock": 1,
+    "imagen_url": "assets/products/placeholder-pending.svg",
+    "destacado": false,
+    "activo": true,
+    "manual_url": null,
+    "gallery_images": [],
+    "key_attributes": {
+      "Referencia Interna": "WES-ECO-ASI-001",
+      "Categoría Comercial": "Ecosistemas / Control de asistencia",
+      "Tipo de Producto": "Producto almacenable (Equipo + configuración inicial)",
+      "Unidad de Medida": "Unidades",
+      "Moneda": "USD (Referencia inicial)",
+      "Licencia Anual": "Cotizada por separado (WES-LIC-ASI-001-AN)",
+      "_wes_price_meta": {
+        "price": 700,
+        "currency": "USD",
+        "source": "wes_manual",
+        "updated_at": "2026-12-24T01:30:56.909Z",
+        "updated_by": "ing.lmlh@gmail.com"
+      }
+    },
+    "code": "WES-ECO-ASI-001",
+    "name": "Ecosistema de control de asistencia facial — Tablet + plataforma cloud",
+    "brand": "WES",
+    "category": "Controles de Acceso",
+    "price": 700,
+    "currency": "USD",
+    "availability": "Disponible",
+    "image": "assets/products/placeholder-pending.svg",
+    "description": "Solución de control de asistencia mediante reconocimiento facial. Incluye una tablet o terminal táctil compatible con el software, configuración inicial y puesta en funcionamiento. Plataforma de gestión en la nube, con acceso desde dispositivos conectados a internet, panel de control y reportes por colaborador de entradas, salidas, tardanzas y ausencias. Licencia anual del software cotizada por separado. Notificaciones y reportes por WhatsApp sujetos al alcance del plan contratado.",
+    "features": [
+      "Referencia interna: WES-ECO-ASI-001",
+      "Categoría comercial: Ecosistemas / Control de asistencia",
+      "Tipo: Producto almacenable (Equipo + configuración inicial y puesta en funcionamiento)",
+      "Unidad de medida: Unidades",
+      "Incluye: Tablet o terminal táctil compatible con el software + configuración inicial",
+      "Plataforma cloud: acceso web, panel de control y reportes de entradas, salidas, tardanzas y ausencias",
+      "Licencia anual del software cotizada por separado (Ref. WES-LIC-ASI-001-AN)",
+      "Notificaciones y reportes por WhatsApp sujetos al alcance del plan contratado",
+      "Precio de referencia inicial: US$700 (sujeto a confirmación de modelo de tablet y alcance definitivo)"
+    ],
+    "manualUrl": null,
+    "featured": false,
+    "active": true,
+    "category_ids": [
+      "cat-acceso"
+    ],
+    "needs_review": true,
+    "subcategoria_id": null
+  },
+  {
+    "id": "wes-lic-asi-001-an",
+    "codigo": "WES-LIC-ASI-001-AN",
+    "nombre": "Licencia anual — Plataforma cloud de control de asistencia",
+    "marca": "WES",
+    "categoria_id": "acceso",
+    "descripcion": "Licencia de uso de la plataforma de control de asistencia en la nube por doce meses desde su activación. Incluye gestión de colaboradores, consulta de marcaciones, reportes y panel de control, según los límites del plan contratado. Renovación anual.",
+    "caracteristicas": [
+      "Referencia interna: WES-LIC-ASI-001-AN",
+      "Categoría comercial: Ecosistemas / Control de asistencia",
+      "Tipo: Servicio (Licencia anual por 12 meses desde activación)",
+      "Unidad de medida: Unidades",
+      "Incluye: gestión de colaboradores, consulta de marcaciones, reportes y panel de control",
+      "Renovación: Anual (según límites del plan contratado)",
+      "Complemento de: Ecosistema de control de asistencia facial (Ref. WES-ECO-ASI-001)",
+      "Precio de referencia inicial: US$200 (sujeto a definición final del plan contratado)"
+    ],
+    "precio": 200,
+    "moneda": "USD",
+    "disponibilidad": "Disponible",
+    "stock": 1,
+    "imagen_url": "assets/products/placeholder-pending.svg",
+    "destacado": false,
+    "activo": true,
+    "manual_url": null,
+    "gallery_images": [],
+    "key_attributes": {
+      "Referencia Interna": "WES-LIC-ASI-001-AN",
+      "Categoría Comercial": "Ecosistemas / Control de asistencia",
+      "Tipo de Producto": "Servicio (Licencia anual)",
+      "Unidad de Medida": "Unidades",
+      "Vigencia": "12 meses (Renovación anual)",
+      "Moneda": "USD (Referencia inicial)",
+      "_wes_price_meta": {
+        "price": 200,
+        "currency": "USD",
+        "source": "wes_manual",
+        "updated_at": "2026-12-24T01:30:56.918Z",
+        "updated_by": "ing.lmlh@gmail.com"
+      }
+    },
+    "code": "WES-LIC-ASI-001-AN",
+    "name": "Licencia anual — Plataforma cloud de control de asistencia",
+    "brand": "WES",
+    "category": "Controles de Acceso",
+    "price": 200,
+    "currency": "USD",
+    "availability": "Disponible",
+    "image": "assets/products/placeholder-pending.svg",
+    "description": "Licencia de uso de la plataforma de control de asistencia en la nube por doce meses desde su activación. Incluye gestión de colaboradores, consulta de marcaciones, reportes y panel de control, según los límites del plan contratado. Renovación anual.",
+    "features": [
+      "Referencia interna: WES-LIC-ASI-001-AN",
+      "Categoría comercial: Ecosistemas / Control de asistencia",
+      "Tipo: Servicio (Licencia anual por 12 meses desde activación)",
+      "Unidad de medida: Unidades",
+      "Incluye: gestión de colaboradores, consulta de marcaciones, reportes y panel de control",
+      "Renovación: Anual (según límites del plan contratado)",
+      "Complemento de: Ecosistema de control de asistencia facial (Ref. WES-ECO-ASI-001)",
+      "Precio de referencia inicial: US$200 (sujeto a definición final del plan contratado)"
+    ],
+    "manualUrl": null,
+    "featured": false,
+    "active": true,
+    "category_ids": [
+      "cat-acceso"
+    ],
+    "needs_review": true,
+    "subcategoria_id": null
   }
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v35_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v36_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }

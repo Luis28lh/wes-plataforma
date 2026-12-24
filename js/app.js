@@ -655,18 +655,19 @@ function renderProducts() {
     }
 
     let priceHtml = '';
+    const currSym = String((product.currency || product.moneda) || 'DOP').toUpperCase() === 'USD' ? 'US$' : 'RD$';
     if (flags.showPrices) {
       if (hasDiscount) {
         priceHtml = `
           <div class="flex flex-col">
-            <span class="text-[9px] sm:text-xs line-through text-slate-400 font-bold leading-none sm:leading-tight">RD$ ${Number(product.precio_anterior).toLocaleString()}</span>
-            <span class="text-xs sm:text-lg font-black text-rose-600 font-brand leading-tight">RD$ ${(product.price || 0).toLocaleString()}</span>
+            <span class="text-[9px] sm:text-xs line-through text-slate-400 font-bold leading-none sm:leading-tight">${currSym} ${Number(product.precio_anterior).toLocaleString()}</span>
+            <span class="text-xs sm:text-lg font-black text-rose-600 font-brand leading-tight">${currSym} ${(product.price || 0).toLocaleString()}</span>
           </div>
         `;
       } else {
         priceHtml = `
           <span class="text-xs sm:text-lg font-bold text-wes-blue font-brand leading-tight block truncate">
-            RD$ ${(product.price || 0).toLocaleString()}
+            ${currSym} ${(product.price || 0).toLocaleString()}
           </span>
         `;
       }
@@ -1149,8 +1150,9 @@ function renderHomeFeaturedProducts() {
     const sku = product.code || product.codigo || '';
 
     let priceHtml = '';
+    const fCurr = String((product.currency || product.moneda) || 'DOP').toUpperCase() === 'USD' ? 'US$' : 'RD$';
     if (flags.showPrices && product.price) {
-      priceHtml = `<span class="text-xs sm:text-base font-extrabold text-wes-blue font-brand">RD$ ${Number(product.price).toLocaleString()}</span>`;
+      priceHtml = `<span class="text-xs sm:text-base font-extrabold text-wes-blue font-brand">${fCurr} ${Number(product.price).toLocaleString()}</span>`;
     } else {
       priceHtml = `<span class="text-[11px] sm:text-xs text-slate-500 font-semibold italic">Consultar precio</span>`;
     }
@@ -1246,8 +1248,8 @@ function renderHomeFeaturedProducts() {
 
               <div class="mt-3 pt-2.5 border-t border-rose-100 space-y-2" onclick="event.stopPropagation()">
                 <div class="flex flex-col">
-                  ${hasDiscount ? `<span class="text-[10px] line-through text-slate-400 font-bold leading-none">RD$ ${Number(product.precio_anterior).toLocaleString()}</span>` : ''}
-                  <span class="text-xs sm:text-base font-black text-rose-600 font-brand leading-tight">RD$ ${Number(product.price || 0).toLocaleString()}</span>
+                  ${hasDiscount ? `<span class="text-[10px] line-through text-slate-400 font-bold leading-none">${String((product.currency || product.moneda) || 'DOP').toUpperCase() === 'USD' ? 'US$' : 'RD$'} ${Number(product.precio_anterior).toLocaleString()}</span>` : ''}
+                  <span class="text-xs sm:text-base font-black text-rose-600 font-brand leading-tight">${String((product.currency || product.moneda) || 'DOP').toUpperCase() === 'USD' ? 'US$' : 'RD$'} ${Number(product.price || 0).toLocaleString()}</span>
                 </div>
                 <button type="button" 
                         onclick="addToQuote('${product.id}', event)" 
@@ -2435,7 +2437,8 @@ function openProductDetailModal(productId) {
   const hasDiscount = isOffer && oldPrice && oldPrice > currentPrice;
 
   if (priceEl) {
-    priceEl.textContent = `RD$ ${currentPrice.toLocaleString()}`;
+    const dCurr = String((product.currency || product.moneda) || 'DOP').toUpperCase() === 'USD' ? 'US$' : 'RD$';
+    priceEl.textContent = `${dCurr} ${currentPrice.toLocaleString()}`;
   }
 
   if (promoContainer) {
