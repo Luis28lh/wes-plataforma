@@ -11823,10 +11823,10 @@ const INITIAL_PRODUCTS = [
     "id": "wes-crem-m4",
     "codigo": "CREM-M4-AC",
     "code": "CREM-M4-AC",
-    "nombre": "CREMALLERA DE ACERO GALVANIZADO M4 (1 METRO)",
-    "name": "CREMALLERA DE ACERO GALVANIZADO M4 (1 METRO)",
-    "marca": "CAME",
-    "brand": "CAME",
+    "nombre": "CREMALLERA DE ACERO M4 PARA MOTORES CORREDIZOS 22×22 MM (TRAMO DE 2 METROS)",
+    "name": "CREMALLERA DE ACERO M4 PARA MOTORES CORREDIZOS 22×22 MM (TRAMO DE 2 METROS)",
+    "marca": "COMUNELLO",
+    "brand": "COMUNELLO",
     "categoria_id": "acceso",
     "category": "Controles de Acceso",
     "precio": 1250,
@@ -11836,54 +11836,38 @@ const INITIAL_PRODUCTS = [
     "stock": 25,
     "disponibilidad": "Disponible",
     "availability": "Disponible",
-    "imagen_url": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=960&q=80",
-    "image": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=960&q=80",
+    "imagen_url": "assets/products/cremallera-acero-m4-2m-22x22.jpg",
+    "image": "assets/products/cremallera-acero-m4-2m-22x22.jpg",
     "destacado": true,
     "featured": true,
     "activo": true,
     "active": true,
-    "descripcion": "Tramo de cremallera de 1 metro en acero macizo cincado con módulo 4 estándar para motores correderos CAME y universales. Incluye 3 espaciadores roscados y 3 pernos de acero de fijación por tramo para soldar o atornillar en portones de hasta 2,200 kg.",
-    "description": "Tramo de cremallera de 1 metro en acero macizo cincado con módulo 4 estándar para motores correderos CAME y universales. Incluye 3 espaciadores roscados y 3 pernos de acero de fijación por tramo para soldar o atornillar en portones de hasta 2,200 kg.",
+    "descripcion": "Cremallera de acero macizo de 22×22 mm en tramo de 2 metros (200×2.2×2.2 cm) con paso Módulo 4 (M4) para portones corredizos. Compatible con operadores SEG, Merik, FAAC (incl. FAAC 844), Genius, CAME y la gran mayoría de motores corredizos paso M4. Venta por tramo de 2 metros.",
+    "description": "Cremallera de acero macizo de 22×22 mm en tramo de 2 metros (200×2.2×2.2 cm) con paso Módulo 4 (M4) para portones corredizos. Compatible con operadores SEG, Merik, FAAC (incl. FAAC 844), Genius, CAME y la gran mayoría de motores corredizos paso M4. Venta por tramo de 2 metros.",
     "caracteristicas": [
       "SKU: CREM-M4-AC",
-      "Longitud: 1 metro (1,000 mm)",
-      "Paso de diente: Módulo M4 estándar CAME",
-      "Material: Acero galvanizado anticorrosión 12x30mm",
-      "Incluye: 3 espaciadores y 3 pernos de fijación M8",
+      "Dimensiones: 200 × 2.2 × 2.2 cm (22 × 22 mm)",
+      "Presentación: Tramo de 2 metros",
+      "Paso de diente: Módulo M4 estándar",
+      "Material: Acero macizo para portones corredizos",
+      "Compatibilidad: Motores corredizos SEG, Merik, FAAC (844), Genius, CAME y universales M4",
       "Disponibilidad: 25 unidades en inventario físico WES"
     ],
     "features": [
       "SKU: CREM-M4-AC",
-      "Longitud: 1 metro (1,000 mm)",
-      "Paso de diente: Módulo M4 estándar CAME",
-      "Material: Acero galvanizado anticorrosión 12x30mm",
-      "Incluye: 3 espaciadores y 3 pernos de fijación M8",
+      "Dimensiones: 200 × 2.2 × 2.2 cm (22 × 22 mm)",
+      "Presentación: Tramo de 2 metros",
+      "Paso de diente: Módulo M4 estándar",
+      "Material: Acero macizo para portones corredizos",
+      "Compatibilidad: Motores corredizos SEG, Merik, FAAC (844), Genius, CAME y universales M4",
       "Disponibilidad: 25 unidades en inventario físico WES"
     ],
     "gallery_images": [
       {
-        "url": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=960&q=80",
-        "title": "Tramo de Cremallera de Acero M4",
+        "url": "assets/products/cremallera-acero-m4-2m-22x22.jpg",
+        "title": "Cremallera de Acero 22×22 mm (Tramo de 2 Metros)",
         "badge": "Principal",
-        "caption": "Barra maciza de 1 metro en acero cincado con 3 espaciadores cilíndricos y pernos M8"
-      },
-      {
-        "url": "https://sc04.alicdn.com/kf/Ha03773ecd03149afbfbf6f294ff29859i.jpg_960x960q80.jpg",
-        "title": "Dentado Fresado Módulo 4",
-        "badge": "Detalle Mecánico",
-        "caption": "Dientes cementados con paso M4 para perfecto engrane con piñones CAME"
-      },
-      {
-        "url": "https://sc04.alicdn.com/kf/Hbd4ddf56abc14d8e984111131c0bf8c0y.jpg_960x960q80.jpg",
-        "title": "Acoplamiento con Piñón CAME",
-        "badge": "Ensamble",
-        "caption": "Tracción constante sin juego mecánico ni deformación bajo carga pesada"
-      },
-      {
-        "url": "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=960&q=80",
-        "title": "Fijación Soldada en Portón",
-        "badge": "En Operación",
-        "caption": "Instalación en la viga inferior de cancelas metálicas residenciales o industriales"
+        "caption": "Barra de acero macizo 200×2.2×2.2 cm paso M4 compatible con motores corredizos SEG, Merik, FAAC, Genius y CAME"
       }
     ],
     "key_attributes": {
@@ -11900,7 +11884,10 @@ const INITIAL_PRODUCTS = [
       "sub-acc-repuestos"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-acc-repuestos"
+    "subcategoria_id": "sub-acc-repuestos",
+    "distributor_name": "Promatic MX",
+    "distributor_sku": "CRE200",
+    "distributor_url": "https://promatic.mx/product/cremallera-motores-corredizos-de-200x2-2x2-2-cm-para-operadores-seg-merik-faac-genius-tramo-de-2-metros/"
   },
   {
     "id": "wes-crem-nyl",
@@ -12310,14 +12297,14 @@ const INITIAL_PRODUCTS = [
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v37_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v38_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }
