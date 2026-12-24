@@ -164,40 +164,83 @@ const AdminApp = {
     this.initAdminNotifications();
       showToast('¡Bienvenido al portal administrativo WES!', 'success');
     } else if (result.require2FA) {
-      this.show2FAModal(result.demoCode);
+      this.show2FAModal(result.email);
     } else {
       showToast(result.message, 'error');
       this.renderLoginForm();
     }
   },
 
-  show2FAModal(demoCode) {
+  async show2FAModal(email) {
     const modal = document.getElementById('modal-2fa');
     if (!modal) return;
     modal.classList.remove('hidden');
-    const demoCodeElem = document.getElementById('2fa-demo-code');
-    if (demoCodeElem) demoCodeElem.textContent = demoCode;
+    const statusElem = document.getElementById('2fa-status-msg');
+    const submitBtn = document.getElementById('2fa-submit-btn');
     const input = document.getElementById('2fa-input-code');
     if (input) {
       input.value = '';
-      input.focus();
+      input.disabled = true;
+    }
+    if (submitBtn) submitBtn.disabled = true;
+    if (statusElem) {
+      statusElem.className = 'p-2.5 rounded-xl mb-4 text-xs bg-blue-50 text-blue-800 border border-blue-200';
+      statusElem.textContent = 'Enviando código de verificación a tu correo...';
+      statusElem.classList.remove('hidden');
+    }
+
+    const reqRes = await AdminAuth.request2FACode();
+    if (reqRes.success) {
+      if (statusElem) {
+        statusElem.className = 'p-2.5 rounded-xl mb-4 text-xs bg-emerald-50 text-emerald-800 border border-emerald-200';
+        statusElem.textContent = reqRes.message || 'Código enviado a tu correo electrónico.';
+      }
+      if (input) {
+        input.disabled = false;
+        input.focus();
+      }
+      if (submitBtn) submitBtn.disabled = false;
+    } else {
+      if (statusElem) {
+        statusElem.className = 'p-2.5 rounded-xl mb-4 text-xs bg-rose-50 text-rose-700 border border-rose-200';
+        statusElem.textContent = reqRes.message || 'No se pudo enviar el código de verificación.';
+      }
+      showToast(reqRes.message || 'No se pudo enviar el código 2FA.', 'error');
     }
   },
 
-  handle2FASubmit(e) {
+  async handle2FASubmit(e) {
     e.preventDefault();
     const input = document.getElementById('2fa-input-code');
+    const submitBtn = document.getElementById('2fa-submit-btn');
+    const statusElem = document.getElementById('2fa-status-msg');
     const code = input ? input.value : '';
 
-    const result = AdminAuth.verify2FA(code);
-    if (result.success) {
-      const modal = document.getElementById('modal-2fa');
-      if (modal) modal.classList.add('hidden');
-      this.checkAuthUI();
-    this.initAdminNotifications();
-      showToast('Verificación en dos pasos completada con éxito.', 'success');
-    } else {
-      showToast(result.message, 'error');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Verificando...';
+    }
+    try {
+      const result = await AdminAuth.verify2FA(code);
+      if (result.success) {
+        const modal = document.getElementById('modal-2fa');
+        if (modal) modal.classList.add('hidden');
+        this.checkAuthUI();
+        this.initAdminNotifications();
+        showToast('Verificación en dos pasos completada con éxito.', 'success');
+      } else {
+        if (statusElem) {
+          statusElem.className = 'p-2.5 rounded-xl mb-4 text-xs bg-rose-50 text-rose-700 border border-rose-200';
+          statusElem.textContent = result.message || 'Código incorrecto o expirado.';
+          statusElem.classList.remove('hidden');
+        }
+        showToast(result.message || 'Código incorrecto.', 'error');
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Verificar';
+      }
     }
   },
 
@@ -205,6 +248,7 @@ const AdminApp = {
     const modal = document.getElementById('modal-2fa');
     if (modal) modal.classList.add('hidden');
     AdminAuth.pending2FAUser = null;
+    AdminAuth.pending2FARequestId = null;
   },
 
   openForgotPasswordModal() {
@@ -249,7 +293,7 @@ const AdminApp = {
       if (typeof UserAuth !== 'undefined' && UserAuth.requestPasswordReset) {
         res = await UserAuth.requestPasswordReset(email);
       } else {
-        res = { success: true, codeDemo: '255133' };
+        res = { success: false, message: 'Servicio de recuperación no disponible. Recarga la página.' };
       }
 
       if (!res.success) {
@@ -261,17 +305,11 @@ const AdminApp = {
         return;
       }
 
-      // Pasar a paso 2
+      // Pasar a paso 2 (sin mostrar códigos en pantalla)
       const s1 = document.getElementById('admin-recovery-step1');
       const s2 = document.getElementById('admin-recovery-step2');
-      const banner = document.getElementById('admin-recovery-demo-banner');
-      const val = document.getElementById('admin-recovery-demo-val');
       if (s1) s1.classList.add('hidden');
       if (s2) s2.classList.remove('hidden');
-      if (banner && val && res.codeDemo) {
-        val.textContent = res.codeDemo;
-        banner.classList.remove('hidden');
-      }
 
       showToast(`Código de seguridad enviado a ${email}`, 'info');
       setTimeout(() => {
@@ -294,7 +332,7 @@ const AdminApp = {
     }
   },
 
-  handleAdminRecoveryStep2(e) {
+  async handleAdminRecoveryStep2(e) {
     e.preventDefault();
     const codeInput = document.getElementById('admin-recovery-code');
     const newPassInput = document.getElementById('admin-recovery-newpass');
@@ -326,9 +364,9 @@ const AdminApp = {
 
     let res = null;
     if (typeof UserAuth !== 'undefined' && UserAuth.resetPassword) {
-      res = UserAuth.resetPassword(email, code, newPass, confirmPass);
+      res = await UserAuth.resetPassword(email, code, newPass, confirmPass);
     } else {
-      res = { success: true };
+      res = { success: false, message: 'Servicio de verificación no disponible. Recarga la página.' };
     }
 
     if (!res.success) {

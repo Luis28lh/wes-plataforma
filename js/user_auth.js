@@ -1055,7 +1055,6 @@ Moca, Provincia Espaillat, República Dominicana`;
       return {
         success: true,
         email: cleanEmail,
-        codeDemo: code,
         expiresInMinutes: 10,
         message: 'Hemos enviado un código de verificación de 6 dígitos a tu correo (' + cleanEmail + '). Vence en 10 minutos.'
       };

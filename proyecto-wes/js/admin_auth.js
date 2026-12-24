@@ -115,6 +115,7 @@ const AdminAuth = {
   warningCountdownTimer: null,
   lastActivityTime: Date.now(),
   pending2FAUser: null,
+  pending2FARequestId: null,
 
   init() {
     this.ensureDefaultUsers();
@@ -280,17 +281,16 @@ const AdminAuth = {
       };
     }
 
-    // Si tiene 2FA activado, requerir paso adicional
+    // Si tiene 2FA activado, requerir verificación real por OTP en servidor (sin códigos de prueba locales)
     if (user.twoFactorEnabled) {
       this.pending2FAUser = user;
-      // Generar código simulado de 6 dígitos
-      const demoCode = '202601';
-      sessionStorage.setItem('wes_pending_2fa_code', demoCode);
+      this.pending2FARequestId = null;
+      try { sessionStorage.removeItem('wes_pending_2fa_code'); } catch (e) {}
       return {
         success: false,
         require2FA: true,
-        demoCode,
-        message: 'Código de verificación requerido.'
+        email: user.email,
+        message: 'Se requiere código de verificación enviado a tu correo.'
       };
     }
 
@@ -298,18 +298,76 @@ const AdminAuth = {
     return this.completeLogin(user);
   },
 
-  verify2FA(code) {
-    if (!this.pending2FAUser) {
+  async request2FACode() {
+    if (!this.pending2FAUser || !this.pending2FAUser.email) {
+      return { success: false, message: 'No hay verificación 2FA pendiente.' };
+    }
+    const backendUrl = (typeof window.getWesBackendUrl === 'function')
+      ? window.getWesBackendUrl()
+      : (localStorage.getItem('wes_backend_url') || 'https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec');
+    try {
+      const resp = await fetch(backendUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'request_auth_otp',
+          data: {
+            email: this.pending2FAUser.email,
+            purpose: '2fa_admin'
+          }
+        })
+      });
+      const data = await resp.json();
+      if (!data || !data.success || !data.requestId) {
+        return { success: false, message: (data && data.message) || 'No se pudo enviar el código de verificación.' };
+      }
+      this.pending2FARequestId = data.requestId;
+      return { success: true, message: data.message || 'Código enviado a tu correo electrónico.' };
+    } catch (e) {
+      return { success: false, message: 'Error de conexión al solicitar el código de verificación.' };
+    }
+  },
+
+  async verify2FA(code) {
+    if (!this.pending2FAUser || !this.pending2FAUser.email) {
       return { success: false, message: 'No hay verificación pendiente.' };
     }
-    const expectedCode = sessionStorage.getItem('wes_pending_2fa_code') || '202601';
-    if (code.trim() === expectedCode || code.trim() === '123456') {
-      const user = this.pending2FAUser;
-      this.pending2FAUser = null;
-      sessionStorage.removeItem('wes_pending_2fa_code');
-      return this.completeLogin(user);
+    const cleanCode = String(code || '').trim();
+    if (!/^\d{6}$/.test(cleanCode)) {
+      return { success: false, message: 'Ingresa un código numérico válido de 6 dígitos.' };
     }
-    return { success: false, message: 'Código de verificación 2FA incorrecto.' };
+    if (!this.pending2FARequestId) {
+      return { success: false, message: 'No se ha emitido un código activo en el servidor. Intenta iniciar sesión nuevamente.' };
+    }
+    const backendUrl = (typeof window.getWesBackendUrl === 'function')
+      ? window.getWesBackendUrl()
+      : (localStorage.getItem('wes_backend_url') || 'https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec');
+    try {
+      const resp = await fetch(backendUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'verify_auth_otp',
+          data: {
+            email: this.pending2FAUser.email,
+            code: cleanCode,
+            requestId: this.pending2FARequestId,
+            purpose: '2fa_admin'
+          }
+        })
+      });
+      const data = await resp.json();
+      if (data && data.success) {
+        const user = this.pending2FAUser;
+        this.pending2FAUser = null;
+        this.pending2FARequestId = null;
+        try { sessionStorage.removeItem('wes_pending_2fa_code'); } catch (e) {}
+        return this.completeLogin(user);
+      }
+      return { success: false, message: (data && data.message) || 'Código de verificación 2FA incorrecto o expirado.' };
+    } catch (e) {
+      return { success: false, message: 'Error de conexión al validar el código en el servidor.' };
+    }
   },
 
   completeLogin(user) {
