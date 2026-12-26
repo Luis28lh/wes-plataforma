@@ -1759,6 +1759,94 @@
     </section>
 
     <!-- ========================================================= -->
+    <!-- 7B. FRANJA DE MARCAS LÍDERES (CINTA HORIZONTAL COMPACTA)  -->
+    <!-- ========================================================= -->
+    <section id="marcas" class="py-5 sm:py-6 bg-white border-t border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-wes-gold"></span>
+            <h2 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider font-brand">Marcas Líderes</h2>
+          </div>
+          <span class="text-[11px] text-slate-500">Desliza para filtrar el catálogo</span>
+        </div>
+
+        <div class="wes-brand-shell relative bg-white rounded-2xl px-2.5 py-2 shadow-md border border-slate-200/90 overflow-hidden">
+          <!-- Flecha izquierda (discreta, solo PC) -->
+          <button type="button" id="wes-brands-prev" onclick="scrollBrandsStrip(-260)" aria-label="Desplazar marcas a la izquierda" class="wes-brand-arrow absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 hover:bg-slate-100 text-slate-600 hover:text-wes-blue border border-slate-200 shadow-xs items-center justify-center transition">
+            <i class="fas fa-chevron-left text-[11px]"></i>
+          </button>
+
+          <!-- Cinta horizontal manual de logos pequeños sin descripciones -->
+          <div id="wes-brands-strip" class="wes-brand-strip" role="list" aria-label="Marcas disponibles en WES">
+            <button type="button" role="listitem" data-brand="Dahua" onclick="filterByBrand('Dahua')" aria-label="Filtrar catálogo por Dahua" title="Ver productos Dahua" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-red-500 hover:shadow-xs transition min-h-[40px]">
+              <span class="font-black text-red-600 tracking-tight text-xs sm:text-sm font-sans italic">alhua<span class="text-slate-800 not-italic font-bold text-[9px] ml-1">SECURITY</span></span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="Hikvision" onclick="filterByBrand('Hikvision')" aria-label="Filtrar catálogo por Hikvision" title="Ver productos Hikvision" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-red-600 hover:shadow-xs transition min-h-[40px]">
+              <span class="font-black text-slate-900 tracking-tighter text-xs sm:text-sm font-sans">HIK<span class="text-red-600">VISION</span></span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="ZKTeco" onclick="filterByBrand('ZKTeco')" aria-label="Filtrar catálogo por ZKTeco" title="Ver productos ZKTeco" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-emerald-500 hover:shadow-xs transition min-h-[40px]">
+              <span class="font-extrabold text-slate-900 tracking-tight text-xs sm:text-sm font-sans">ZK<span class="text-emerald-600 font-black">Teco</span></span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="CAME" onclick="filterByBrand('CAME')" aria-label="Filtrar catálogo por CAME" title="Ver productos CAME" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-blue-600 hover:shadow-xs transition min-h-[40px] space-x-1">
+              <span class="font-black text-[#0088CC] tracking-wider text-sm font-sans">CAME</span>
+              <span class="text-[8px] bg-blue-100 text-blue-800 font-bold px-1 rounded">IT</span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="Provision" onclick="filterByBrand('Provision')" aria-label="Filtrar catálogo por Provision-ISR" title="Ver productos Provision-ISR" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-red-600 hover:shadow-xs transition min-h-[40px]">
+              <span class="font-extrabold text-slate-900 tracking-tight text-xs font-sans">PROVISION<span class="bg-red-600 text-white text-[8px] px-1 py-0.5 rounded font-black ml-1">ISR</span></span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="Sonoff" onclick="filterByBrand('Sonoff')" aria-label="Filtrar catálogo por Sonoff" title="Ver productos Sonoff" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-cyan-500 hover:shadow-xs transition min-h-[40px]">
+              <span class="font-black text-[#00B4D8] tracking-widest text-xs sm:text-sm font-sans">SONOFF</span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="Fertec" onclick="filterByBrand('Fertec')" aria-label="Filtrar catálogo por Fertec" title="Ver productos Fertec" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-blue-700 hover:shadow-xs transition min-h-[40px]">
+              <span class="font-black text-blue-700 tracking-wider text-xs sm:text-sm font-sans">FERTEC</span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="Forza" onclick="filterByBrand('Forza')" aria-label="Filtrar catálogo por Forza" title="Ver productos Forza" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-orange-500 hover:shadow-xs transition min-h-[40px]">
+              <span class="font-black text-[#F37021] tracking-wider text-xs sm:text-sm font-sans">FORZA<span class="text-slate-800 text-[9px] font-bold ml-1">POWER</span></span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="Panduit" onclick="filterByBrand('Panduit')" aria-label="Filtrar catálogo por Panduit" title="Ver productos Panduit" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-slate-800 hover:shadow-xs transition min-h-[40px]">
+              <span class="font-extrabold text-[#003B71] tracking-wider text-xs sm:text-sm font-sans">PANDUIT</span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="Leviton" onclick="filterByBrand('Leviton')" aria-label="Filtrar catálogo por Leviton" title="Ver productos Leviton" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-blue-900 hover:shadow-xs transition min-h-[40px]">
+              <span class="font-black text-[#00529B] tracking-wider text-xs sm:text-sm font-sans">LEVITON</span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="APC" onclick="filterByBrand('APC')" aria-label="Filtrar catálogo por APC" title="Ver productos APC" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-red-600 hover:shadow-xs transition min-h-[40px] space-x-1">
+              <span class="font-black text-red-600 tracking-tight text-xs sm:text-sm font-sans">APC</span>
+              <span class="text-[8px] font-bold text-emerald-600 leading-none">by Schneider</span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="Honeywell" onclick="filterByBrand('Honeywell')" aria-label="Filtrar catálogo por Honeywell" title="Ver productos Honeywell" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-red-600 hover:shadow-xs transition min-h-[40px]">
+              <span class="font-black text-[#EE3124] tracking-tight text-xs sm:text-sm font-sans">Honeywell</span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="DSC" onclick="filterByBrand('DSC')" aria-label="Filtrar catálogo por DSC" title="Ver productos DSC" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-blue-800 hover:shadow-xs transition min-h-[40px]">
+              <span class="font-black text-[#005DAA] tracking-wider text-sm font-sans">DSC</span>
+            </button>
+
+            <button type="button" role="listitem" data-brand="EZVIZ" onclick="filterByBrand('EZVIZ')" aria-label="Filtrar catálogo por EZVIZ" title="Ver productos EZVIZ" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-cyan-600 hover:shadow-xs transition min-h-[40px]">
+              <span class="font-black text-[#00A1E4] tracking-tight text-xs sm:text-sm font-sans">EZVIZ</span>
+            </button>
+          </div>
+
+          <!-- Flecha derecha (discreta, solo PC) -->
+          <button type="button" id="wes-brands-next" onclick="scrollBrandsStrip(260)" aria-label="Desplazar marcas a la derecha" class="wes-brand-arrow absolute right-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 hover:bg-slate-100 text-slate-600 hover:text-wes-blue border border-slate-200 shadow-xs items-center justify-center transition">
+            <i class="fas fa-chevron-right text-[11px]"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
     <!-- 8. PÁGINA DE CONTACTO Y UBICACIÓN (COMPACTA 6 ICONOS)     -->
     <!-- ========================================================= -->
     <section id="contacto" class="py-7 sm:py-9 bg-slate-50 border-t border-slate-200/80">
@@ -2018,92 +2106,8 @@
 
       </div>
 
-      <!-- ========================================================= -->
-      <!-- FRANJA DE MARCAS LÍDERES (CINTA HORIZONTAL COMPACTA)     -->
-      <!-- ========================================================= -->
-      <div class="my-5 pt-5 border-t border-slate-800">
-        <div class="flex items-center justify-between gap-2 mb-2.5">
-          <div class="flex items-center space-x-2">
-            <span class="w-2 h-2 rounded-full bg-wes-gold shadow-[0_0_6px_rgba(245,179,0,0.6)]"></span>
-            <span class="text-[11px] font-bold text-white uppercase tracking-wider font-brand">Marcas Líderes</span>
-          </div>
-          <span class="text-[10px] text-slate-400">Desliza para filtrar el catálogo</span>
-        </div>
 
-        <div class="wes-brand-shell relative bg-white rounded-2xl px-2.5 py-2 shadow-md border border-slate-200/90 overflow-hidden">
-          <!-- Flecha izquierda (discreta, solo PC) -->
-          <button type="button" id="wes-brands-prev" onclick="scrollBrandsStrip(-260)" aria-label="Desplazar marcas a la izquierda" class="wes-brand-arrow absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 hover:bg-slate-100 text-slate-600 hover:text-wes-blue border border-slate-200 shadow-xs items-center justify-center transition">
-            <i class="fas fa-chevron-left text-[11px]"></i>
-          </button>
-
-          <!-- Cinta horizontal manual de logos pequeños sin descripciones -->
-          <div id="wes-brands-strip" class="wes-brand-strip" role="list" aria-label="Marcas disponibles en WES">
-            <button type="button" role="listitem" data-brand="Dahua" onclick="filterByBrand('Dahua')" aria-label="Filtrar catálogo por Dahua" title="Ver productos Dahua" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-red-500 hover:shadow-xs transition min-h-[40px]">
-              <span class="font-black text-red-600 tracking-tight text-xs sm:text-sm font-sans italic">alhua<span class="text-slate-800 not-italic font-bold text-[9px] ml-1">SECURITY</span></span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="Hikvision" onclick="filterByBrand('Hikvision')" aria-label="Filtrar catálogo por Hikvision" title="Ver productos Hikvision" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-red-600 hover:shadow-xs transition min-h-[40px]">
-              <span class="font-black text-slate-900 tracking-tighter text-xs sm:text-sm font-sans">HIK<span class="text-red-600">VISION</span></span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="ZKTeco" onclick="filterByBrand('ZKTeco')" aria-label="Filtrar catálogo por ZKTeco" title="Ver productos ZKTeco" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-emerald-500 hover:shadow-xs transition min-h-[40px]">
-              <span class="font-extrabold text-slate-900 tracking-tight text-xs sm:text-sm font-sans">ZK<span class="text-emerald-600 font-black">Teco</span></span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="CAME" onclick="filterByBrand('CAME')" aria-label="Filtrar catálogo por CAME" title="Ver productos CAME" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-blue-600 hover:shadow-xs transition min-h-[40px] space-x-1">
-              <span class="font-black text-[#0088CC] tracking-wider text-sm font-sans">CAME</span>
-              <span class="text-[8px] bg-blue-100 text-blue-800 font-bold px-1 rounded">IT</span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="Provision" onclick="filterByBrand('Provision')" aria-label="Filtrar catálogo por Provision-ISR" title="Ver productos Provision-ISR" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-red-600 hover:shadow-xs transition min-h-[40px]">
-              <span class="font-extrabold text-slate-900 tracking-tight text-xs font-sans">PROVISION<span class="bg-red-600 text-white text-[8px] px-1 py-0.5 rounded font-black ml-1">ISR</span></span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="Sonoff" onclick="filterByBrand('Sonoff')" aria-label="Filtrar catálogo por Sonoff" title="Ver productos Sonoff" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-cyan-500 hover:shadow-xs transition min-h-[40px]">
-              <span class="font-black text-[#00B4D8] tracking-widest text-xs sm:text-sm font-sans">SONOFF</span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="Fertec" onclick="filterByBrand('Fertec')" aria-label="Filtrar catálogo por Fertec" title="Ver productos Fertec" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-blue-700 hover:shadow-xs transition min-h-[40px]">
-              <span class="font-black text-blue-700 tracking-wider text-xs sm:text-sm font-sans">FERTEC</span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="Forza" onclick="filterByBrand('Forza')" aria-label="Filtrar catálogo por Forza" title="Ver productos Forza" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-orange-500 hover:shadow-xs transition min-h-[40px]">
-              <span class="font-black text-[#F37021] tracking-wider text-xs sm:text-sm font-sans">FORZA<span class="text-slate-800 text-[9px] font-bold ml-1">POWER</span></span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="Panduit" onclick="filterByBrand('Panduit')" aria-label="Filtrar catálogo por Panduit" title="Ver productos Panduit" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-slate-800 hover:shadow-xs transition min-h-[40px]">
-              <span class="font-extrabold text-[#003B71] tracking-wider text-xs sm:text-sm font-sans">PANDUIT</span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="Leviton" onclick="filterByBrand('Leviton')" aria-label="Filtrar catálogo por Leviton" title="Ver productos Leviton" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-blue-900 hover:shadow-xs transition min-h-[40px]">
-              <span class="font-black text-[#00529B] tracking-wider text-xs sm:text-sm font-sans">LEVITON</span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="APC" onclick="filterByBrand('APC')" aria-label="Filtrar catálogo por APC" title="Ver productos APC" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-red-600 hover:shadow-xs transition min-h-[40px] space-x-1">
-              <span class="font-black text-red-600 tracking-tight text-xs sm:text-sm font-sans">APC</span>
-              <span class="text-[8px] font-bold text-emerald-600 leading-none">by Schneider</span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="Honeywell" onclick="filterByBrand('Honeywell')" aria-label="Filtrar catálogo por Honeywell" title="Ver productos Honeywell" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-red-600 hover:shadow-xs transition min-h-[40px]">
-              <span class="font-black text-[#EE3124] tracking-tight text-xs sm:text-sm font-sans">Honeywell</span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="DSC" onclick="filterByBrand('DSC')" aria-label="Filtrar catálogo por DSC" title="Ver productos DSC" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-blue-800 hover:shadow-xs transition min-h-[40px]">
-              <span class="font-black text-[#005DAA] tracking-wider text-sm font-sans">DSC</span>
-            </button>
-
-            <button type="button" role="listitem" data-brand="EZVIZ" onclick="filterByBrand('EZVIZ')" aria-label="Filtrar catálogo por EZVIZ" title="Ver productos EZVIZ" class="wes-brand-pill flex items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-white hover:border-cyan-600 hover:shadow-xs transition min-h-[40px]">
-              <span class="font-black text-[#00A1E4] tracking-tight text-xs sm:text-sm font-sans">EZVIZ</span>
-            </button>
-          </div>
-
-          <!-- Flecha derecha (discreta, solo PC) -->
-          <button type="button" id="wes-brands-next" onclick="scrollBrandsStrip(260)" aria-label="Desplazar marcas a la derecha" class="wes-brand-arrow absolute right-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white/95 hover:bg-slate-100 text-slate-600 hover:text-wes-blue border border-slate-200 shadow-xs items-center justify-center transition">
-            <i class="fas fa-chevron-right text-[11px]"></i>
-          </button>
-        </div>
-      </div>
-      <div class="pt-8 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center text-[11px] text-slate-500 gap-3">
+      <div class="mt-6 pt-6 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center text-[11px] text-slate-500 gap-3">
         <p>&copy; 2026 Warn Electrical Services, SRL (WES). Todos los derechos reservados.</p>
         <div class="flex items-center space-x-3">
           <!-- Indicador de Versión WES Oficial -->
