@@ -210,7 +210,7 @@
       "provider": "Webdosb / CAME Oficial",
       "sourceUrl": "https://www.webdosb.com/accesorios-corredera/4939-cremallera-came-cgzp-de-nylon-1000-x-10-x-10-mm.html",
       "match": "Coincidencia exacta",
-      "approval": "Pendiente",
+      "approval": "Aprobada (P09-F1 + P09-F2)",
       "photos": [
         {
           "code": "P09-F1",
@@ -232,7 +232,14 @@
         }
       ],
       "specs": "Módulo M4, longitud 1000 mm (1 m), núcleo interior de acero 10×10 mm recubierto en Nylon PA6 + fibra de vidrio, hasta 600 kg (fuente: CAME oficial / Webdosb).",
-      "notes": "Muestra la pieza individual de 1 metro. Confirmar si la cremallera física en stock de WES tiene 6 orejetas de fijación como el modelo CAME 009CGZP."
+      "notes": "Muestra la pieza individual de 1 metro. Confirmar si la cremallera física en stock de WES tiene 6 orejetas de fijación como el modelo CAME 009CGZP.",
+      "approvedBy": "Usuario WES",
+      "approvedAt": "2026-12-26T20:38:08.303Z",
+      "appliedLocalPath": [
+        "assets/products/came-cremallera-nylon-m4-1m.jpg",
+        "assets/products/came-cremallera-nylon-m4-1m-detalle.jpg"
+      ],
+      "backupImage": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=960&q=80"
     },
     {
       "n": "P10",
