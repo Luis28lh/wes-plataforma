@@ -546,7 +546,7 @@
       "provider": "TVC en Línea (Proveedor registrado WES)",
       "sourceUrl": "https://tvc.mx/products/64659/dahua-dh-ipc-hfw1439s1-a-il-camara-ip-bullet-de-4-megapi",
       "match": "Coincidencia aproximada: requiere revisión",
-      "approval": "Pendiente",
+      "approval": "Aprobada (P19-F1 + P19-F2 + P19-F3)",
       "photos": [
         {
           "code": "P19-F1",
@@ -568,7 +568,15 @@
         }
       ],
       "specs": "4MP, lente fijo 2.8 mm, Smart H.265+, IP67, 12V DC / PoE; serie Entry Full-Color / Smart Dual Light (fuente: TVC en Línea / Dahua).",
-      "notes": "Confirmar si el modelo exacto en almacén WES es Full-Color LED puro (`HFW1439S1-LED-S4`) o Smart Dual Light con micrófono (`HFW1439S1-A-IL`, ya que la «M» en el nombre WES puede referirse a Micrófono o Metálica)."
+      "notes": "Confirmar si el modelo exacto en almacén WES es Full-Color LED puro (`HFW1439S1-LED-S4`) o Smart Dual Light con micrófono (`HFW1439S1-A-IL`, ya que la «M» en el nombre WES puede referirse a Micrófono o Metálica).",
+      "approvedBy": "Usuario WES",
+      "approvedAt": "2026-12-26T22:38:33.073Z",
+      "appliedLocalPath": [
+        "assets/products/dahua-bullet-ip-4mp-entry-fc.jpg",
+        "assets/products/dahua-bullet-ip-4mp-entry-fc-lateral.jpg",
+        "assets/products/dahua-bullet-ip-4mp-entry-fc-frontal.jpg"
+      ],
+      "backupImage": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80"
     },
     {
       "n": "P20",
