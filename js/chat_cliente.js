@@ -37,16 +37,211 @@
     ]
   };
 
-  // Identificador de conversación estable para visitante o usuario registrado
-  function getOrCreateConversationId() {
-    let id = localStorage.getItem('wes_sofia_conv_id');
+  // Obtener usuario autenticado actual y su clave aislada de almacenamiento
+  function getSofiaAuthUser() {
+    try {
+      if (typeof UserAuth !== 'undefined' && typeof UserAuth.getCurrentUser === 'function') {
+        const u = UserAuth.getCurrentUser();
+        if (u && (u.email || u.id)) return u;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function getSofiaAccountScopeKey(userObj) {
+    const u = userObj !== undefined ? userObj : getSofiaAuthUser();
+    if (u && (u.id || u.email)) {
+      const rawKey = String(u.id || u.email).toLowerCase().trim().replace(/[^a-z0-9._-]/g, '_');
+      return 'user_' + rawKey;
+    }
+    return 'guest';
+  }
+
+  function getSofiaConvIdStorageKey(scopeKey) {
+    return 'wes_sofia_conv_id_' + (scopeKey || getSofiaAccountScopeKey());
+  }
+
+  function getSofiaHistoryStorageKey(scopeKey) {
+    return 'wes_sofia_history_' + (scopeKey || getSofiaAccountScopeKey());
+  }
+
+  // Identificador de conversación estable y aislado por cuenta o invitado
+  function getOrCreateConversationId(scopeKey) {
+    const key = getSofiaConvIdStorageKey(scopeKey);
+    let id = localStorage.getItem(key);
     if (!id || !id.startsWith('CONV-')) {
       const year = new Date().getFullYear();
       const rand = Math.floor(10000 + Math.random() * 90000);
       id = `CONV-${year}-${rand}`;
-      localStorage.setItem('wes_sofia_conv_id', id);
+      localStorage.setItem(key, id);
     }
     return id;
+  }
+
+  function saveSofiaLocalConversation(scopeKey) {
+    try {
+      const activeScope = scopeKey || chatSession.accountScopeKey || getSofiaAccountScopeKey();
+      const msgNodes = document.querySelectorAll('#wes-chat-messages > div[data-msg-role]');
+      const saved = [];
+      msgNodes.forEach((node, idx) => {
+        const msgId = node.getAttribute('data-msg-id') || `m-${idx + 1}`;
+        if (msgId === 'welcome-msg') return;
+        const role = node.getAttribute('data-msg-role') || 'cliente';
+        const bubble = node.querySelector('[data-msg-body]');
+        const text = (bubble ? bubble.innerText : node.innerText || '').trim();
+        const html = bubble ? bubble.innerHTML : '';
+        const timeEl = node.querySelector('[data-msg-time]');
+        const timeStr = timeEl ? timeEl.textContent.trim() : '';
+        const authorName = node.getAttribute('data-msg-author') || '';
+        if (!text && !html) return;
+        saved.push({
+          id: msgId,
+          role,
+          text: text.slice(0, 1500),
+          html: html.slice(0, 6000),
+          timeStr,
+          authorName,
+          timestamp: node.getAttribute('data-msg-ts') || new Date().toISOString()
+        });
+      });
+      localStorage.setItem(getSofiaHistoryStorageKey(activeScope), JSON.stringify(saved.slice(-80)));
+      if (chatSession.conversationId) {
+        localStorage.setItem(getSofiaConvIdStorageKey(activeScope), chatSession.conversationId);
+      }
+    } catch (e) {}
+  }
+
+  function renderWelcomeBubbleHTML() {
+    return `
+      <div class="flex items-end space-x-2 animate-fadeIn" data-msg-role="sofia" data-msg-id="welcome-msg">
+        <img src="assets/sofia-avatar.jpg" alt="Sofía" class="w-7 h-7 rounded-full object-cover border border-[#F5B300]/80 shrink-0 mb-4 shadow-xs">
+        <div class="max-w-[85%]">
+          <div class="bg-white p-3.5 rounded-2xl rounded-bl-none border border-slate-200/80 shadow-xs leading-relaxed text-slate-800" data-msg-body>
+            <p class="font-medium text-slate-900">¡Hola! Soy Sofía, asesora técnica de Warn Electrical Services. ¿En qué le puedo asistir hoy?</p>
+          </div>
+          <span class="text-[10px] text-slate-400 mt-1 ml-1 block font-mono" data-msg-time>Justo ahora</span>
+        </div>
+      </div>`;
+  }
+
+  function renderStoredMessagesIntoDOM(messagesList) {
+    const msgContainer = document.getElementById('wes-chat-messages');
+    if (!msgContainer) return;
+    msgContainer.innerHTML = renderWelcomeBubbleHTML();
+    chatSession.renderedMessageIds = new Set(['welcome-msg']);
+    chatSession.chatHistory = [];
+
+    if (!Array.isArray(messagesList) || messagesList.length === 0) return;
+
+    messagesList.forEach((m, idx) => {
+      if (!m) return;
+      const msgId = String(m.id || `restored-${idx + 1}`);
+      if (msgId === 'welcome-msg' || chatSession.renderedMessageIds.has(msgId)) return;
+      chatSession.renderedMessageIds.add(msgId);
+      const role = String(m.role || 'cliente');
+      const timeStr = m.timeStr || (m.timestamp ? (() => {
+        try { return new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+      })() : '');
+
+      if (role === 'cliente' || role === 'user') {
+        appendUserMessage(m.text || '', { skipSave: true, skipSync: true, msgId, timeStr, timestamp: m.timestamp });
+        if (m.text) chatSession.chatHistory.push({ role: 'user', content: String(m.text) });
+      } else if (role === 'asesor') {
+        appendAdvisorMessage(m.authorName || chatSession.assignedAdvisor || 'Asesor WES', m.text || '', timeStr, { skipSave: true, msgId, timestamp: m.timestamp });
+      } else {
+        const bodyHtml = m.html
+          ? m.html
+          : (typeof formatSofiaMessageSafely === 'function' ? formatSofiaMessageSafely(m.text || '') : escapeHtml(m.text || ''));
+        appendBotMessage(bodyHtml, { skipSave: true, skipSync: true, msgId, timeStr, timestamp: m.timestamp });
+        if (m.text) chatSession.chatHistory.push({ role: 'model', content: String(m.text) });
+      }
+    });
+    if (chatSession.chatHistory.length > 16) chatSession.chatHistory = chatSession.chatHistory.slice(-16);
+    if (messagesList.length > 0) {
+      chatSession.hasSentFollowUpInvitation = true;
+      chatSession.hasAskedHelp = true;
+    }
+    scrollToBottom();
+  }
+
+  function restoreSofiaLocalConversation(scopeKey) {
+    const activeScope = scopeKey || getSofiaAccountScopeKey();
+    chatSession.accountScopeKey = activeScope;
+    chatSession.conversationId = getOrCreateConversationId(activeScope);
+    chatSession.isHumanTakeover = false;
+    chatSession.assignedAdvisor = '';
+    chatSession.step = 'idle';
+    chatSession.hasSentFollowUpInvitation = false;
+    chatSession.hasAskedHelp = false;
+
+    let stored = [];
+    try {
+      const raw = localStorage.getItem(getSofiaHistoryStorageKey(activeScope));
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) stored = parsed;
+      }
+    } catch (e) {}
+
+    renderStoredMessagesIntoDOM(stored);
+    updateChatHeaderState(false, '');
+  }
+
+  async function loadUserSofiaHistoryFromServer(force) {
+    const user = getSofiaAuthUser();
+    if (!user || !user.email) return;
+    const activeScope = getSofiaAccountScopeKey(user);
+    if (chatSession.serverHistoryLoadedForScope === activeScope && !force) return;
+
+    try {
+      const backendUrl = getEffectiveBackendUrl();
+      if (!backendUrl) return;
+      const resp = await fetch(backendUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'get_user_sofia_history',
+          userEmail: user.email,
+          userId: user.id || user.clientId || ''
+        })
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      // Verificar que el usuario no haya cambiado mientras llegaba la respuesta
+      if (getSofiaAccountScopeKey() !== activeScope) return;
+
+      chatSession.serverHistoryLoadedForScope = activeScope;
+      if (data && data.success && data.found && data.conversationId) {
+        chatSession.conversationId = data.conversationId;
+        localStorage.setItem(getSofiaConvIdStorageKey(activeScope), data.conversationId);
+        updateChatHeaderState(data.isHumanTakeover, data.assignedAdvisor);
+
+        if (Array.isArray(data.messages) && data.messages.length > 0) {
+          // Combinar historial local del mismo usuario con el historial persistido en servidor sin duplicar
+          let localMsgs = [];
+          try {
+            const rawLocal = localStorage.getItem(getSofiaHistoryStorageKey(activeScope));
+            if (rawLocal) localMsgs = JSON.parse(rawLocal) || [];
+          } catch (e) {}
+          const mergedMap = new Map();
+          data.messages.forEach((m, i) => {
+            if (!m || m.id === 'welcome-msg') return;
+            const k = m.id || `srv-${i}-${String(m.text || '').slice(0, 30)}`;
+            mergedMap.set(k, m);
+          });
+          localMsgs.forEach((m, i) => {
+            if (!m || m.id === 'welcome-msg') return;
+            const k = m.id || `loc-${i}-${String(m.text || '').slice(0, 30)}`;
+            if (!mergedMap.has(k)) mergedMap.set(k, m);
+          });
+          const merged = Array.from(mergedMap.values());
+          renderStoredMessagesIntoDOM(merged);
+          saveSofiaLocalConversation(activeScope);
+        }
+      }
+    } catch (e) {
+      console.warn('[WES Chat] No se pudo recuperar historial de Sofía desde servidor:', e);
+    }
   }
 
   // Estado del flujo conversacional interactivo
@@ -320,6 +515,20 @@
   function initClientChat() {
     renderChatLauncherAndModal();
     setupChatEvents();
+    restoreSofiaLocalConversation();
+    loadUserSofiaHistoryFromServer(false);
+
+    // Aislamiento estricto entre cuentas: al iniciar sesión o cambiar de usuario, cargar únicamente su conversación
+    window.addEventListener('wes_user_login', () => {
+      chatSession.serverHistoryLoadedForScope = '';
+      restoreSofiaLocalConversation();
+      loadUserSofiaHistoryFromServer(true);
+    });
+    window.addEventListener('wes_user_logout', () => {
+      cancelFollowUpInvitation();
+      chatSession.serverHistoryLoadedForScope = '';
+      restoreSofiaLocalConversation('guest');
+    });
   
     // Ajuste dinámico de teclado virtual en móviles (iOS Safari & Android Chrome)
     if (window.visualViewport) {
@@ -399,12 +608,9 @@
             </div>
           </div>
 
-          <!-- Controles del Encabezado: Reiniciar y Cerrar -->
+          <!-- Control del Encabezado: Cerrar -->
           <div class="flex items-center space-x-1">
-            <button onclick="confirmResetClientChat()" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center justify-center transition active:scale-95 focus:outline-none" title="Reiniciar conversación">
-              <i class="fas fa-redo-alt text-xs"></i>
-            </button>
-            <button id="wes-chat-modal-close-btn" onclick="toggleClientChat()" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center justify-center transition active:scale-95 focus:outline-none" title="Cerrar chat">
+            <button id="wes-chat-modal-close-btn" onclick="toggleClientChat()" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center justify-center transition active:scale-95 focus:outline-none" title="Cerrar chat" aria-label="Cerrar chat">
               <i class="fas fa-times text-xs"></i>
             </button>
           </div>
@@ -442,15 +648,11 @@
         </form>
 
         <!-- Pie de página sutil -->
-        <div class="px-3.5 py-1.5 bg-slate-100/90 border-t border-slate-200 text-[10px] text-slate-500 flex items-center justify-between shrink-0">
+        <div class="px-3.5 py-1.5 bg-slate-100/90 border-t border-slate-200 text-[10px] text-slate-500 flex items-center justify-center shrink-0">
           <span class="flex items-center space-x-1.5">
             <i class="fas fa-shield-alt text-emerald-600"></i>
             <span>Warn Electrical Services (WES)</span>
           </span>
-          <a href="${WES_KB.empresa.whatsappUrl}" target="_blank" class="text-emerald-700 font-bold hover:underline flex items-center space-x-1">
-            <i class="fab fa-whatsapp text-emerald-600"></i>
-            <span>WhatsApp Directo</span>
-          </a>
         </div>
 
       </div>
@@ -546,6 +748,10 @@ function setupChatEvents() {
         document.getElementById('wes-chat-user-input')?.focus();
         scrollToBottom();
       }, 100);
+      if (getSofiaAccountScopeKey() !== chatSession.accountScopeKey) {
+        restoreSofiaLocalConversation();
+      }
+      loadUserSofiaHistoryFromServer(false);
       syncSofiaConversationWithServer();
       if (!syncIntervalTimer) {
         syncIntervalTimer = setInterval(syncSofiaConversationWithServer, 5000);
@@ -584,58 +790,68 @@ function setupChatEvents() {
     }
   }
 
-  function appendUserMessage(text) {
+  function appendUserMessage(text, opts = {}) {
     const msgContainer = document.getElementById('wes-chat-messages');
     if (!msgContainer) return;
 
-    const timeStr = getCurrentMessageTime();
+    const timeStr = opts.timeStr || getCurrentMessageTime();
+    const msgId = opts.msgId || `user-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     const div = document.createElement('div');
     div.className = 'flex justify-end animate-fadeIn';
     div.setAttribute('data-msg-role', 'cliente');
-    div.setAttribute('data-msg-id', `user-${Date.now()}`);
+    div.setAttribute('data-msg-id', msgId);
+    div.setAttribute('data-msg-ts', opts.timestamp || new Date().toISOString());
     div.innerHTML = `
       <div class="max-w-[85%] flex flex-col items-end">
-        <div class="bg-[#0D2A5C] text-white px-4 py-2.5 rounded-2xl rounded-br-none shadow-sm leading-relaxed text-xs font-normal">
+        <div class="bg-[#0D2A5C] text-white px-4 py-2.5 rounded-2xl rounded-br-none shadow-sm leading-relaxed text-xs font-normal" data-msg-body>
           ${escapeHtml(text)}
         </div>
-        ${timeStr ? `<span class="text-[10px] text-slate-400 mt-1 mr-1 font-mono">${timeStr}</span>` : ''}
+        ${timeStr ? `<span class="text-[10px] text-slate-400 mt-1 mr-1 font-mono" data-msg-time>${escapeHtml(timeStr)}</span>` : ''}
       </div>
     `;
     msgContainer.appendChild(div);
     scrollToBottom();
-    setTimeout(syncSofiaConversationWithServer, 500);
+    if (!opts.skipSave) saveSofiaLocalConversation();
+    if (!opts.skipSync) setTimeout(syncSofiaConversationWithServer, 500);
   }
 
-  function appendBotMessage(htmlContent) {
+  function appendBotMessage(htmlContent, opts = {}) {
     const msgContainer = document.getElementById('wes-chat-messages');
     if (!msgContainer) return;
 
-    const timeStr = getCurrentMessageTime();
+    const timeStr = opts.timeStr || getCurrentMessageTime();
+    const msgId = opts.msgId || `sofia-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     const div = document.createElement('div');
     div.className = 'flex items-end space-x-2 animate-fadeIn';
     div.setAttribute('data-msg-role', 'sofia');
-    div.setAttribute('data-msg-id', `sofia-${Date.now()}`);
+    div.setAttribute('data-msg-id', msgId);
+    div.setAttribute('data-msg-ts', opts.timestamp || new Date().toISOString());
     div.innerHTML = `
       <img src="assets/sofia-avatar.jpg" alt="Sofía" class="w-7 h-7 rounded-full object-cover border border-[#F5B300]/80 shrink-0 mb-4 shadow-xs">
       <div class="max-w-[88%] flex flex-col items-start">
-        <div class="bg-white p-3.5 rounded-2xl rounded-bl-none border border-slate-200/90 shadow-xs leading-relaxed text-slate-800 text-xs">
+        <div class="bg-white p-3.5 rounded-2xl rounded-bl-none border border-slate-200/90 shadow-xs leading-relaxed text-slate-800 text-xs" data-msg-body>
           ${htmlContent}
         </div>
-        ${timeStr ? `<span class="text-[10px] text-slate-400 mt-1 ml-1 font-mono">${timeStr}</span>` : ''}
+        ${timeStr ? `<span class="text-[10px] text-slate-400 mt-1 ml-1 font-mono" data-msg-time>${escapeHtml(timeStr)}</span>` : ''}
       </div>
     `;
     msgContainer.appendChild(div);
     scrollToBottom();
-    setTimeout(syncSofiaConversationWithServer, 500);
+    if (!opts.skipSave) saveSofiaLocalConversation();
+    if (!opts.skipSync) setTimeout(syncSofiaConversationWithServer, 500);
   }
 
-  function appendAdvisorMessage(advisorName, text, timeStr = '') {
+  function appendAdvisorMessage(advisorName, text, timeStr = '', opts = {}) {
     const msgContainer = document.getElementById('wes-chat-messages');
     if (!msgContainer) return;
 
+    const msgId = opts.msgId || `asesor-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     const div = document.createElement('div');
     div.className = 'flex items-end space-x-2 animate-fadeIn';
     div.setAttribute('data-msg-role', 'asesor');
+    div.setAttribute('data-msg-id', msgId);
+    div.setAttribute('data-msg-author', advisorName || 'Asesor WES');
+    div.setAttribute('data-msg-ts', opts.timestamp || new Date().toISOString());
     div.innerHTML = `
       <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#0D2A5C] to-blue-700 text-amber-300 flex items-center justify-center font-bold text-xs shrink-0 mb-4 shadow-xs border border-amber-400/80">
         <i class="fas fa-user-tie"></i>
@@ -647,15 +863,16 @@ function setupChatEvents() {
             <span>${escapeHtml(advisorName || 'Asesor WES')}</span>
             <span class="px-1 py-0.2 bg-blue-600 text-white rounded text-[8px] uppercase tracking-wider font-extrabold">Personal WES</span>
           </div>
-          <div class="text-slate-800 leading-relaxed font-medium">
+          <div class="text-slate-800 leading-relaxed font-medium" data-msg-body>
             ${escapeHtml(text).replace(/\n/g, '<br>')}
           </div>
         </div>
-        ${timeStr ? `<span class="text-[10px] text-slate-400 mt-1 ml-1 font-mono">${escapeHtml(timeStr)}</span>` : `<span class="text-[10px] text-slate-400 mt-1 ml-1 font-mono">${getCurrentMessageTime()}</span>`}
+        ${timeStr ? `<span class="text-[10px] text-slate-400 mt-1 ml-1 font-mono" data-msg-time>${escapeHtml(timeStr)}</span>` : `<span class="text-[10px] text-slate-400 mt-1 ml-1 font-mono" data-msg-time>${getCurrentMessageTime()}</span>`}
       </div>
     `;
     msgContainer.appendChild(div);
     scrollToBottom();
+    if (!opts.skipSave) saveSofiaLocalConversation();
   }
 
   function updateChatHeaderState(isHumanTakeover, advisorName) {
@@ -725,6 +942,7 @@ function setupChatEvents() {
 
       const payload = {
         action: 'sync_sofia_conversation',
+        userEmail: (currentUser && currentUser.email) || '',
         data: {
           conversationId: convId,
           clientId: (currentUser && currentUser.id) || (currentUser && currentUser.email) || 'INVITADO',
@@ -743,6 +961,10 @@ function setupChatEvents() {
       if (resp.ok) {
         const data = await resp.json();
         if (data && data.success) {
+          if (data.conversationId && data.conversationId !== chatSession.conversationId) {
+            chatSession.conversationId = data.conversationId;
+            localStorage.setItem(getSofiaConvIdStorageKey(), data.conversationId);
+          }
           updateChatHeaderState(data.isHumanTakeover, data.assignedAdvisor);
 
           // Si el servidor devolvió mensajes del asesor que no están en la UI, renderizarlos
@@ -1870,7 +2092,7 @@ function setupChatEvents() {
       // 6. Aviso veraz cuando el servicio de IA no responde (Sin respuestas simuladas por palabras clave)
       const errNotice = (aiResult && aiResult.message) 
         ? aiResult.message 
-        : 'En este momento nuestro asistente virtual no pudo procesar la respuesta. Por favor reintente o comuníquese por WhatsApp.';
+        : 'En este momento nuestro asistente virtual no pudo procesar la respuesta. Por favor reintente en unos momentos.';
 
       appendBotMessage(`
         <div class="space-y-2">
@@ -1884,10 +2106,6 @@ function setupChatEvents() {
               <i class="fas fa-redo-alt text-[10px]"></i>
               <span>Reintentar</span>
             </button>
-            <a href="${WES_KB.empresa.whatsappUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition shadow-xs flex items-center space-x-1">
-              <i class="fab fa-whatsapp text-[11px]"></i>
-              <span>WhatsApp Directo</span>
-            </a>
           </div>
         </div>
       `);
@@ -1916,41 +2134,8 @@ function setupChatEvents() {
   }
 
   
-  function confirmResetClientChat() {
-    if (!confirm('¿Deseas reiniciar la conversación con Sofía? Se borrarán los mensajes anteriores.')) {
-      return;
-    }
-    cancelFollowUpInvitation();
-    removeTypingIndicator();
-    chatSession.chatHistory = [];
-    chatSession.step = 'idle';
-    chatSession.hasSentFollowUpInvitation = false;
-    chatSession.hasAskedHelp = false;
-    chatSession.ticketDraft = { name: '', phone: '', equipment: '', address: '', description: '' };
-    
-    const msgContainer = document.getElementById('wes-chat-messages');
-    if (msgContainer) {
-      msgContainer.innerHTML = `
-        <div class="flex items-end space-x-2 animate-fadeIn">
-          <img src="assets/sofia-avatar.jpg" alt="Sofía" class="w-7 h-7 rounded-full object-cover border border-[#F5B300]/80 shrink-0 mb-4 shadow-xs">
-          <div class="max-w-[85%]">
-            <div class="bg-white p-3.5 rounded-2xl rounded-bl-none border border-slate-200/80 shadow-xs leading-relaxed text-slate-800">
-              <p class="font-medium text-slate-900">¡Hola! Soy Sofía, asesora técnica de Warn Electrical Services. ¿En qué le puedo asistir hoy?</p>
-            </div>
-            <span class="text-[10px] text-slate-400 mt-1 ml-1 block font-mono">Justo ahora</span>
-          </div>
-        </div>
-      `;
-    }
-    const input = document.getElementById('wes-chat-user-input');
-    if (input) {
-      input.value = '';
-      input.focus();
-    }
-  }
 if (typeof window !== 'undefined') {
     window.toggleClientChat = toggleClientChat;
-    window.confirmResetClientChat = confirmResetClientChat;
     window.handleQuickChipClick = handleQuickChipClick;
     window.handleChatSubmit = handleChatSubmit;
     window.retryUserQuery = retryUserQuery;

@@ -78,7 +78,7 @@ function initPwaInstall() {
       }
     });
 
-    navigator.serviceWorker.register('sw.js?v=20261104_1245')
+    navigator.serviceWorker.register('sw.js')
       .then(reg => {
         console.log('[WES PWA] Service Worker registrado:', reg.scope);
         reg.update();

@@ -267,6 +267,10 @@ function doPost(e) {
         response = handleGetSofiaConversation(payload.conversationId, payload.adminToken, payload.userEmail);
         break;
 
+      case 'get_user_sofia_history':
+        response = handleGetUserSofiaHistory(payload.userEmail, payload.userId || (payload.data && payload.data.userId));
+        break;
+
       case 'send_advisor_chat_message':
         response = handleSendAdvisorChatMessage(payload.data, payload.adminToken, payload.userEmail);
         break;
@@ -5117,9 +5121,19 @@ function handleSyncSofiaConversation(data, userEmail, sessionToken) {
     const yearStr = Utilities.formatDate(new Date(), 'GMT-4', 'yyyy');
 
     let convId = String(data.conversationId || '').trim();
-    const clientId = String(data.clientId || (userEmail ? userEmail : 'INVITADO')).trim();
+    const cleanEmail = String(userEmail || '').toLowerCase().trim();
+    let resolvedClientId = String(data.clientId || (cleanEmail ? cleanEmail : 'INVITADO')).trim();
+    if (cleanEmail) {
+      try {
+        const verifiedUser = resolveVerifiedAppointmentClient_(cleanEmail, String(data.clientId || ''), '', '');
+        if (verifiedUser && verifiedUser.valid && verifiedUser.clientId) {
+          resolvedClientId = String(verifiedUser.clientId).trim();
+        }
+      } catch (vErr) {}
+    }
+    const clientId = resolvedClientId;
     const clientName = String(data.clientName || 'Visitante WES').trim();
-    const contact = String(data.contact || '').trim();
+    const contact = String(data.contact || cleanEmail || '').trim();
     const incomingMessages = Array.isArray(data.messages) ? data.messages : [];
 
     let targetRow = -1;
@@ -5131,6 +5145,21 @@ function handleSyncSofiaConversation(data, userEmail, sessionToken) {
     if (convId) {
       for (let i = 1; i < rows.length; i++) {
         if (String(rows[i][0]).trim() === convId) {
+          const rowClientId = String(rows[i][1] || '').trim();
+          const rowContact = String(rows[i][3] || '').toLowerCase().trim();
+          // Protección entre cuentas: si la conversación pertenece a otro usuario autenticado, NO mezclar ni sobrescribir
+          const isOtherAuthAccount = Boolean(
+            rowClientId &&
+            rowClientId !== 'INVITADO' &&
+            (
+              (cleanEmail && rowClientId.toLowerCase() !== clientId.toLowerCase() && rowClientId.toLowerCase() !== cleanEmail && rowContact !== cleanEmail) ||
+              (!cleanEmail)
+            )
+          );
+          if (isOtherAuthAccount) {
+            convId = '';
+            break;
+          }
           targetRow = i + 1;
           existingStatus = String(rows[i][6] || 'sofia_activa').trim();
           assignedAdvisor = String(rows[i][7] || '').trim();
@@ -5290,6 +5319,76 @@ function handleGetSofiaConversation(conversationId, adminToken, userEmail) {
   } catch (err) {
     console.error('Error en handleGetSofiaConversation:', err);
     return { success: false, message: 'Error obteniendo conversación: ' + err.toString() };
+  }
+}
+
+/**
+ * Handler: Recuperar la conversación más reciente de Sofía asociada exclusivamente al usuario autenticado
+ */
+function handleGetUserSofiaHistory(userEmail, userId) {
+  try {
+    const cleanEmail = String(userEmail || '').toLowerCase().trim();
+    const cleanUid = String(userId || '').trim();
+    if (!cleanEmail) {
+      return { success: false, unauthorized: true, message: 'Sesión autenticada requerida para recuperar historial de Sofía.' };
+    }
+
+    const verified = resolveVerifiedAppointmentClient_(cleanEmail, cleanUid, '', '');
+    if (!verified || !verified.valid) {
+      return { success: false, unauthorized: true, message: 'Cuenta no verificada.' };
+    }
+
+    const targetIds = new Set();
+    targetIds.add(cleanEmail);
+    if (cleanUid) targetIds.add(cleanUid.toLowerCase());
+    if (verified.clientId) targetIds.add(String(verified.clientId).toLowerCase().trim());
+
+    const sheet = getSofiaConversationsSheet_();
+    const rows = sheet.getDataRange().getValues();
+
+    let bestRow = null;
+    for (let i = 1; i < rows.length; i++) {
+      const rClientId = String(rows[i][1] || '').toLowerCase().trim();
+      const rContact = String(rows[i][3] || '').toLowerCase().trim();
+      if (!rClientId || rClientId === 'invitado') continue;
+      if (targetIds.has(rClientId) || (rContact && rContact === cleanEmail)) {
+        bestRow = rows[i];
+      }
+    }
+
+    if (!bestRow) {
+      return {
+        success: true,
+        found: false,
+        userId: verified.clientId || cleanUid || cleanEmail,
+        conversationId: '',
+        status: 'sofia_activa',
+        isHumanTakeover: false,
+        assignedAdvisor: '',
+        messages: []
+      };
+    }
+
+    let messages = [];
+    try {
+      const parsed = JSON.parse(bestRow[8] || '[]');
+      if (Array.isArray(parsed)) messages = parsed;
+    } catch (e) {}
+
+    const st = String(bestRow[6] || 'sofia_activa').trim();
+    return {
+      success: true,
+      found: true,
+      userId: verified.clientId || cleanUid || cleanEmail,
+      conversationId: String(bestRow[0] || '').trim(),
+      status: st,
+      isHumanTakeover: st === 'atencion_humana',
+      assignedAdvisor: String(bestRow[7] || '').trim(),
+      messages: messages
+    };
+  } catch (err) {
+    console.error('Error en handleGetUserSofiaHistory:', err);
+    return { success: false, message: 'Error recuperando historial de Sofía: ' + err.toString() };
   }
 }
 

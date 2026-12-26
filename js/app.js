@@ -6162,6 +6162,7 @@ const UserMessagesService = (function() {
 
   const pushState = {
     phase: 'idle', // 'verifying' | 'activating' | 'deactivating' | 'idle'
+    status: 'verifying', // 'verifying' | 'active' | 'inactive' | 'blocked' | 'error'
     verified: false,
     active: false,
     error: '',
@@ -6170,6 +6171,27 @@ const UserMessagesService = (function() {
     appointmentsAllowed: false
   };
   let pushRefreshPromise = null;
+
+  async function getReadyServiceWorkerReg(timeoutMs = 4000) {
+    if (!('serviceWorker' in navigator)) return null;
+    try {
+      const existing = await navigator.serviceWorker.getRegistration();
+      if (existing && existing.active && existing.pushManager) {
+        return existing;
+      }
+      const readyReg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((resolve) => setTimeout(() => resolve(existing || null), timeoutMs))
+      ]);
+      return readyReg || existing || null;
+    } catch (e) {
+      try {
+        return await navigator.serviceWorker.getRegistration();
+      } catch (_) {
+        return null;
+      }
+    }
+  }
 
   async function fetchPushPublicConfig(userEmail, endpoint) {
     const resp = await fetch(BACKEND_URL, {
@@ -6199,21 +6221,29 @@ const UserMessagesService = (function() {
     const supported = checkPushSupport();
     const perm = supported ? Notification.permission : 'denied';
     const isBusy = pushState.phase !== 'idle';
-    const isActive = Boolean(!isBusy && pushState.verified && pushState.active && perm === 'granted');
 
-    let statusIcon = isActive ? '🔔' : '🔕';
-    let statusTitle = isActive ? 'Notificaciones activadas' : 'Notificaciones desactivadas';
-    let titleColorClass = isActive ? 'text-emerald-800' : 'text-slate-800';
-    let cardBgClass = isActive ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-slate-200';
-    let switchBg = isActive ? '#10b981' : '#cbd5e1';
-    let knobShift = isActive ? 'translateX(20px)' : 'translateX(0px)';
+    let effectiveStatus = pushState.status;
+    if (!isBusy) {
+      if (supported && !iosNeedsInstall && perm === 'denied') {
+        effectiveStatus = 'blocked';
+      } else if (!pushState.verified && effectiveStatus !== 'error') {
+        effectiveStatus = 'verifying';
+      }
+    }
 
-    if (pushState.phase === 'verifying') {
-      statusIcon = '⏳';
-      statusTitle = 'Verificando…';
-      titleColorClass = 'text-slate-700';
-      cardBgClass = 'bg-slate-50 border-slate-200';
-    } else if (pushState.phase === 'activating') {
+    const isActive = Boolean(!isBusy && effectiveStatus === 'active' && perm === 'granted');
+    const isVerifyError = Boolean(!isBusy && effectiveStatus === 'error');
+    const isBlocked = Boolean(!isBusy && effectiveStatus === 'blocked');
+    const isVerifying = Boolean(pushState.phase === 'verifying' || effectiveStatus === 'verifying');
+
+    let statusIcon = '🔕';
+    let statusTitle = 'Notificaciones desactivadas';
+    let titleColorClass = 'text-slate-800';
+    let cardBgClass = 'bg-white border-slate-200';
+    let switchBg = '#cbd5e1';
+    let knobShift = 'translateX(0px)';
+
+    if (pushState.phase === 'activating') {
       statusIcon = '⏳';
       statusTitle = 'Activando…';
       titleColorClass = 'text-wes-blue';
@@ -6223,11 +6253,38 @@ const UserMessagesService = (function() {
       statusTitle = 'Desactivando…';
       titleColorClass = 'text-slate-700';
       cardBgClass = 'bg-slate-50 border-slate-200';
+    } else if (isVerifying) {
+      statusIcon = '⏳';
+      statusTitle = 'Verificando…';
+      titleColorClass = 'text-slate-700';
+      cardBgClass = 'bg-slate-50 border-slate-200';
+    } else if (isActive) {
+      statusIcon = '🔔';
+      statusTitle = 'Notificaciones activadas';
+      titleColorClass = 'text-emerald-800';
+      cardBgClass = 'bg-emerald-50/70 border-emerald-200';
+      switchBg = '#10b981';
+      knobShift = 'translateX(20px)';
+    } else if (isBlocked) {
+      statusIcon = '🚫';
+      statusTitle = 'Permiso bloqueado';
+      titleColorClass = 'text-rose-800';
+      cardBgClass = 'bg-rose-50/70 border-rose-200';
+      switchBg = '#fecdd3';
+      knobShift = 'translateX(0px)';
+    } else if (isVerifyError) {
+      statusIcon = '⚠️';
+      statusTitle = 'No pudimos verificar';
+      titleColorClass = 'text-amber-900';
+      cardBgClass = 'bg-amber-50/80 border-amber-200';
+      const hadPref = localStorage.getItem(PUSH_LOCAL_KEY) === 'true';
+      switchBg = hadPref ? '#f59e0b' : '#cbd5e1';
+      knobShift = hadPref ? 'translateX(20px)' : 'translateX(0px)';
     }
 
     let detailMsg = '';
     let detailColor = 'text-rose-700 bg-rose-50 border-rose-200';
-    let disabledSwitch = isBusy;
+    let disabledSwitch = isBusy || isVerifying || isBlocked;
 
     if (iosNeedsInstall) {
       disabledSwitch = true;
@@ -6237,9 +6294,12 @@ const UserMessagesService = (function() {
       disabledSwitch = true;
       detailColor = 'text-amber-800 bg-amber-50 border-amber-200';
       detailMsg = 'Este navegador no admite notificaciones Web Push.';
-    } else if (perm === 'denied') {
+    } else if (isBlocked) {
       detailColor = 'text-rose-700 bg-rose-50 border-rose-200';
       detailMsg = 'Permiso bloqueado en el navegador. Habilítalo en el ícono de candado/ajustes → Notificaciones → Permitir y recarga.';
+    } else if (isVerifyError) {
+      detailColor = 'text-amber-900 bg-amber-50 border-amber-200';
+      detailMsg = pushState.error || 'No pudimos verificar el estado en el servidor. Conservamos tu preferencia.';
     } else if (pushState.error) {
       detailMsg = pushState.error;
     }
@@ -6248,16 +6308,14 @@ const UserMessagesService = (function() {
       ? `rounded-xl border p-2.5 ${cardBgClass} transition`
       : `rounded-2xl border p-3.5 shadow-xs ${cardBgClass} transition`;
 
-    return `
-      <div class="${wrapperClass}" data-push-switch-widget="true">
-        <div class="flex items-center justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-extrabold ${titleColorClass} leading-snug break-words" data-push-status-title>
-              <span aria-hidden="true" class="mr-1">${statusIcon}</span><span>${statusTitle}</span>
-            </div>
-            <div class="text-[11px] text-slate-600 font-medium leading-snug mt-0.5 break-words" data-push-status-sub>En este dispositivo</div>
-          </div>
-          <button
+    const rightControlHtml = isVerifyError
+      ? `<button
+            type="button"
+            onclick="UserMessagesService.refreshPushStatusFromServer(true)"
+            class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] transition shrink-0 shadow-xs"
+            data-push-retry-btn
+          >Reintentar</button>`
+      : `<button
             type="button"
             role="switch"
             aria-checked="${isActive ? 'true' : 'false'}"
@@ -6272,7 +6330,18 @@ const UserMessagesService = (function() {
               class="inline-block rounded-full bg-white shadow transition-transform"
               style="width:22px;height:22px;transform:${knobShift};"
             ></span>
-          </button>
+          </button>`;
+
+    return `
+      <div class="${wrapperClass}" data-push-switch-widget="true" data-push-status="${effectiveStatus}">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-extrabold ${titleColorClass} leading-snug break-words" data-push-status-title>
+              <span aria-hidden="true" class="mr-1">${statusIcon}</span><span>${statusTitle}</span>
+            </div>
+            <div class="text-[11px] text-slate-600 font-medium leading-snug mt-0.5 break-words" data-push-status-sub>En este dispositivo</div>
+          </div>
+          ${rightControlHtml}
         </div>
         ${detailMsg ? `<p class="mt-2 p-2 rounded-lg border text-[11px] leading-snug break-words ${detailColor}" data-push-status-error>${escapeHtml(detailMsg)}</p>` : ''}
       </div>`;
@@ -6303,17 +6372,17 @@ const UserMessagesService = (function() {
     const user = typeof UserAuth !== 'undefined' ? UserAuth.getCurrentUser() : null;
     if (!user || !user.email) {
       pushState.phase = 'idle';
+      pushState.status = 'inactive';
       pushState.verified = true;
       pushState.active = false;
       pushState.error = '';
       pushState.lastCheckedEmail = '';
-      localStorage.removeItem(PUSH_LOCAL_KEY);
       updatePushUI();
-      return { active: false };
+      return { active: false, status: 'inactive' };
     }
 
     if (pushState.phase === 'activating' || pushState.phase === 'deactivating') {
-      return { active: pushState.active };
+      return { active: pushState.active, status: pushState.status };
     }
 
     if (pushRefreshPromise && !force) {
@@ -6322,42 +6391,67 @@ const UserMessagesService = (function() {
 
     pushRefreshPromise = (async () => {
       pushState.phase = 'verifying';
+      pushState.status = 'verifying';
       pushState.error = '';
       updatePushUI();
 
       try {
         if (isIosNeedsPwaInstall() || !checkPushSupport()) {
+          pushState.status = 'inactive';
           pushState.active = false;
           pushState.verified = true;
-          localStorage.removeItem(PUSH_LOCAL_KEY);
-          return { active: false };
+          return { active: false, status: 'inactive' };
         }
 
         const perm = Notification.permission;
-        if (perm !== 'granted') {
+        if (perm === 'denied') {
+          pushState.status = 'blocked';
           pushState.active = false;
           pushState.verified = true;
           localStorage.removeItem(PUSH_LOCAL_KEY);
-          return { active: false };
+          return { active: false, status: 'blocked' };
+        }
+        if (perm !== 'granted') {
+          pushState.status = 'inactive';
+          pushState.active = false;
+          pushState.verified = true;
+          localStorage.removeItem(PUSH_LOCAL_KEY);
+          return { active: false, status: 'inactive' };
+        }
+
+        // Esperar Service Worker listo (evita falsos "Desactivadas" al reabrir la PWA en frío o durante actualización del SW)
+        const reg = await getReadyServiceWorkerReg(4000);
+        if (!reg || !reg.pushManager) {
+          if (localStorage.getItem(PUSH_LOCAL_KEY) === 'true') {
+            pushState.status = 'error';
+            pushState.active = false;
+            pushState.verified = false;
+            pushState.error = 'No pudimos verificar el Service Worker en este momento. Pulsa Reintentar.';
+            return { active: false, status: 'error' };
+          }
+          pushState.status = 'inactive';
+          pushState.active = false;
+          pushState.verified = true;
+          return { active: false, status: 'inactive' };
         }
 
         let sub = null;
         try {
-          const reg = await navigator.serviceWorker.getRegistration();
-          if (reg && reg.pushManager) {
-            sub = await reg.pushManager.getSubscription();
-          }
-        } catch (swErr) {}
+          sub = await reg.pushManager.getSubscription();
+        } catch (swErr) {
+          throw new Error('No se pudo leer la suscripción del navegador.');
+        }
 
         const endpoint = sub && sub.endpoint ? sub.endpoint : '';
         if (!endpoint) {
+          pushState.status = 'inactive';
           pushState.active = false;
           pushState.verified = true;
           localStorage.removeItem(PUSH_LOCAL_KEY);
-          return { active: false };
+          return { active: false, status: 'inactive' };
         }
 
-        // Comprobar vinculación real y vigente en servidor para ESTE usuario y ESTE endpoint
+        // Comprobar vinculación real y vigente en servidor para ESTE usuario y ESTE endpoint (sin duplicar suscripciones)
         const cfg = await fetchPushPublicConfig(user.email, endpoint);
         if (!cfg || !cfg.success) {
           throw new Error((cfg && cfg.message) || 'No se pudo comprobar el estado en el servidor.');
@@ -6368,24 +6462,28 @@ const UserMessagesService = (function() {
           (typeof cfg.deviceBoundOnServer === 'boolean' ? cfg.deviceBoundOnServer : (cfg.activeDevicesCount > 0))
         );
 
+        pushState.status = isBoundOnServer ? 'active' : 'inactive';
         pushState.active = isBoundOnServer;
         pushState.verified = true;
         pushState.appointmentsAllowed = Boolean(cfg.appointmentsPushAllowedForUser);
         pushState.lastCheckedEmail = user.email;
         pushState.lastCheckedAt = Date.now();
+        pushState.error = '';
 
         if (isBoundOnServer) {
           localStorage.setItem(PUSH_LOCAL_KEY, 'true');
+          if (cfg.vapidPublicKey) localStorage.setItem('wes_push_vapid_pub', cfg.vapidPublicKey);
         } else {
           localStorage.removeItem(PUSH_LOCAL_KEY);
         }
-        return { active: isBoundOnServer };
+        return { active: isBoundOnServer, status: pushState.status };
       } catch (err) {
+        // NUNCA mostrar "Desactivadas" ni borrar preferencia local cuando falla la consulta de verificación
+        pushState.status = 'error';
         pushState.active = false;
         pushState.verified = false;
-        pushState.error = 'No se pudo verificar el estado en el servidor. Intenta nuevamente.';
-        localStorage.removeItem(PUSH_LOCAL_KEY);
-        return { active: false, error: err && err.message };
+        pushState.error = 'No pudimos verificar. Reintentar.';
+        return { active: false, status: 'error', error: err && err.message };
       } finally {
         if (pushState.phase === 'verifying') pushState.phase = 'idle';
         pushRefreshPromise = null;
@@ -6419,6 +6517,7 @@ const UserMessagesService = (function() {
     }
 
     if (Notification.permission === 'denied') {
+      pushState.status = 'blocked';
       pushState.active = false;
       pushState.verified = true;
       pushState.error = 'Permiso bloqueado en el navegador. Habilítalo en el ícono de candado/ajustes → Notificaciones → Permitir y recarga.';
@@ -6455,6 +6554,7 @@ const UserMessagesService = (function() {
         }
         localStorage.removeItem(PUSH_LOCAL_KEY);
         localStorage.removeItem('wes_push_vapid_pub');
+        pushState.status = 'inactive';
         pushState.active = false;
         pushState.verified = true;
         pushState.error = '';
@@ -6478,6 +6578,7 @@ const UserMessagesService = (function() {
     try {
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
+        pushState.status = permission === 'denied' ? 'blocked' : 'inactive';
         pushState.active = false;
         pushState.verified = true;
         pushState.error = permission === 'denied'
@@ -6500,7 +6601,8 @@ const UserMessagesService = (function() {
       let sub = await reg.pushManager.getSubscription();
       const prevPubKey = localStorage.getItem('wes_push_vapid_pub') || '';
 
-      if (sub && prevPubKey !== pushCfg.vapidPublicKey) {
+      // Reutilizar la suscripción vigente del navegador si coincide la clave VAPID (sin duplicar ni recrear)
+      if (sub && prevPubKey && prevPubKey !== pushCfg.vapidPublicKey) {
         try { await sub.unsubscribe(); } catch (unsubErr) {}
         sub = null;
       }
@@ -6543,6 +6645,7 @@ const UserMessagesService = (function() {
 
       localStorage.setItem(PUSH_LOCAL_KEY, 'true');
       localStorage.setItem('wes_push_vapid_pub', pushCfg.vapidPublicKey);
+      pushState.status = 'active';
       pushState.active = true;
       pushState.verified = true;
       pushState.error = '';
@@ -6753,8 +6856,13 @@ const UserMessagesService = (function() {
   function init() {
     setTimeout(fetchMessagesForUser, 3000);
     setInterval(fetchMessagesForUser, 30000);
-    // Verificar estado real de suscripción Push al abrir la aplicación (persiste entre cierres)
-    setTimeout(() => { refreshPushStatusFromServer(true); }, 600);
+    // Verificar estado real de suscripción Push inmediatamente al abrir la aplicación (persiste entre cierres)
+    refreshPushStatusFromServer(true);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && pushState.status === 'error') {
+        refreshPushStatusFromServer(true);
+      }
+    });
     window.addEventListener('wes_user_login', () => {
       fetchMessagesForUser();
       refreshPushStatusFromServer(true);
@@ -6784,6 +6892,7 @@ const UserMessagesService = (function() {
       } catch(e) {}
       cachedMessages = [];
       pushState.phase = 'idle';
+      pushState.status = 'inactive';
       pushState.active = false;
       pushState.verified = true;
       pushState.error = '';
@@ -6857,21 +6966,20 @@ if (document.readyState === 'loading') {
 // Función de sincronización y limpieza de caché para aplicaciones móviles PWA
 function forceRefreshApp() {
   if (window.showToast) window.showToast('Actualizando aplicación móvil WES...', 'info');
-  if ('caches' in window) {
-    caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k))))
-      .then(() => {
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.getRegistrations().then(regs => {
-            regs.forEach(r => r.unregister());
-            setTimeout(() => { window.location.reload(true); }, 300);
-          });
-        } else {
-          setTimeout(() => { window.location.reload(true); }, 300);
-        }
-      });
-  } else {
-    window.location.reload(true);
-  }
+  const clearCaches = ('caches' in window)
+    ? caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {})
+    : Promise.resolve();
+  clearCaches.then(() => {
+    // Actualizar Service Worker SIN desregistrarlo (desregistrarlo elimina la suscripción Push del dispositivo)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations()
+        .then(regs => Promise.all(regs.map(r => r.update().catch(() => {}))))
+        .catch(() => {})
+        .finally(() => { setTimeout(() => { window.location.reload(); }, 250); });
+    } else {
+      setTimeout(() => { window.location.reload(); }, 250);
+    }
+  });
 }
 
 // 6. HANDLERS PARA RECUPERACIÓN DE CONTRASEÑA Y ACCESO
