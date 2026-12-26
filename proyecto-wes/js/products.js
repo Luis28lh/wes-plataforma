@@ -12321,18 +12321,192 @@ const INITIAL_PRODUCTS = [
     ],
     "needs_review": true,
     "subcategoria_id": null
+  },
+  {
+    "id": "odoo-29769",
+    "codigo": "3107",
+    "code": "3107",
+    "barcode": "8301800000002",
+    "nombre": "CERRADURA ELÉCTRICA PARA INTERCOMUNICADOR BENO (12V)",
+    "name": "CERRADURA ELÉCTRICA PARA INTERCOMUNICADOR BENO (12V)",
+    "marca": "BENO",
+    "brand": "BENO",
+    "categoria_id": "acceso",
+    "category": "Controles de Acceso",
+    "category_ids": [
+      "cat-acceso",
+      "sub-acc-cerraduras"
+    ],
+    "subcategoria_id": "sub-acc-cerraduras",
+    "needs_review": false,
+    "descripcion": "Cerradura eléctrica de sobreponer de 12V para intercomunicadores, videoporteros y sistemas de control de acceso en puertas peatonales. Acabado en acero cepillado con botón pulsador interior, cilindro exterior, contrachapa metálica, 5 llaves de seguridad multipunto y tornillería de instalación.",
+    "description": "Cerradura eléctrica de sobreponer de 12V para intercomunicadores, videoporteros y sistemas de control de acceso en puertas peatonales. Acabado en acero cepillado con botón pulsador interior, cilindro exterior, contrachapa metálica, 5 llaves de seguridad multipunto y tornillería de instalación.",
+    "caracteristicas": [
+      "SKU WES / Ref. Odoo: 3107",
+      "Código de barras: 8301800000002",
+      "Marca: BENO (Ref. Odoo: CERRADURA BENO ELECT P/ INTERC.)",
+      "Aplicación: Puertas peatonales con intercomunicador, videoportero o control de acceso",
+      "Accionamiento: Apertura eléctrica 12V, botón interior y llave física exterior",
+      "Incluye: Cuerpo de cerradura eléctrica, contrachapa, cilindro exterior con aro, 5 llaves de seguridad y kit de tornillería",
+      "Disponibilidad: 5 unidades en inventario físico WES"
+    ],
+    "features": [
+      "SKU WES / Ref. Odoo: 3107",
+      "Código de barras: 8301800000002",
+      "Marca: BENO (Ref. Odoo: CERRADURA BENO ELECT P/ INTERC.)",
+      "Aplicación: Puertas peatonales con intercomunicador, videoportero o control de acceso",
+      "Accionamiento: Apertura eléctrica 12V, botón interior y llave física exterior",
+      "Incluye: Cuerpo de cerradura eléctrica, contrachapa, cilindro exterior con aro, 5 llaves de seguridad y kit de tornillería",
+      "Disponibilidad: 5 unidades en inventario físico WES"
+    ],
+    "precio": 1760,
+    "price": 1760,
+    "moneda": "DOP",
+    "currency": "DOP",
+    "disponibilidad": "Disponible",
+    "availability": "Disponible",
+    "stock": 5,
+    "imagen_url": "assets/products/cerradura-electrica-beno-intercom-3107.jpg",
+    "image": "assets/products/cerradura-electrica-beno-intercom-3107.jpg",
+    "destacado": false,
+    "featured": false,
+    "activo": true,
+    "active": true,
+    "gallery_images": [
+      {
+        "url": "assets/products/cerradura-electrica-beno-intercom-3107.jpg",
+        "title": "Cerradura Eléctrica BENO para Intercomunicador (SKU 3107)",
+        "badge": "Kit Completo",
+        "caption": "Incluye cerradura eléctrica de sobreponer, contrachapa, cilindro exterior, 5 llaves de seguridad y tornillería"
+      }
+    ]
+  },
+  {
+    "id": "odoo-33973",
+    "codigo": "4634",
+    "code": "4634",
+    "nombre": "KIT CERRADURA ELÉCTRICA YALE CON BOTÓN Y TRANSFORMADOR",
+    "name": "KIT CERRADURA ELÉCTRICA YALE CON BOTÓN Y TRANSFORMADOR",
+    "marca": "Yale",
+    "brand": "Yale",
+    "categoria_id": "acceso",
+    "category": "Controles de Acceso",
+    "category_ids": [
+      "cat-acceso",
+      "sub-acc-cerraduras"
+    ],
+    "subcategoria_id": "sub-acc-cerraduras",
+    "needs_review": false,
+    "descripcion": "Kit completo de cerradura eléctrica de sobreponer Yale con botón pulsador de apertura remota, transformador de voltaje Yale 110V–220V a 12V y rollo de cable de conexión. Ideal para accesos peatonales en hogares, oficinas y edificios.",
+    "description": "Kit completo de cerradura eléctrica de sobreponer Yale con botón pulsador de apertura remota, transformador de voltaje Yale 110V–220V a 12V y rollo de cable de conexión. Ideal para accesos peatonales en hogares, oficinas y edificios.",
+    "caracteristicas": [
+      "SKU WES / Ref. Odoo: 4634 (KIT CERRADURA YALE C/BOTON)",
+      "Marca: Yale",
+      "Incluye: Cerradura eléctrica Yale con contrachapa, transformador 110V–220V / 12V, botón pulsador y cable",
+      "Aplicación: Puertas peatonales de acceso residencial y comercial",
+      "Accionamiento: Apertura eléctrica mediante botón pulsador o intercomunicador + cilindro de llave",
+      "Disponibilidad Odoo: Bajo pedido / Consultar existencia"
+    ],
+    "features": [
+      "SKU WES / Ref. Odoo: 4634 (KIT CERRADURA YALE C/BOTON)",
+      "Marca: Yale",
+      "Incluye: Cerradura eléctrica Yale con contrachapa, transformador 110V–220V / 12V, botón pulsador y cable",
+      "Aplicación: Puertas peatonales de acceso residencial y comercial",
+      "Accionamiento: Apertura eléctrica mediante botón pulsador o intercomunicador + cilindro de llave",
+      "Disponibilidad Odoo: Bajo pedido / Consultar existencia"
+    ],
+    "precio": 7922.16,
+    "price": 7922.16,
+    "moneda": "DOP",
+    "currency": "DOP",
+    "disponibilidad": "Bajo pedido",
+    "availability": "Bajo pedido",
+    "stock": 0,
+    "imagen_url": "assets/products/kit-cerradura-yale-boton-4634.webp",
+    "image": "assets/products/kit-cerradura-yale-boton-4634.webp",
+    "destacado": false,
+    "featured": false,
+    "activo": true,
+    "active": true,
+    "gallery_images": [
+      {
+        "url": "assets/products/kit-cerradura-yale-boton-4634.webp",
+        "title": "Kit Cerradura Eléctrica Yale con Botón y Transformador (SKU 4634)",
+        "badge": "Kit Completo",
+        "caption": "Incluye cerradura eléctrica Yale, contrachapa, transformador 110V-220V a 12V, botón pulsador y cable"
+      }
+    ]
+  },
+  {
+    "id": "odoo-29803",
+    "codigo": "336",
+    "code": "336",
+    "barcode": "7704359103797",
+    "nombre": "CERRADURA ELÉCTRICA YALE IZQUIERDA PARA INTERCOMUNICADOR",
+    "name": "CERRADURA ELÉCTRICA YALE IZQUIERDA PARA INTERCOMUNICADOR",
+    "marca": "Yale",
+    "brand": "Yale",
+    "categoria_id": "acceso",
+    "category": "Controles de Acceso",
+    "category_ids": [
+      "cat-acceso",
+      "sub-acc-cerraduras"
+    ],
+    "subcategoria_id": "sub-acc-cerraduras",
+    "needs_review": false,
+    "descripcion": "Cerradura eléctrica de sobreponer Yale mano izquierda para puertas peatonales con intercomunicador o videoportero. Cuerpo metálico de alta resistencia con botón interior de apertura, cilindro de latón y contrachapa.",
+    "description": "Cerradura eléctrica de sobreponer Yale mano izquierda para puertas peatonales con intercomunicador o videoportero. Cuerpo metálico de alta resistencia con botón interior de apertura, cilindro de latón y contrachapa.",
+    "caracteristicas": [
+      "SKU WES / Ref. Odoo: 336 (CERRADURA YALE ELECT IZQUIERDA P/ INTERC.)",
+      "Código de barras: 7704359103797",
+      "Marca: Yale",
+      "Orientación: Mano izquierda",
+      "Aplicación: Puertas peatonales con intercomunicador, videoportero o control de acceso",
+      "Accionamiento: Apertura eléctrica 12V, botón interior y cilindro de llave",
+      "Disponibilidad: 1 unidad en inventario físico WES"
+    ],
+    "features": [
+      "SKU WES / Ref. Odoo: 336 (CERRADURA YALE ELECT IZQUIERDA P/ INTERC.)",
+      "Código de barras: 7704359103797",
+      "Marca: Yale",
+      "Orientación: Mano izquierda",
+      "Aplicación: Puertas peatonales con intercomunicador, videoportero o control de acceso",
+      "Accionamiento: Apertura eléctrica 12V, botón interior y cilindro de llave",
+      "Disponibilidad: 1 unidad en inventario físico WES"
+    ],
+    "precio": 6756.97,
+    "price": 6756.97,
+    "moneda": "DOP",
+    "currency": "DOP",
+    "disponibilidad": "Disponible",
+    "availability": "Disponible",
+    "stock": 1,
+    "imagen_url": "assets/products/cerradura-yale-elect-izq-336.webp",
+    "image": "assets/products/cerradura-yale-elect-izq-336.webp",
+    "destacado": false,
+    "featured": false,
+    "activo": true,
+    "active": true,
+    "gallery_images": [
+      {
+        "url": "assets/products/cerradura-yale-elect-izq-336.webp",
+        "title": "Cerradura Eléctrica Yale Izquierda para Intercomunicador (SKU 336)",
+        "badge": "Principal",
+        "caption": "Cerradura eléctrica Yale mano izquierda con botón interior, cilindro de latón y contrachapa"
+      }
+    ]
   }
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v39_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v40_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }
