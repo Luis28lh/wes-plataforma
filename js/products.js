@@ -12017,8 +12017,8 @@ const INITIAL_PRODUCTS = [
     "stock": 6,
     "disponibilidad": "Disponible",
     "availability": "Disponible",
-    "imagen_url": "https://images.unsplash.com/photo-1509391365360-2e959784a276?auto=format&fit=crop&w=960&q=80",
-    "image": "https://images.unsplash.com/photo-1509391365360-2e959784a276?auto=format&fit=crop&w=960&q=80",
+    "imagen_url": "assets/products/came-krx-led-amarilla.jpg",
+    "image": "assets/products/came-krx-led-amarilla.jpg",
     "destacado": true,
     "featured": true,
     "activo": true,
@@ -12081,7 +12081,11 @@ const INITIAL_PRODUCTS = [
       "sub-acc-repuestos"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-acc-repuestos"
+    "subcategoria_id": "sub-acc-repuestos",
+    "gallery": [
+      { "url": "assets/products/came-krx-led-amarilla.jpg", "label": "Cúpula Amarilla (806LA-0030)" },
+      { "url": "assets/products/came-krx-led-blanca.jpg", "label": "Cúpula Blanca (806LA-0020)" }
+    ]
   },
   {
     "id": "odoo-1646",
@@ -12599,14 +12603,14 @@ const INITIAL_PRODUCTS = [
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v41_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v43_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }

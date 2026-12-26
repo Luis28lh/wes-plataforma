@@ -81,7 +81,7 @@
       "provider": "Adtecno / CAME Oficial",
       "sourceUrl": "https://www.adtecno.com/en/came-bks18ags-sliding-motor-230v-bk1800-kg",
       "match": "Coincidencia exacta",
-      "approval": "Pendiente",
+      "approval": "Rechazada (mantener foto actual)",
       "photos": [
         {
           "code": "P04-F1",
@@ -91,7 +91,8 @@
         }
       ],
       "specs": "Peso máx. 1800 kg, hoja hasta 20 m, 230V AC 50/60 Hz, 480 W, empuje 1150 N, velocidad 10.5 m/min, ciclo 50% (industrial), IP44, piñón M4, tarjeta ZBKN con display (fuente: CAME oficial / Adtecno).",
-      "notes": "Foto de solo operador (sin accesorios/kit). Confirmar si la unidad en almacén WES es versión 230V (BKS18AGS) o 120V."
+      "notes": "Foto de solo operador (sin accesorios/kit). Confirmar si la unidad en almacén WES es versión 230V (BKS18AGS) o 120V.",
+      "reviewedAt": "2026-12-26T20:33:05.579Z"
     },
     {
       "n": "P05",
@@ -174,7 +175,7 @@
       "provider": "Adtecno / CAME Oficial",
       "sourceUrl": "https://www.adtecno.com/came-krx1fxso-lampeggiatore-di-segnalazione-a-led-da-24-v-ac-dc-fino-a-230-v-ac-arancione.",
       "match": "Coincidencia exacta",
-      "approval": "Pendiente",
+      "approval": "Aprobada (Amarilla + Blanca)",
       "photos": [
         {
           "code": "P08-F1",
@@ -190,7 +191,14 @@
         }
       ],
       "specs": "Alimentación universal 24V AC/DC a 230V AC, antena doble integrada 433.92 MHz y 868.35 MHz, IP54, ABS/Policarbonato, -20 °C a +55 °C (fuente: CAME oficial / Adtecno).",
-      "notes": "Confirmar qué color de cúpula comercializa WES (Naranja P08-F1 o Amarilla P08-F2) para aprobar la fotografía correspondiente."
+      "notes": "Confirmar qué color de cúpula comercializa WES (Naranja P08-F1 o Amarilla P08-F2) para aprobar la fotografía correspondiente.",
+      "approvedBy": "Usuario WES",
+      "approvedAt": "2026-12-26T20:35:38.803Z",
+      "appliedLocalPath": [
+        "assets/products/came-krx-led-amarilla.jpg",
+        "assets/products/came-krx-led-blanca.jpg"
+      ],
+      "backupImage": "https://images.unsplash.com/photo-1509391365360-2e959784a276?auto=format&fit=crop&w=960&q=80"
     },
     {
       "n": "P09",
