@@ -266,7 +266,7 @@
       "provider": "Prosecurity / Blacksteel (Ficha Dahua)",
       "sourceUrl": "https://prosecurity.com.ec/dahua-camara-domo-hdcvi-1mp-ir-inteligente-20m-proteccion-ip67/32326",
       "match": "Coincidencia exacta",
-      "approval": "Pendiente",
+      "approval": "Aprobada (P11-F1 + P11-F2)",
       "photos": [
         {
           "code": "P11-F1",
@@ -282,7 +282,14 @@
         }
       ],
       "specs": "1MP (1280×720P @ 30fps), lente 2.8 mm, Smart IR 20 m, 4 en 1 (CVI/TVI/AHD/CVBS), carcasa metálica IP67, 94×94×78 mm, 12V DC máx. 2.7 W (fuente: ficha oficial Dahua / Prosecurity).",
-      "notes": "CONTRADICCIÓN DETECTADA EN FICHA WES: el nombre dice «DOMO/BULLET» pero el modelo exacto del SKU (`HAC-T2A11N`) es exclusivamente DOMO EYEBALL (la bullet sería `B2A11N`). También el SKU escribe `HD-HAC-T2A11N` en lugar de `DH-HAC-T2A11N`."
+      "notes": "CONTRADICCIÓN DETECTADA EN FICHA WES: el nombre dice «DOMO/BULLET» pero el modelo exacto del SKU (`HAC-T2A11N`) es exclusivamente DOMO EYEBALL (la bullet sería `B2A11N`). También el SKU escribe `HD-HAC-T2A11N` en lugar de `DH-HAC-T2A11N`.",
+      "approvedBy": "Usuario WES",
+      "approvedAt": "2026-12-26T20:40:49.974Z",
+      "appliedLocalPath": [
+        "assets/products/dahua-dh-hac-t2a11n-720p.jpg",
+        "assets/products/dahua-dh-hac-t2a11n-720p-perfil.jpg"
+      ],
+      "backupImage": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80"
     },
     {
       "n": "P12",
