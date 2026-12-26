@@ -12607,18 +12607,152 @@ const INITIAL_PRODUCTS = [
     "featured": false,
     "activo": true,
     "active": true
+  },
+  {
+    "id": "odoo-31634",
+    "codigo": "4256",
+    "nombre": "CREMALLERA EXTRA FINA DE ACERO GALVANIZADO M4 (8×30×1005 MM)",
+    "marca": "WES",
+    "categoria_id": "acceso",
+    "category": "Controles de Acceso",
+    "category_ids": [
+      "cat-acceso",
+      "sub-acc-portones"
+    ],
+    "subcategoria_id": "sub-acc-portones",
+    "needs_review": false,
+    "descripcion": "Cremallera recta dentada extra fina de acero galvanizado Módulo 4 (8×30×1005 mm, tramo de 1 metro) para motores de portones corredizos residenciales y comerciales ligeros.",
+    "caracteristicas": [
+      "SKU: 4256",
+      "Referencia / Código de barras: RACK-8X30X1005MM",
+      "Dimensiones: 8 mm (espesor) × 30 mm (alto) × 1005 mm (1 metro)",
+      "Módulo de diente: M4 (estándar universal para motores corredizos)",
+      "Material: Acero galvanizado resistente a la corrosión",
+      "Fijación: Incluye separadores y tornillería de montaje"
+    ],
+    "features": [
+      "SKU: 4256",
+      "Referencia / Código de barras: RACK-8X30X1005MM",
+      "Dimensiones: 8 mm (espesor) × 30 mm (alto) × 1005 mm (1 metro)",
+      "Módulo de diente: M4 (estándar universal para motores corredizos)",
+      "Material: Acero galvanizado resistente a la corrosión",
+      "Fijación: Incluye separadores y tornillería de montaje"
+    ],
+    "precio": 691.69,
+    "price": 691.69,
+    "moneda": "DOP",
+    "currency": "DOP",
+    "disponibilidad": "Disponible",
+    "availability": "Disponible",
+    "stock": 10,
+    "imagen_url": "assets/products/cremallera-acero-plana-m4-1m.jpg",
+    "image": "assets/products/cremallera-acero-plana-m4-1m.jpg",
+    "code": "4256",
+    "name": "CREMALLERA EXTRA FINA DE ACERO GALVANIZADO M4 (8×30×1005 MM)",
+    "brand": "WES",
+    "description": "Cremallera recta dentada extra fina de acero galvanizado Módulo 4 (8×30×1005 mm, tramo de 1 metro) para motores de portones corredizos residenciales y comerciales ligeros.",
+    "activo": true,
+    "active": true
+  },
+  {
+    "id": "odoo-31635",
+    "codigo": "4143",
+    "nombre": "CREMALLERA FINA DE ACERO GALVANIZADO M4 (1 METRO)",
+    "marca": "WES",
+    "categoria_id": "acceso",
+    "category": "Controles de Acceso",
+    "category_ids": [
+      "cat-acceso",
+      "sub-acc-portones"
+    ],
+    "subcategoria_id": "sub-acc-portones",
+    "needs_review": false,
+    "descripcion": "Cremallera fina de acero galvanizado Módulo 4 en tramo de 1 metro para automatización de portones corredizos residenciales y comerciales.",
+    "caracteristicas": [
+      "SKU: 4143",
+      "Longitud del tramo: 1 metro (1000 mm)",
+      "Perfil: Acero galvanizado fino, módulo M4",
+      "Compatibilidad: Motores corredizos CAME, SEG, Merik, FAAC, Nice y similares",
+      "Fijación: Montaje con separadores y tornillería"
+    ],
+    "features": [
+      "SKU: 4143",
+      "Longitud del tramo: 1 metro (1000 mm)",
+      "Perfil: Acero galvanizado fino, módulo M4",
+      "Compatibilidad: Motores corredizos CAME, SEG, Merik, FAAC, Nice y similares",
+      "Fijación: Montaje con separadores y tornillería"
+    ],
+    "precio": 770.81,
+    "price": 770.81,
+    "moneda": "DOP",
+    "currency": "DOP",
+    "disponibilidad": "Disponible",
+    "availability": "Disponible",
+    "stock": 6,
+    "imagen_url": "assets/products/cremallera-acero-plana-m4-1m.jpg",
+    "image": "assets/products/cremallera-acero-plana-m4-1m.jpg",
+    "code": "4143",
+    "name": "CREMALLERA FINA DE ACERO GALVANIZADO M4 (1 METRO)",
+    "brand": "WES",
+    "description": "Cremallera fina de acero galvanizado Módulo 4 en tramo de 1 metro para automatización de portones corredizos residenciales y comerciales.",
+    "activo": true,
+    "active": true
+  },
+  {
+    "id": "odoo-31633",
+    "codigo": "445",
+    "nombre": "CREMALLERA DE ACERO GALVANIZADO M4 ESTÁNDAR (1 METRO)",
+    "marca": "WES",
+    "categoria_id": "acceso",
+    "category": "Controles de Acceso",
+    "category_ids": [
+      "cat-acceso",
+      "sub-acc-portones"
+    ],
+    "subcategoria_id": "sub-acc-portones",
+    "needs_review": false,
+    "descripcion": "Cremallera estándar de acero galvanizado Módulo 4 en tramo de 1 metro para operadores de portones corredizos residenciales e industriales.",
+    "caracteristicas": [
+      "SKU: 445",
+      "Longitud del tramo: 1 metro (1000 mm)",
+      "Perfil: Acero galvanizado estándar, módulo M4",
+      "Compatibilidad: Motores corredizos CAME, SEG, Merik, FAAC, Nice y similares",
+      "Fijación: Montaje con separadores y tornillería"
+    ],
+    "features": [
+      "SKU: 445",
+      "Longitud del tramo: 1 metro (1000 mm)",
+      "Perfil: Acero galvanizado estándar, módulo M4",
+      "Compatibilidad: Motores corredizos CAME, SEG, Merik, FAAC, Nice y similares",
+      "Fijación: Montaje con separadores y tornillería"
+    ],
+    "precio": 935.71,
+    "price": 935.71,
+    "moneda": "DOP",
+    "currency": "DOP",
+    "disponibilidad": "Bajo pedido",
+    "availability": "Bajo pedido",
+    "stock": 0,
+    "imagen_url": "assets/products/cremallera-acero-plana-m4-1m.jpg",
+    "image": "assets/products/cremallera-acero-plana-m4-1m.jpg",
+    "code": "445",
+    "name": "CREMALLERA DE ACERO GALVANIZADO M4 ESTÁNDAR (1 METRO)",
+    "brand": "WES",
+    "description": "Cremallera estándar de acero galvanizado Módulo 4 en tramo de 1 metro para operadores de portones corredizos residenciales e industriales.",
+    "activo": true,
+    "active": true
   }
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v45_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v46_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog', 'wes_products_v43_catalog', 'wes_products_v44_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog', 'wes_products_v43_catalog', 'wes_products_v44_catalog', 'wes_products_v45_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }
