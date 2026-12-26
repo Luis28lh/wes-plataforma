@@ -1,5 +1,5 @@
 // Service Worker Oficial de Warn Electrical Services (WES) PWA
-const CACHE_NAME = 'wes-pwa-v20261226_p16_dahua_bullet_sdl';
+const CACHE_NAME = 'wes-pwa-v20261226_p17_dahua_domo_plast';
 const WES_PUSH_BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec';
 const CORE_ASSETS = [
   './',

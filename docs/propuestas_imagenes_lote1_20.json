@@ -462,7 +462,7 @@
       "provider": "TVC en Línea (Proveedor registrado WES)",
       "sourceUrl": "https://tvc.mx/products/63830/dahua-dh-hac-t1a21n-u-0280b-camara-domo-1080p-lente-28",
       "match": "Coincidencia aproximada: requiere revisión",
-      "approval": "Pendiente",
+      "approval": "Aprobada (P17-F1 + P17-F2 + P17-F3)",
       "photos": [
         {
           "code": "P17-F1",
@@ -484,7 +484,15 @@
         }
       ],
       "specs": "2MP (1080P @ 30fps), lente fijo 2.8 mm (~100°), Smart IR 20–25 m, 4 en 1 (CVI/TVI/AHD/CVBS), carcasa plástica para interior, 12V DC (fuente: TVC en Línea / Dahua).",
-      "notes": "Coincide con todos los atributos del nombre WES (`DOMO`, `1080P`, `COOPER`, `2.8MM`, `PLAST`); marcada como aproximada únicamente porque el SKU `1021` no incluye el código de fabricante exacto."
+      "notes": "Coincide con todos los atributos del nombre WES (`DOMO`, `1080P`, `COOPER`, `2.8MM`, `PLAST`); marcada como aproximada únicamente porque el SKU `1021` no incluye el código de fabricante exacto.",
+      "approvedBy": "Usuario WES",
+      "approvedAt": "2026-12-26T21:14:22.169Z",
+      "appliedLocalPath": [
+        "assets/products/dahua-domo-1080p-cooper-plast.jpg",
+        "assets/products/dahua-domo-1080p-cooper-plast-frontal.jpg",
+        "assets/products/dahua-domo-1080p-cooper-plast-medidas.jpg"
+      ],
+      "backupImage": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80"
     },
     {
       "n": "P18",
