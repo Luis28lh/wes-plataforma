@@ -352,7 +352,7 @@ function doPost(e) {
         break;
 
       case 'get_push_public_config':
-        response = handleGetPushPublicConfig(payload.userEmail);
+        response = handleGetPushPublicConfig(payload.userEmail, payload.endpoint || (payload.data && payload.data.endpoint) || '');
         break;
 
       case 'pull_pending_push_for_device':
@@ -9647,12 +9647,34 @@ function handleConfigureVapidKeysAdmin(data, adminToken, userEmail) {
   }
 }
 
-function handleGetPushPublicConfig(userEmail) {
+function isPushEndpointActiveForUser_(userEmail, endpoint) {
+  try {
+    const cleanEmail = String(userEmail || '').toLowerCase().trim();
+    const cleanEndpoint = String(endpoint || '').trim();
+    if (!cleanEmail || !cleanEndpoint) return false;
+    const sheet = getPushSubscriptionsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      const rEmail = String(rows[i][2] || '').toLowerCase().trim();
+      const rEndpoint = String(rows[i][3] || '').trim();
+      const rStatus = String(rows[i][8] || '').toUpperCase().trim();
+      if (rStatus === 'ACTIVO' && rEmail === cleanEmail && rEndpoint === cleanEndpoint) {
+        return true;
+      }
+    }
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
+
+function handleGetPushPublicConfig(userEmail, endpoint) {
   try {
     const vapid = getVapidConfig_();
     const cfg = getAppointmentsTestConfig_();
     const allowedEmail = getAppointmentTestEmailRecipient_();
     const cleanEmail = String(userEmail || '').toLowerCase().trim();
+    const cleanEndpoint = String(endpoint || '').trim();
     // Suscripción general voluntaria habilitada para cualquier cliente autenticado
     const pushSubscriptionAllowed = Boolean(cleanEmail);
     // Restricción del módulo de Citas separada de la suscripción Push general
@@ -9660,8 +9682,12 @@ function handleGetPushPublicConfig(userEmail) {
       ? Boolean(cleanEmail && (cfg.allowedEmails.indexOf(cleanEmail) !== -1 || cleanEmail === allowedEmail))
       : Boolean(cleanEmail);
     let activeDevices = 0;
+    let deviceBoundOnServer = false;
     if (cleanEmail) {
       activeDevices = countActivePushDevicesForUser_('', cleanEmail);
+      if (cleanEndpoint) {
+        deviceBoundOnServer = isPushEndpointActiveForUser_(cleanEmail, cleanEndpoint);
+      }
     }
     return {
       success: true,
@@ -9671,7 +9697,8 @@ function handleGetPushPublicConfig(userEmail) {
       pushAllowedForUser: pushSubscriptionAllowed,
       pushSubscriptionAllowed: pushSubscriptionAllowed,
       appointmentsPushAllowedForUser: appointmentsPushAllowedForUser,
-      activeDevicesCount: activeDevices
+      activeDevicesCount: activeDevices,
+      deviceBoundOnServer: deviceBoundOnServer
     };
   } catch (err) {
     return { success: false, message: 'Error consultando configuración Push: ' + err.message };

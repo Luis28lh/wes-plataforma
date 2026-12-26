@@ -3010,18 +3010,7 @@
 
             <p class="text-[11px] text-slate-600">Administra los avisos y recordatorios de cotizaciones, soporte técnico y mensajes privados en este dispositivo.</p>
 
-            <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-              <div class="flex items-center justify-between">
-                <div>
-                  <span class="font-bold text-slate-800 text-xs block">Avisos Web Push</span>
-                  <span class="text-[10px] text-slate-500 block">Recibe alertas en tiempo real al actualizarse tus tickets o cotizaciones.</span>
-                </div>
-                <button type="button" id="settings-push-toggle-btn" onclick="toggleSettingsPushSubscription()" class="px-3 py-1.5 bg-wes-blue text-white rounded-xl text-[11px] font-bold hover:bg-wes-dark transition shadow-xs">
-                  Activar
-                </button>
-              </div>
-              <p id="settings-push-status-text" class="text-[10px] text-slate-400 font-medium pt-1 border-t border-slate-200">Estado: Consultando disponibilidad en este dispositivo...</p>
-            </div>
+            <div id="settings-notifications-push-slot"></div>
           </div>
         </div>
 
@@ -3035,6 +3024,7 @@
         <!-- 6. Mensajes                                               -->
         <!-- ========================================================= -->
         <div id="profile-menu-container" class="space-y-2.5">
+          <div id="profile-push-switch-slot"></div>
           <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-1">Opciones de cuenta</p>
 
           <!-- 1. Cotizaciones -->
@@ -4357,16 +4347,8 @@
         </button>
       </div>
 
-      <!-- Barra de Estado Push y Filtros dentro del Modal -->
-      <div id="user-messages-push-bar" class="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-xs shrink-0">
-        <div class="flex items-center space-x-2 min-w-0">
-          <i class="fas fa-bell text-amber-500 text-sm shrink-0"></i>
-          <span id="user-messages-push-label" class="text-[11px] text-slate-600 truncate">Notificaciones en este navegador: <strong>Desactivadas</strong></span>
-        </div>
-        <button type="button" id="user-messages-push-btn" onclick="UserMessagesService.togglePushSubscriptionFromProfile()" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-wes-blue border border-slate-300 rounded-lg text-[10px] font-bold shrink-0 transition">
-          Activar
-        </button>
-      </div>
+      <!-- Barra de Estado Push con Interruptor Unificado -->
+      <div id="user-messages-push-bar" class="p-3 bg-slate-50 border-b border-slate-200 text-xs shrink-0"></div>
 
       <!-- Pestañas de la Bandeja: Recibidos, Leídos, Archivados -->
       <div class="px-4 pt-2.5 pb-2 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
