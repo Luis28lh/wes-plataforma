@@ -853,6 +853,67 @@ function setupChatEvents() {
     "6. HORARIOS Y SEDE:\n" +
     "   - Lunes a Viernes de 8:00 AM a 6:00 PM | Sábados de 8:00 AM a 1:00 PM (cerramos a la 1:00 PM). Domingos cerrado. Sede: Autopista Ramón Cáceres, Moca.";
 
+  function findRelevantCatalogMatches(userMessage, history) {
+    try {
+      let products = [];
+      if (typeof StorageService !== 'undefined' && typeof StorageService.getProducts === 'function') {
+        products = StorageService.getProducts() || [];
+      }
+      if ((!products || products.length === 0) && typeof INITIAL_PRODUCTS !== 'undefined') {
+        products = INITIAL_PRODUCTS;
+      }
+      const activeProds = (products || []).filter(p => p && p.activo !== false && p.active !== false);
+      if (activeProds.length === 0) return [];
+
+      const recentUserTexts = (Array.isArray(history) ? history : [])
+        .filter(h => h && h.role === 'user' && h.content)
+        .slice(-2)
+        .map(h => h.content);
+      const combined = [userMessage || ''].concat(recentUserTexts).join(' ')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+      const stop = new Set(['hola','buenas','buenos','dias','tardes','noches','precio','cuanto','cuesta','vale','solo','solamente','producto','instalacion','instalar','quiero','necesito','tienen','disponible','para','una','uno','con','sin','por','favor','gracias','que','como','donde','cual','esta','este','ese','esa','los','las','del','sus','mas','muy']);
+      const tokens = combined.split(/[^a-z0-9]+/).filter(t => t.length >= 2 && !stop.has(t));
+      if (tokens.length === 0) return [];
+
+      const baseOrigin = (typeof window !== 'undefined' && window.location && window.location.origin && !window.location.origin.startsWith('http://127.0.0.1'))
+        ? window.location.origin
+        : 'https://web.warnelectricalservices.com';
+
+      const scored = [];
+      for (let i = 0; i < activeProds.length; i++) {
+        const p = activeProds[i];
+        const hay = ((p.nombre || p.name || '') + ' ' + (p.marca || p.brand || '') + ' ' + (p.codigo || p.code || '') + ' ' + (p.descripcion || p.description || ''))
+          .toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        let score = 0;
+        for (let k = 0; k < tokens.length; k++) {
+          if (hay.includes(tokens[k])) score += (tokens[k].length >= 4 ? 2 : 1);
+        }
+        if (score >= 2) {
+          const sku = String(p.codigo || p.code || p.id || '').trim();
+          scored.push({
+            score,
+            item: {
+              id: p.id,
+              sku: sku,
+              name: p.nombre || p.name || '',
+              price: p.precio !== undefined ? p.precio : p.price,
+              currency: p.moneda || p.currency || 'DOP',
+              stock: p.stock !== undefined ? p.stock : '',
+              url: `${baseOrigin}/?p=${encodeURIComponent(sku)}`
+            }
+          });
+        }
+      }
+      scored.sort((a, b) => b.score - a.score);
+      return scored.slice(0, 5).map(s => s.item);
+    } catch (e) {
+      return [];
+    }
+  }
+
   async function queryAIBackend(userMessage) {
     const backendUrl = localStorage.getItem('wes_backend_url') || 'https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec';
     
@@ -873,11 +934,13 @@ function setupChatEvents() {
       const timeoutId = setTimeout(() => controller.abort(), 45000);
 
       try {
+        const catalogMatches = findRelevantCatalogMatches(userMessage, chatSession.chatHistory || []);
         const payload = {
           action: 'query_gemini_chat',
           data: {
             message: userMessage,
             history: chatSession.chatHistory || [],
+            catalogMatches: catalogMatches,
             clientFallbackKey: localApiKey
           }
         };

@@ -1568,15 +1568,41 @@ function queryGeminiChatHandler(data) {
       nextOpenText = 'mañana lunes a las 8:00 a.m.';
     }
 
+    var catalogContext = '';
+    if (Array.isArray(data.catalogMatches) && data.catalogMatches.length > 0) {
+      var lines = [];
+      for (var cm = 0; cm < Math.min(data.catalogMatches.length, 6); cm++) {
+        var p = data.catalogMatches[cm];
+        if (p && p.name && p.url) {
+          var curr = String(p.currency || 'DOP').toUpperCase() === 'USD' ? 'US$' : 'RD$';
+          lines.push('- ' + String(p.name).slice(0, 100) + ' | SKU: ' + String(p.sku || p.id || '') + ' | Precio: ' + curr + p.price + ' | Enlace real: ' + String(p.url));
+        }
+      }
+      if (lines.length > 0) {
+        catalogContext = "\n\nCATÁLOGO VIGENTE WES (ÚNICAS COINCIDENCIAS REALES VERIFICADAS PARA ESTA CONSULTA — NO INVENTES OTROS ENLACES NI PRECIOS):\n" + lines.join('\n') + "\n";
+      }
+    } else {
+      catalogContext = "\n\nCATÁLOGO VIGENTE WES: No se encontraron coincidencias exactas publicadas en el catálogo web para esta consulta. NO inventes enlaces, precios ni existencias.\n";
+    }
+
+    var commercialFlowRule = "\n- REGLA OBLIGATORIA DE FLUJO COMERCIAL (SOLO PRODUCTO VS. PRODUCTO + INSTALACIÓN):\n" +
+      "  * Cuando el cliente pregunte por un equipo instalable (cerradura magnética, cámara, motor, control de acceso, etc.) y NO haya aclarado si desea solo el producto o también la instalación, pregunta primero de forma breve antes de dar un precio instalado. Ejemplo: «¿Busca la cerradura magnética de 300 libras solamente o también necesita la instalación?»\n" +
+      "  * Si el cliente indica que quiere SOLO EL PRODUCTO: consulta el bloque CATÁLOGO VIGENTE WES. Si existe coincidencia exacta, responde brevemente: «Puede consultar sus características y precio aquí: [Ver producto](URL_EXACTA).». Si no aparece publicado en ese bloque, indícalo con honestidad sin inventar enlaces, precios ni stock.\n" +
+      "  * Si el cliente indica que también necesita INSTALACIÓN: solicita el tipo de puerta o condición de montaje y una foto antes de definir alcance o precio (solo si aún no los proporcionó). Ejemplo para cerraduras: «¿En qué tipo de puerta se instalará? Puede enviarnos una foto para recomendarle la cerradura y los accesorios adecuados.»\n" +
+      "  * Muestra un precio de paquete instalado ÚNICAMENTE si existe una tarifa aprobada aplicable a ese caso exacto, indicando qué incluye. NUNCA reutilices RD$18,000 como precio universal de una cerradura magnética de 300 libras.\n" +
+      "  * Mantén las respuestas breves (máximo 2 frases) y NO vuelvas a pedir información que el cliente ya proporcionó.\n";
+
     var temporalContext = "\n\nINFORMACIÓN DE TIEMPO REAL (OFICIAL DE WES EN MOCA, REP. DOMINICANA):\n" +
       "- Fecha actual: " + dateFormatted + "\n" +
       "- Hora actual exacta: " + timeFormatted + " (Zona Horaria GMT-4 / Hora oficial de República Dominicana)\n" +
       "- Estado operativo en este instante: " + (isOpenNow ? "ESTAMOS ABIERTOS Y LABORANDO" : "ESTAMOS FUERA DE HORARIO LABORAL / CERRADOS") + "\n" +
       "- Próxima apertura oficial: " + nextOpenText + "\n" +
       "- Horario regular de atención: Lunes a Viernes de 8:00 a.m. a 6:00 p.m. | Sábados de 8:00 a.m. a 1:00 p.m. | Domingos cerrado.\n" +
+      commercialFlowRule +
       "- REGLA OBLIGATORIA DE SOLICITUDES Y CITAS: No confirmes visitas a horas específicas de manera autónoma ni prometas que un técnico irá a una hora exacta sin confirmación humana. Cuando el cliente solicite atención, cotización, seguimiento o visita, toma amablemente su nombre, teléfono/medio de contacto, ubicación y horario deseado. Una vez el sistema registre la solicitud formalmente, la confirmación oficial indicará el número asignado (ej. SOL-2026-XXXX) señalando que nuestro equipo confirmará la disponibilidad.\n" +
       "- REGLA OBLIGATORIA DE SERVICIO TÉCNICO Y TICKETS: Sofía NO inventa números de ticket ni resoluciones técnicas por su cuenta. Toda solicitud debe pasar por el registro formal del sistema. Mantén respuestas veraces y profesionales.\n" +
-      "- REGLA OBLIGATORIA DE CITAS Y DESHORAS: Si el usuario escribe fuera de horario laboral o solicita atención fuera de este horario, indícale amablemente que estamos fuera de horario laboral pero que registramos su requerimiento para que el equipo lo atienda en nuestro próximo horario de servicio (" + nextOpenText + ").\n";
+      "- REGLA OBLIGATORIA DE CITAS Y DESHORAS: Si el usuario escribe fuera de horario laboral o solicita atención fuera de este horario, indícale amablemente que estamos fuera de horario laboral pero que registramos su requerimiento para que el equipo lo atienda en nuestro próximo horario de servicio (" + nextOpenText + ").\n" +
+      catalogContext;
     const augmentedPrompt = buildKnowledgeAugmentedPrompt_(config.systemPrompt + temporalContext, activeKnowledge);
 
     const candidateModels = [
