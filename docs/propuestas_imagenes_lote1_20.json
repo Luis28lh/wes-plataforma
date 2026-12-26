@@ -1,0 +1,531 @@
+{
+  "batch": "Lote 1 de revisión visual (20 productos prioritarios)",
+  "generatedAt": "2026-12-26T20:07:48.346Z",
+  "catalogAudit": {
+    "totalProducts": 249,
+    "localVerifiedOk": 33,
+    "externalUniqueOk": 6,
+    "pendingTotal": 210,
+    "breakdown": {
+      "missingOrPlaceholder": 3,
+      "repeatedOrWrongExternalCAME": 4,
+      "genericUnsplash": 203
+    }
+  },
+  "publishedChangesMade": false,
+  "items": [
+    {
+      "n": "P01",
+      "id": "odoo-29790",
+      "sku": "328",
+      "name": "CERRADURA MAGNÉTICA 300 LIBRAS 12V DC (FERTEC FT-EM300SLC)",
+      "ref": "Fertec FT-EM300SLC",
+      "issue": "Sin foto (placeholder-pending.svg)",
+      "provider": "MegaControl (Distribuidor Fertec)",
+      "sourceUrl": "https://megacontrol.net/tienda/wp-content/uploads/2025/05/Captura-de-pantalla-2025-05-01-163324.png",
+      "match": "Coincidencia aproximada: requiere revisión",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P01-F1",
+          "role": "Principal (electroimán + placa armadura)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p01_328_f1.png",
+          "url": "https://megacontrol.net/tienda/wp-content/uploads/2025/05/Captura-de-pantalla-2025-05-01-163324.png"
+        }
+      ],
+      "specs": "Fuerza de retención 300 lb (~136 kg), montaje superficial Fail-Safe, alimentación 12/24 VDC, aluminio anodizado, protección MOV; variante SLC incluye LED bicolor y sensor de estado (fuente: MegaControl / Yeo Trading / fichas Fertec 300 lb).",
+      "notes": "La foto corresponde al cuerpo de electroimán 300 lb + placa de armadura (sin soportes ZL/U). Confirmar que la versión física en almacén WES incluya LED y sensor (SLC)."
+    },
+    {
+      "n": "P02",
+      "id": "odoo-29766",
+      "sku": "3832",
+      "name": "CERRADURA MAGNÉTICA 300 LIBRAS 12V DC SIN LED (FERTEC)",
+      "ref": "Sin referencia exacta del fabricante en ficha WES",
+      "issue": "Sin foto (placeholder-pending.svg)",
+      "provider": "Pendiente de confirmación de modelo exacto",
+      "sourceUrl": "",
+      "match": "Pendiente de identificación",
+      "approval": "Pendiente",
+      "photos": [],
+      "specs": "En ficha WES/Odoo: 300 lb, 12V DC, sin bombillo LED, marca Fertec.",
+      "notes": "No se encontró ficha pública verificable de la variante Fertec 300 lb SIN LED con número de parte exacto. No se asigna la foto de FT-EM300SLC para evitar contradecir la ausencia de LED."
+    },
+    {
+      "n": "P03",
+      "id": "odoo-18291",
+      "sku": "2029",
+      "name": "CÁMARA BULLET FERTEC IP 2MPX 3.6MM-ALARMA",
+      "ref": "Sin referencia exacta del fabricante en ficha WES",
+      "issue": "Sin foto (placeholder-pending.svg)",
+      "provider": "Pendiente de confirmación de modelo exacto",
+      "sourceUrl": "",
+      "match": "Pendiente de identificación",
+      "approval": "Pendiente",
+      "photos": [],
+      "specs": "En ficha WES: Bullet IP 2 MP, lente 3.6 mm, función de alarma, marca Fertec.",
+      "notes": "No existe catálogo público oficial de cámaras IP bajo marca Fertec con este modelo exacto (suele ser OEM reetiquetado). Requiere fotografía física de la caja/etiqueta en almacén WES."
+    },
+    {
+      "n": "P04",
+      "id": "odoo-21469",
+      "sku": "603",
+      "name": "MOTOR CAME 1800KG USO INDUSTRIAL (BK-1800)",
+      "ref": "CAME BK-1800 / BKS18AGS (Cód. oficial 801MS-0090)",
+      "issue": "Foto externa repetida en 4 productos distintos (alicdn.com)",
+      "provider": "Adtecno / CAME Oficial",
+      "sourceUrl": "https://www.adtecno.com/en/came-bks18ags-sliding-motor-230v-bk1800-kg",
+      "match": "Coincidencia exacta",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P04-F1",
+          "role": "Principal (solo motor CAME BK)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p04_603_f1.jpg",
+          "url": "https://www.adtecno.com/image/catalog/prodotti/automazione/Motoriduttori/scorrevoli/bk%20motors/came_bk_new0.jpg"
+        }
+      ],
+      "specs": "Peso máx. 1800 kg, hoja hasta 20 m, 230V AC 50/60 Hz, 480 W, empuje 1150 N, velocidad 10.5 m/min, ciclo 50% (industrial), IP44, piñón M4, tarjeta ZBKN con display (fuente: CAME oficial / Adtecno).",
+      "notes": "Foto de solo operador (sin accesorios/kit). Confirmar si la unidad en almacén WES es versión 230V (BKS18AGS) o 120V."
+    },
+    {
+      "n": "P05",
+      "id": "odoo-21470",
+      "sku": "2009",
+      "name": "MOTOR CAME 600KG USO INTENSIVO (BXV 600)",
+      "ref": "CAME BXV06AGS (Cód. oficial 801MS-0180)",
+      "issue": "Foto externa repetida en 4 productos distintos (alicdn.com)",
+      "provider": "CAME Oficial",
+      "sourceUrl": "https://www.came.com/es/productos/automatizaciones-para-puertas-correderas-bxv/",
+      "match": "Coincidencia exacta",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P05-F1",
+          "role": "Principal (motor CAME serie BXV)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p05_2009_f1.jpg",
+          "url": "https://www.came.com/global/sites/default/files/bxv-landing/img/came-bxv-plus-presentazione.jpg"
+        },
+        {
+          "code": "P05-F2",
+          "role": "Detalle interno / tarjeta y características",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p05_2009_f2.jpg",
+          "url": "https://www.came.com/global/sites/default/files/bxv-landing/img/came-bxv-plus-caratteristiche.jpg"
+        }
+      ],
+      "specs": "Peso máx. 600 kg, hoja hasta 18 m, motor 24V DC (alimentación red 230V/120V según variante), 270 W, empuje 600 N, velocidad hasta 12 m/min, IP44, piñón M4, tarjeta ZN7 con encoder y detección de obstáculos (fuente: CAME oficial).",
+      "notes": "Ambas imágenes proceden de la página oficial de CAME BXV y muestran únicamente el motor (sin presentar un kit completo)."
+    },
+    {
+      "n": "P06",
+      "id": "odoo-21471",
+      "sku": "604",
+      "name": "MOTOR CAME 800KG (BX-78 / BX-800)",
+      "ref": "CAME BX-78 / BX708AGS (Cód. oficial 801MS-0030)",
+      "issue": "Foto externa repetida en 4 productos distintos (alicdn.com)",
+      "provider": "Adtecno / CAME Oficial",
+      "sourceUrl": "https://www.adtecno.com/en/came-bx708ags-801ms-0030-gearmotor-for-sliding-doors-up-to-800-kg",
+      "match": "Coincidencia exacta",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P06-F1",
+          "role": "Principal (solo motor CAME BX)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p06_604_f2.png",
+          "url": "https://www.adtecno.com/image/cache/catalog/prodotti/automazione/Motoriduttori/BX704AGS_AD-800x800.png"
+        },
+        {
+          "code": "P06-F2",
+          "role": "Otra vista / detalle con carcasa abierta",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p06_604_f3.png",
+          "url": "https://www.adtecno.com/image/cache/catalog/prodotti/automazione/Motoriduttori/BX704AGS_2-800x800.png"
+        }
+      ],
+      "specs": "Peso máx. 800 kg, hoja hasta 14 m, 230V AC, 300 W, empuje 800 N, velocidad 10–10.5 m/min, ciclo 30%, IP54, tarjeta ZBX7N con encoder y finales de carrera mecánicos (fuente: CAME oficial / Adtecno).",
+      "notes": "CONTRADICCIÓN DETECTADA EN FICHA WES: el título dice «MOTOR CAME 800KG (BX-78 / BX-800)» pero la descripción actual empieza diciendo «Kit de automatización...». Se proponen fotos de SOLO MOTOR para no prometer controles/fotoceldas no incluidos (existe aparte SKU 1765 como Kit Completo)."
+    },
+    {
+      "n": "P07",
+      "id": "odoo-34115",
+      "sku": "COSTO VEF.",
+      "name": "PORTEZUELA DESBLOQUEO MANUAL MOTOR CAME BX 800KG",
+      "ref": "Sin código de despiece CAME en ficha WES (ej. 119RIBX012 es cilindro, 119RIBX004 perilla)",
+      "issue": "Foto INCORRECTA: muestra un motor completo en lugar de la portezuela de repuesto",
+      "provider": "Pendiente de código de despiece CAME / foto física",
+      "sourceUrl": "",
+      "match": "Pendiente de identificación",
+      "approval": "Pendiente",
+      "photos": [],
+      "specs": "Repuesto mecánico de portezuela/tapa de desbloqueo manual para operador CAME serie BX.",
+      "notes": "CRÍTICO: actualmente muestra la foto de un motor completo (error grave). No se encontró fotografía oficial verificada solo de la portezuela suelta con su código de despiece exacto; requiere confirmar código CAME o tomar foto real de la pieza en almacén."
+    },
+    {
+      "n": "P08",
+      "id": "wes-lamp-krx",
+      "sku": "LAMP-KRX-LED",
+      "name": "LÁMPARA DESTELLANTE LED CAME KRX CON ANTENA",
+      "ref": "CAME KRX1FXSO (806LA-0010 Naranja) / KRX1FXSY (806LA-0030 Amarillo)",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "Adtecno / CAME Oficial",
+      "sourceUrl": "https://www.adtecno.com/came-krx1fxso-lampeggiatore-di-segnalazione-a-led-da-24-v-ac-dc-fino-a-230-v-ac-arancione.",
+      "match": "Coincidencia exacta",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P08-F1",
+          "role": "Variante cúpula Naranja (806LA-0010)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p08_krx_f1.jpg",
+          "url": "https://www.adtecno.com/image/catalog/prodotti/automazione/Lampeggiatori/came/came-806LA-0010.jpg"
+        },
+        {
+          "code": "P08-F2",
+          "role": "Variante cúpula Amarilla (806LA-0030)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p08_krx_f3.jpg",
+          "url": "https://www.adtecno.com/image/catalog/prodotti/automazione/Lampeggiatori/came/came-806LA-0030.jpg"
+        }
+      ],
+      "specs": "Alimentación universal 24V AC/DC a 230V AC, antena doble integrada 433.92 MHz y 868.35 MHz, IP54, ABS/Policarbonato, -20 °C a +55 °C (fuente: CAME oficial / Adtecno).",
+      "notes": "Confirmar qué color de cúpula comercializa WES (Naranja P08-F1 o Amarilla P08-F2) para aprobar la fotografía correspondiente."
+    },
+    {
+      "n": "P09",
+      "id": "wes-crem-nyl",
+      "sku": "CREM-M4-NY",
+      "name": "CREMALLERA DE NYLON SILENCIOSA M4 (1 METRO)",
+      "ref": "CAME 009CGZP (CGZP Nylon PA6 + fibra de vidrio con alma de acero, 1 m)",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "Webdosb / CAME Oficial",
+      "sourceUrl": "https://www.webdosb.com/accesorios-corredera/4939-cremallera-came-cgzp-de-nylon-1000-x-10-x-10-mm.html",
+      "match": "Coincidencia exacta",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P09-F1",
+          "role": "Principal (tramo individual 1 metro)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p09_cgzp_f1.jpg",
+          "url": "https://www.webdosb.com/4550-thickbox_default/cremallera-came-cgzp-de-nylon-1000-x-10-x-10-mm.jpg"
+        },
+        {
+          "code": "P09-F2",
+          "role": "Otra vista / detalle de dentado y soportes",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p09_cgzp_f2.jpg",
+          "url": "https://www.webdosb.com/15329-thickbox_default/cremallera-came-cgzp-de-nylon-1000-x-10-x-10-mm.jpg"
+        },
+        {
+          "code": "P09-F3",
+          "role": "Detalle de acoplamiento / fijación",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p09_cgzp_f3.jpg",
+          "url": "https://www.webdosb.com/15330-thickbox_default/cremallera-came-cgzp-de-nylon-1000-x-10-x-10-mm.jpg"
+        }
+      ],
+      "specs": "Módulo M4, longitud 1000 mm (1 m), núcleo interior de acero 10×10 mm recubierto en Nylon PA6 + fibra de vidrio, hasta 600 kg (fuente: CAME oficial / Webdosb).",
+      "notes": "Muestra la pieza individual de 1 metro. Confirmar si la cremallera física en stock de WES tiene 6 orejetas de fijación como el modelo CAME 009CGZP."
+    },
+    {
+      "n": "P10",
+      "id": "odoo-18334",
+      "sku": "1407 - DH-HAC-HDW1200MN",
+      "name": "CAMARA DOMO DAHUA HDCVI 2.8MM IR30M",
+      "ref": "Dahua DH-HAC-HDW1200MN (Serie Lite 2MP 1080P, carcasa metálica IP67)",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "TVC en Línea (Ficha PDF) / Dahua Oficial",
+      "sourceUrl": "https://cdn.tvc.mx/media/1431348/DAHUA-DHT0300064-C%C3%81MARA-DOMO-2MP-FICHA-T%C3%89CNICA-INGL%C3%89S.pdf",
+      "match": "Pendiente de identificación",
+      "approval": "Pendiente",
+      "photos": [],
+      "specs": "CMOS 1/2.7\" 2MP (1080P @ 30fps), lente fijo 2.8 mm (~101°), Smart IR 30 m, 4 en 1 (CVI/TVI/AHD/CVBS), IP67, carcasa metálica Ø93.4 × 79.4 mm, 12V DC máx. 3.3 W (fuente: TVC.mx / Dahua).",
+      "notes": "Modelo exacto confirmado en TVC y Dahua, pero es generación descontinuada sin imagen directa descargable limpia en los distribuidores consultados (B&H devuelve HTTP 403). Queda pendiente de foto limpia del fabricante o foto física en almacén."
+    },
+    {
+      "n": "P11",
+      "id": "odoo-18376",
+      "sku": "1939 - HD-HAC-T2A11N",
+      "name": "CAMARA DOMO/BULLET DAHUA 2.8MM 720P",
+      "ref": "Dahua DH-HAC-T2A11N-0280B (Serie Cooper 1MP 720P, Domo Eyeball metálico)",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "Prosecurity / Blacksteel (Ficha Dahua)",
+      "sourceUrl": "https://prosecurity.com.ec/dahua-camara-domo-hdcvi-1mp-ir-inteligente-20m-proteccion-ip67/32326",
+      "match": "Coincidencia exacta",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P11-F1",
+          "role": "Principal (Domo Eyeball DH-HAC-T2A11N)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p11_t2a11n_f1.jpg",
+          "url": "https://d38xrv9kw7sg9s.cloudfront.net/products/32326.44850.jpg"
+        },
+        {
+          "code": "P11-F2",
+          "role": "Otra vista / medidas o ángulo alternativo",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p11_t2a11n_f2.jpg",
+          "url": "https://d38xrv9kw7sg9s.cloudfront.net/products/32326.44851.jpg"
+        }
+      ],
+      "specs": "1MP (1280×720P @ 30fps), lente 2.8 mm, Smart IR 20 m, 4 en 1 (CVI/TVI/AHD/CVBS), carcasa metálica IP67, 94×94×78 mm, 12V DC máx. 2.7 W (fuente: ficha oficial Dahua / Prosecurity).",
+      "notes": "CONTRADICCIÓN DETECTADA EN FICHA WES: el nombre dice «DOMO/BULLET» pero el modelo exacto del SKU (`HAC-T2A11N`) es exclusivamente DOMO EYEBALL (la bullet sería `B2A11N`). También el SKU escribe `HD-HAC-T2A11N` en lugar de `DH-HAC-T2A11N`."
+    },
+    {
+      "n": "P12",
+      "id": "odoo-34195",
+      "sku": "FTL-BR600U",
+      "name": "BRACKET DE PIVOTE P/PUERTA DE CRISTAL FERTEC",
+      "ref": "Fertec FTL-BR600U (Soporte tipo U para cerradura magnética 600 lb en puerta de vidrio)",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "Sekunet (Referencia equivalente U-Bracket 600 lb)",
+      "sourceUrl": "https://www.sekunet.com/shop/scl-e941s-600-uq-soporte-en-u-para-montaje-en-puerta-de-vidrio-para-cerraduras-de-600lb-seco-larm-5406",
+      "match": "Coincidencia aproximada: requiere revisión",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P12-F1",
+          "role": "Referencia aproximada (soporte tipo U 600 lb vidrio)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p12_br600u_f1.webp",
+          "url": "https://www.sekunet.com/web/image/product.template/5406/image_1024?unique=4b83971"
+        }
+      ],
+      "specs": "Soporte en U en aluminio anodizado para puertas de vidrio templado sin marco (9–12 mm), instalación a presión sin perforación, compatible con cerraduras electromagnéticas de 600 lb (fuente: Sekunet / Nexcom).",
+      "notes": "COINCIDENCIA APROXIMADA: la imagen es de un soporte U-600 lb equivalente (Seco-Larm) porque la ficha de Fertec FTL-BR600U no tiene foto de estudio propia accesible; además el nombre WES dice «bracket de pivote» mientras la referencia `BR600U` indica soporte tipo U para electroimán de 600 lb. Requiere verificación física."
+    },
+    {
+      "n": "P13",
+      "id": "odoo-162",
+      "sku": "3088",
+      "name": "CABLE UTP CAT6 EXTERIOR DAHUA",
+      "ref": "Dahua DH-PFM920-6U (Bobina 305 m Cat6 Exterior Negro 100% Cobre)",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "TVC en Línea (Proveedor registrado WES)",
+      "sourceUrl": "https://tvc.mx/products/46134/dahua-dh-pfm920-6u-bobina-de-cable-utp-cat6-100-cobre",
+      "match": "Coincidencia aproximada: requiere revisión",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P13-F1",
+          "role": "Principal (bobina exterior Cat6 Dahua)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p13_3088_f1.png",
+          "url": "https://cdn.tvc.mx/media/590679/Bobina-de-Cable-Exterior-Dahua-Cat6-DH-PFM920-6U.png"
+        },
+        {
+          "code": "P13-F2",
+          "role": "Detalle de especificaciones / estructura",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p13_3088_f2.png",
+          "url": "https://cdn.tvc.mx/media/1298974/DAHUA-DHT2640010--BOBINA-DE-CABLE-UTP-CAT6-EXTERIOR-OVERVIEW-TVC.png"
+        },
+        {
+          "code": "P13-F3",
+          "role": "Detalle de chaqueta y conductor",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p13_3088_f3.png",
+          "url": "https://cdn.tvc.mx/media/1298966/DAHUA-DHT2640010--BOBINA-DE-CABLE-UTP-CAT6-EXTERIOR-OVERVIEW3-TVC.png"
+        }
+      ],
+      "specs": "UTP Cat6 exterior, 305 m, 100% cobre libre de oxígeno (OFC 99.97%), 23 AWG, cubierta MDPE negra UV/intemperie, ANSI/TIA 568-C.2 y RoHS (fuente: TVC en Línea / Dahua).",
+      "notes": "Confirmar: 1) si WES vende este SKU por metro/pie (stock actual 1,598) o por bobina completa de 305 m; 2) si el modelo exacto en almacén es `DH-PFM920-6U` (100% cobre) o variante CCA."
+    },
+    {
+      "n": "P14",
+      "id": "odoo-170",
+      "sku": "1536",
+      "name": "CABLE UTP DAHUA CAT 5 BLANCO",
+      "ref": "Dahua DH-PFM920I-5EUN (Bobina 305 m Cat5e Blanco 100% Cobre)",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "TVC en Línea (Proveedor registrado WES)",
+      "sourceUrl": "https://tvc.mx/products/30419/dahua-pfm920i-5eun-bobina-de-cable-utp-blanco-100-cobre",
+      "match": "Coincidencia aproximada: requiere revisión",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P14-F1",
+          "role": "Principal (caja bobina Cat5e blanco Dahua)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p14_1536_f1.png",
+          "url": "https://cdn.tvc.mx/media/2067123/PFM920I-5EUN.png"
+        },
+        {
+          "code": "P14-F2",
+          "role": "Otra vista (cable blanco / carrusel)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p14_1536_f2.png",
+          "url": "https://cdn.tvc.mx/media/1417543/DAHUA-DH-PFM920I-5EUN-C-V2-(white)-BOBINA-CARRUCEL.png"
+        },
+        {
+          "code": "P14-F3",
+          "role": "Detalle de construcción y especificaciones",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p14_1536_f3.png",
+          "url": "https://cdn.tvc.mx/media/1417487/DAHUA-DH-PFM920I-5EUN-C-V2-(white)-BOBINA-OVERVIEW2.png"
+        }
+      ],
+      "specs": "UTP Cat5e interior color blanco, 305 m, 100% cobre OFC 99.97%, cubierta PVC blanca CPR Eca (fuente: TVC en Línea / Dahua).",
+      "notes": "Confirmar unidad de venta en WES (stock 1,300 sugiere venta por pie/metro, no caja completa) y si el modelo en almacén es `PFM920I-5EUN` (100% cobre) o `PFM920I-5EUN-C` / CCA."
+    },
+    {
+      "n": "P15",
+      "id": "odoo-175",
+      "sku": "2487",
+      "name": "CABLE UTP FERTEC CAT6 EXTERIOR DOUBLE",
+      "ref": "Sin referencia exacta del fabricante en ficha WES",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "Pendiente de confirmación de modelo exacto",
+      "sourceUrl": "",
+      "match": "Pendiente de identificación",
+      "approval": "Pendiente",
+      "photos": [],
+      "specs": "En ficha WES: Cable UTP Cat6 exterior doble chaqueta (PE + PVC), marca Fertec.",
+      "notes": "No se encontró fotografía oficial verificable de la caja/bobina Fertec Cat6 exterior doble chaqueta. Queda pendiente de foto física o enlace del distribuidor local."
+    },
+    {
+      "n": "P16",
+      "id": "odoo-18277",
+      "sku": "3722",
+      "name": "CAMARA BULLET DAHUA 2MPX COOPER SDL 2.8MM",
+      "ref": "Dahua DH-HAC-B1A21N-U-IL-A (Cooper 2MP Smart Dual Light 2.8 mm)",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "TVC en Línea (Proveedor registrado WES)",
+      "sourceUrl": "https://tvc.mx/products/76035/dahua-dh-hac-b1a21n-u-il-a-camara-bullet-de-2-megapixeles",
+      "match": "Coincidencia aproximada: requiere revisión",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P16-F1",
+          "role": "Principal (Bullet Cooper Smart Dual Light)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p16_3722_f1.png",
+          "url": "https://cdn.tvc.mx/media/1993018/DAHUA-Camara-HAC-B2A21N-U-IL-A-Principal.png"
+        },
+        {
+          "code": "P16-F2",
+          "role": "Otra vista / resumen visual",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p16_3722_f2.png",
+          "url": "https://cdn.tvc.mx/media/1860833/DAHUA-DHT0290106-CAMARA-TIPO-BALA-2MP-OV.png"
+        },
+        {
+          "code": "P16-F3",
+          "role": "Vista lateral y conexiones",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p16_3722_f3.png",
+          "url": "https://cdn.tvc.mx/media/1860858/OVERVIEWS-LATERAL-1.png"
+        }
+      ],
+      "specs": "2MP (1080P @ 30fps), lente fijo 2.8 mm (~100°), Smart Dual Light (IR 30 m + Luz cálida 20 m), 4 en 1 (CVI/TVI/AHD/CVBS), IP67, 12V DC; variante `-A` incluye micrófono (fuente: TVC en Línea / Dahua).",
+      "notes": "SKU WES `3722` no indica número de parte completo ni si es carcasa plástica (`B1A21N-U-IL`) o metálica (`B2A21N-U-IL`) ni si incluye audio (`-A`). Confirmar modelo exacto de la caja."
+    },
+    {
+      "n": "P17",
+      "id": "odoo-18326",
+      "sku": "1021",
+      "name": "CAMARA DOMO DAHUA 1080P COOPER 2.8MM PLAST",
+      "ref": "Dahua DH-HAC-T1A21N-U-0280B (Cooper 2MP 1080P Plástico 2.8 mm)",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "TVC en Línea (Proveedor registrado WES)",
+      "sourceUrl": "https://tvc.mx/products/63830/dahua-dh-hac-t1a21n-u-0280b-camara-domo-1080p-lente-28",
+      "match": "Coincidencia aproximada: requiere revisión",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P17-F1",
+          "role": "Principal (Domo Cooper plástico 1080P)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p17_1021_f1.png",
+          "url": "https://cdn.tvc.mx/media/2463219/DAHUA-DH-HAC-T1A21N-U-28-Camara-Domo-Principal.png"
+        },
+        {
+          "code": "P17-F2",
+          "role": "Otra vista / resumen técnico",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p17_1021_f2.png",
+          "url": "https://cdn.tvc.mx/media/1318443/DAHUA-DHT0300069-CAMARA-DOMO-1080P-INTERIOR-OVERVIEW-TVC.png"
+        },
+        {
+          "code": "P17-F3",
+          "role": "Detalle / dimensiones y uso interior",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p17_1021_f3.png",
+          "url": "https://cdn.tvc.mx/media/1319028/DAHUA-DHT0300069-CAMARA-DOMO-1080P-INTERIOR-OVERVIEW2-TVC.png"
+        }
+      ],
+      "specs": "2MP (1080P @ 30fps), lente fijo 2.8 mm (~100°), Smart IR 20–25 m, 4 en 1 (CVI/TVI/AHD/CVBS), carcasa plástica para interior, 12V DC (fuente: TVC en Línea / Dahua).",
+      "notes": "Coincide con todos los atributos del nombre WES (`DOMO`, `1080P`, `COOPER`, `2.8MM`, `PLAST`); marcada como aproximada únicamente porque el SKU `1021` no incluye el código de fabricante exacto."
+    },
+    {
+      "n": "P18",
+      "id": "odoo-18369",
+      "sku": "2565 -",
+      "name": "CAMARA DOMO IP DAHUA 2 MPX 2.8MM IP67 IK10 IR30",
+      "ref": "Dahua DH-IPC-HDBW1230EN-0280B-S5 (Entry 2MP IP Domo Antivandálico IP67 IK10 IR30)",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "TVC en Línea (Proveedor registrado WES)",
+      "sourceUrl": "https://tvc.mx/products/78365/dahua-dh-ipc-hdbw1230en-0280b-s5-camara-ip-domo-antivandal",
+      "match": "Coincidencia aproximada: requiere revisión",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P18-F1",
+          "role": "Principal (Domo IP antivandálico IK10)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p18_2565_f1.png",
+          "url": "https://cdn.tvc.mx/media/2093523/Camara-de-Seguridad-IP-Domo-IPC-HDBW1230E.png"
+        },
+        {
+          "code": "P18-F2",
+          "role": "Otra vista / características",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p18_2565_f2.png",
+          "url": "https://cdn.tvc.mx/media/2093943/DAHUA-DHT0040125-CAMARA-IP-ANTIVANDALICA-DOMO-WIZSENSE-OVERVIEW.png"
+        },
+        {
+          "code": "P18-F3",
+          "role": "Detalle de carcasa y resistencia",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p18_2565_f3.png",
+          "url": "https://cdn.tvc.mx/media/2093948/DAHUA-DHT0040125-CAMARA-IP-ANTIVANDALICA-DOMO-WIZSENSE-OVERVIEW1.png"
+        }
+      ],
+      "specs": "CMOS 1/2.8\" 2MP (1920×1080 @ 30fps), lente 2.8 mm (~104°), Smart IR 30 m, H.265+, IP67, IK10 antivandálico, 12V DC / PoE 802.3af (fuente: TVC en Línea / Dahua).",
+      "notes": "OJO: P18-F2 y P18-F3 en TVC mencionan serie WizSense en el nombre de archivo; si el producto WES es Entry (`HDBW1230E-S5`) sin WizSense, aprobar únicamente P18-F1 y confirmar modelo exacto."
+    },
+    {
+      "n": "P19",
+      "id": "odoo-18381",
+      "sku": "3460",
+      "name": "CAMARA IP BULLET 4MP 2.8MM ENTRY FULLCOLOR M DAHUA",
+      "ref": "Dahua DH-IPC-HFW1439S1-A-IL / HFW1439S1-LED-S4 (Entry 4MP Bullet 2.8 mm)",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "TVC en Línea (Proveedor registrado WES)",
+      "sourceUrl": "https://tvc.mx/products/64659/dahua-dh-ipc-hfw1439s1-a-il-camara-ip-bullet-de-4-megapi",
+      "match": "Coincidencia aproximada: requiere revisión",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P19-F1",
+          "role": "Principal (Bullet IP 4MP Entry)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p19_3460_f1.png",
+          "url": "https://cdn.tvc.mx/media/1857823/PRINCIPAL-DoLynk-Care.png"
+        },
+        {
+          "code": "P19-F2",
+          "role": "Otra vista / ángulo",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p19_3460_f2.png",
+          "url": "https://cdn.tvc.mx/media/1857828/cARRUCEL2.png"
+        },
+        {
+          "code": "P19-F3",
+          "role": "Vista lateral / soporte",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p19_3460_f3.png",
+          "url": "https://cdn.tvc.mx/media/1857848/OVERVIEWS-LATERAL-1.png"
+        }
+      ],
+      "specs": "4MP, lente fijo 2.8 mm, Smart H.265+, IP67, 12V DC / PoE; serie Entry Full-Color / Smart Dual Light (fuente: TVC en Línea / Dahua).",
+      "notes": "Confirmar si el modelo exacto en almacén WES es Full-Color LED puro (`HFW1439S1-LED-S4`) o Smart Dual Light con micrófono (`HFW1439S1-A-IL`, ya que la «M» en el nombre WES puede referirse a Micrófono o Metálica)."
+    },
+    {
+      "n": "P20",
+      "id": "odoo-21415",
+      "sku": "2629",
+      "name": "MEMORIA MICRO SD 32GB CLASE 10 DAHUA",
+      "ref": "Dahua DHI-TF-C100/32GB (Serie C100, Clase 10 / U1 / V10)",
+      "issue": "Imagen genérica Unsplash",
+      "provider": "By Demes (Distribuidor oficial Dahua) / Dahua Oficial",
+      "sourceUrl": "https://bydemes.com/en/products/cctv/storage-systems/sd-cards/DAHUA-2858N",
+      "match": "Coincidencia aproximada: requiere revisión",
+      "approval": "Pendiente",
+      "photos": [
+        {
+          "code": "P20-F1",
+          "role": "Principal (tarjeta microSD Dahua C100 32GB)",
+          "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p20_2629_f1.jpg",
+          "url": "https://bydemes.com/ByDemesFiles/images/DAHUA-2858N.jpg"
+        }
+      ],
+      "specs": "Capacidad 32 GB, lectura hasta 90 MB/s, escritura hasta 15 MB/s, Clase 10 / U1 / V10, UHS-I, FAT32, TBW 16 TB, 4 protecciones (agua, temperatura, antimagnética, rayos X) (fuente: Dahua oficial / By Demes).",
+      "notes": "Confirmar si la tarjeta en stock WES es Serie C100 (`DHI-TF-C100/32GB`) o Serie S100/P100 de videovigilancia."
+    }
+  ]
+}
