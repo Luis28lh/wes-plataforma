@@ -323,7 +323,7 @@
       "provider": "TVC en Línea (Proveedor registrado WES)",
       "sourceUrl": "https://tvc.mx/products/46134/dahua-dh-pfm920-6u-bobina-de-cable-utp-cat6-100-cobre",
       "match": "Coincidencia aproximada: requiere revisión",
-      "approval": "Pendiente",
+      "approval": "Aprobada (P13-F1 + P13-F2)",
       "photos": [
         {
           "code": "P13-F1",
@@ -345,7 +345,14 @@
         }
       ],
       "specs": "UTP Cat6 exterior, 305 m, 100% cobre libre de oxígeno (OFC 99.97%), 23 AWG, cubierta MDPE negra UV/intemperie, ANSI/TIA 568-C.2 y RoHS (fuente: TVC en Línea / Dahua).",
-      "notes": "Confirmar: 1) si WES vende este SKU por metro/pie (stock actual 1,598) o por bobina completa de 305 m; 2) si el modelo exacto en almacén es `DH-PFM920-6U` (100% cobre) o variante CCA."
+      "notes": "Confirmar: 1) si WES vende este SKU por metro/pie (stock actual 1,598) o por bobina completa de 305 m; 2) si el modelo exacto en almacén es `DH-PFM920-6U` (100% cobre) o variante CCA.",
+      "approvedBy": "Usuario WES",
+      "approvedAt": "2026-12-26T21:05:18.856Z",
+      "appliedLocalPath": [
+        "assets/products/dahua-utp-cat6-exterior-pfm920-6u.jpg",
+        "assets/products/dahua-utp-cat6-exterior-pfm920-6u-estructura.jpg"
+      ],
+      "backupImage": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80"
     },
     {
       "n": "P14",
