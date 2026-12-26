@@ -1714,104 +1714,112 @@
     <!-- ========================================================= -->
     <!-- 8. PÁGINA DE CONTACTO Y UBICACIÓN                         -->
     <!-- ========================================================= -->
-    <section id="contacto" class="py-20 bg-slate-50">
+    <section id="contacto" class="py-8 sm:py-10 bg-slate-50 border-t border-slate-200/80">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <div class="text-center max-w-2xl mx-auto mb-16">
-          <span class="text-xs font-bold tracking-widest text-wes-blue uppercase">Atención al Cliente</span>
-          <h2 class="text-3xl font-extrabold text-slate-900 mt-2 font-brand">Contacto y Ubicación</h2>
-          <p class="text-sm text-slate-600 mt-2">Visítanos en nuestra sede en Moca o contáctanos por los canales directos.</p>
+
+        <div class="text-center max-w-xl mx-auto mb-5">
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 font-brand">Contacto</h2>
+          <p class="text-xs text-slate-500 mt-1">Toca un icono para ver detalles o envíanos un mensaje.</p>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          
-          <!-- Información y Mapa -->
-          <div class="space-y-6">
-            
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              
-              <div class="bg-white p-5 rounded-2xl border border-slate-200">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-wes-blue flex items-center justify-center mb-3">
-                  <i class="fas fa-map-marker-alt"></i>
-                </div>
-                <h4 class="font-bold text-xs uppercase text-slate-500">Dirección Sede</h4>
-                <p class="text-xs font-semibold text-slate-800 mt-1 company-address">
-                  Autopista Ramón Cáceres, Moca, Provincia Espaillat.
-                </p>
-              </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
 
-              <div class="bg-white p-5 rounded-2xl border border-slate-200">
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
-                  <i class="fab fa-whatsapp"></i>
-                </div>
-                <h4 class="font-bold text-xs uppercase text-slate-500">WhatsApp Directo</h4>
-                <a href="https://wa.me/18492075474" target="_blank" class="text-xs font-bold text-emerald-600 hover:underline mt-1 block company-whatsapp">
-                  (849) 207-5474
-                </a>
-              </div>
+          <!-- Fila compacta única de 5 iconos + panel desplegable único -->
+          <div class="space-y-3">
+            <div id="contact-icons-bar" class="gap-1.5 sm:gap-2.5 bg-white p-2 sm:p-2.5 rounded-2xl border border-slate-200 shadow-xs" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));" role="tablist" aria-label="Canales de contacto WES">
+              <button type="button" id="contact-tab-ubicacion" data-contact-key="ubicacion" onclick="toggleContactDetail('ubicacion')" aria-label="Ubicación y mapa" aria-expanded="false" aria-controls="contact-detail-panel" class="contact-icon-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-slate-700 hover:bg-blue-50 hover:text-wes-blue transition min-h-[60px] focus:outline-none focus:ring-2 focus:ring-wes-blue">
+                <span class="w-9 h-9 rounded-xl bg-blue-50 text-wes-blue flex items-center justify-center text-sm mb-1"><i class="fas fa-map-marker-alt"></i></span>
+                <span class="text-[10px] sm:text-[11px] font-bold leading-tight">Ubicación</span>
+              </button>
 
-              <div class="bg-white p-5 rounded-2xl border border-slate-200">
-                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
-                  <i class="fas fa-clock"></i>
-                </div>
-                <h4 class="font-bold text-xs uppercase text-slate-500">Horario de Atención</h4>
-                <p class="text-xs text-slate-700 mt-1 company-schedule-week">Lun - Vie: 7:30 AM – 6:00 PM</p>
-                <p class="text-[11px] text-slate-500 company-schedule-sat">Sáb: 8:00 AM – 1:00 PM</p>
-              </div>
+              <button type="button" id="contact-tab-whatsapp" data-contact-key="whatsapp" onclick="toggleContactDetail('whatsapp')" aria-label="WhatsApp directo" aria-expanded="false" aria-controls="contact-detail-panel" class="contact-icon-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition min-h-[60px] focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base mb-1"><i class="fab fa-whatsapp"></i></span>
+                <span class="text-[10px] sm:text-[11px] font-bold leading-tight">WhatsApp</span>
+              </button>
 
-              <div class="bg-white p-5 rounded-2xl border border-slate-200">
-                <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-3">
-                  <i class="fas fa-envelope"></i>
-                </div>
-                <h4 class="font-bold text-xs uppercase text-slate-500">Correos Electrónicos</h4>
-                <a href="mailto:wes.inform@gmail.com" class="text-xs text-slate-800 hover:text-wes-blue block truncate company-email-general">wes.inform@gmail.com</a>
-                <a href="mailto:wes.inform@gmail.com" class="text-xs text-amber-700 hover:underline block truncate company-email-support">wes.inform@gmail.com (Soporte)</a>
-              </div>
+              <button type="button" id="contact-tab-horario" data-contact-key="horario" onclick="toggleContactDetail('horario')" aria-label="Horario de atención" aria-expanded="false" aria-controls="contact-detail-panel" class="contact-icon-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-slate-700 hover:bg-amber-50 hover:text-amber-700 transition min-h-[60px] focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm mb-1"><i class="fas fa-clock"></i></span>
+                <span class="text-[10px] sm:text-[11px] font-bold leading-tight">Horario</span>
+              </button>
 
+              <button type="button" id="contact-tab-correo" data-contact-key="correo" onclick="toggleContactDetail('correo')" aria-label="Correo electrónico" aria-expanded="false" aria-controls="contact-detail-panel" class="contact-icon-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-slate-700 hover:bg-purple-50 hover:text-purple-700 transition min-h-[60px] focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <span class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-sm mb-1"><i class="fas fa-envelope"></i></span>
+                <span class="text-[10px] sm:text-[11px] font-bold leading-tight">Correo</span>
+              </button>
+
+              <button type="button" id="contact-tab-redes" data-contact-key="redes" onclick="toggleContactDetail('redes')" aria-label="Redes sociales" aria-expanded="false" aria-controls="contact-detail-panel" class="contact-icon-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-slate-700 hover:bg-pink-50 hover:text-pink-700 transition min-h-[60px] focus:outline-none focus:ring-2 focus:ring-pink-500">
+                <span class="w-9 h-9 rounded-xl bg-slate-100 text-wes-blue flex items-center justify-center text-sm mb-1"><i class="fas fa-share-alt text-wes-gold"></i></span>
+                <span class="text-[10px] sm:text-[11px] font-bold leading-tight">Redes</span>
+              </button>
             </div>
 
-            <!-- Redes Sociales Oficiales WES -->
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
-              <div class="flex items-center space-x-3">
-                <div class="w-9 h-9 rounded-xl bg-slate-100 text-wes-blue flex items-center justify-center font-bold text-sm shrink-0">
-                  <i class="fas fa-share-alt text-wes-gold"></i>
-                </div>
-                <div>
-                  <h4 class="text-xs font-bold text-slate-800">Síguenos en Redes Sociales</h4>
-                  <p class="text-[11px] text-slate-500">Noticias, proyectos y demostraciones de seguridad en vivo</p>
-                </div>
+            <!-- Panel único reutilizable de detalle (cierra fácil y reemplaza sin acumular) -->
+            <div id="contact-detail-panel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3" role="region" aria-live="polite">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                <h3 id="contact-detail-title" class="text-xs font-extrabold uppercase tracking-wider text-wes-blue font-brand">Detalle</h3>
+                <button type="button" onclick="closeContactDetail()" aria-label="Cerrar detalle de contacto" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                  <i class="fas fa-times text-xs"></i>
+                </button>
               </div>
-              <div class="flex items-center space-x-2 shrink-0">
-                <a href="https://www.facebook.com/Warn.Electrical.Services" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-[#1877F2] text-[#1877F2] hover:text-white transition text-xs font-bold border border-blue-200/60 shadow-sm" title="Página Oficial de Facebook">
-                  <i class="fab fa-facebook-f"></i>
-                  <span>Facebook</span>
+
+              <!-- 1. Ubicación + Mapa interactivo con marcador del búho WES -->
+              <div id="contact-pane-ubicacion" class="contact-detail-pane hidden space-y-2.5">
+                <p class="text-xs font-semibold text-slate-800 company-address">Autopista Ramón Cáceres, Moca, Provincia Espaillat, Rep. Dominicana.</p>
+                <div id="wes-map-section-container" class="space-y-2">
+                  <div id="wes-interactive-map" class="rounded-xl overflow-hidden border border-slate-200 bg-slate-200 relative z-10" style="height:240px;width:100%;"></div>
+                </div>
+                <a href="https://maps.app.goo.gl/KMosxdkCGwXxqFjC9" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 bg-wes-blue hover:bg-wes-dark text-white rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 shadow-xs">
+                  <i class="fas fa-directions text-wes-gold"></i>
+                  <span>Cómo llegar</span>
                 </a>
-                <a href="https://www.instagram.com/wes.inform/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-600 text-pink-700 hover:text-white transition text-xs font-bold border border-pink-200/60 shadow-sm" title="Instagram Oficial @wes.inform">
-                  <i class="fab fa-instagram"></i>
-                  <span>@wes.inform</span>
+              </div>
+
+              <!-- 2. WhatsApp -->
+              <div id="contact-pane-whatsapp" class="contact-detail-pane hidden space-y-2.5">
+                <p class="text-xs text-slate-600">Atención directa con nuestro equipo en Moca:</p>
+                <p class="text-sm font-extrabold text-emerald-700 company-whatsapp">(849) 207-5474</p>
+                <a href="https://wa.me/18492075474" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 shadow-xs">
+                  <i class="fab fa-whatsapp text-sm"></i>
+                  <span>Abrir WhatsApp</span>
                 </a>
+              </div>
+
+              <!-- 3. Horario -->
+              <div id="contact-pane-horario" class="contact-detail-pane hidden space-y-1.5 text-xs">
+                <p class="font-bold text-slate-800 company-schedule-week"><i class="fas fa-calendar-week text-amber-500 mr-1.5"></i>Lun - Vie: 8:00 AM – 6:00 PM</p>
+                <p class="text-slate-600 company-schedule-sat"><i class="fas fa-calendar-day text-amber-500 mr-1.5"></i>Sábados: 8:00 AM – 1:00 PM</p>
+                <p class="text-slate-400 text-[11px]">Domingos: Cerrado</p>
+              </div>
+
+              <!-- 4. Correo (único, sin duplicados) -->
+              <div id="contact-pane-correo" class="contact-detail-pane hidden space-y-2.5">
+                <p class="text-xs text-slate-600">Correo oficial de atención y soporte WES:</p>
+                <p class="text-xs font-bold text-slate-900 company-email-general">wes.inform@gmail.com</p>
+                <a href="mailto:wes.inform@gmail.com" class="w-full py-2.5 px-4 bg-wes-blue hover:bg-wes-dark text-white rounded-xl text-xs font-bold transition flex items-center justify-center space-x-2 shadow-xs">
+                  <i class="fas fa-envelope text-wes-gold"></i>
+                  <span>Enviar correo</span>
+                </a>
+              </div>
+
+              <!-- 5. Redes sociales -->
+              <div id="contact-pane-redes" class="contact-detail-pane hidden space-y-2.5">
+                <p class="text-xs text-slate-600">Síguenos para ver proyectos, equipos y novedades:</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <a href="https://www.facebook.com/Warn.Electrical.Services" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-[#1877F2] text-[#1877F2] hover:text-white transition text-xs font-bold border border-blue-200/70 flex items-center justify-center space-x-1.5">
+                    <i class="fab fa-facebook-f"></i>
+                    <span>Facebook</span>
+                  </a>
+                  <a href="https://www.instagram.com/wes.inform/" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-pink-50 hover:bg-pink-600 text-pink-700 hover:text-white transition text-xs font-bold border border-pink-200/70 flex items-center justify-center space-x-1.5">
+                    <i class="fab fa-instagram"></i>
+                    <span>@wes.inform</span>
+                  </a>
+                </div>
               </div>
             </div>
-
-            <!-- Mapa Interactivo con Marcador Personalizado WES -->
-            <div id="wes-map-section-container" class="space-y-2">
-              <div id="wes-interactive-map" class="rounded-2xl overflow-hidden border border-slate-200 shadow-sm h-64 bg-slate-200 relative z-10">
-                <!-- Leaflet renderiza aquí el mapa interactivo con marcador WES -->
-              </div>
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-slate-500 text-[11px]"><i class="fas fa-info-circle mr-1 text-wes-gold"></i> Pulsa el marcador para ver detalles</span>
-                <a href="https://maps.app.goo.gl/KMosxdkCGwXxqFjC9" target="_blank" class="inline-flex items-center space-x-1.5 font-bold text-wes-blue hover:text-wes-gold transition">
-                  <i class="fas fa-map-marked-alt text-wes-gold"></i>
-                  <span>Abrir en Google Maps</span>
-                  <i class="fas fa-external-link-alt text-[10px]"></i>
-                </a>
-              </div>
-            </div>
-
           </div>
 
           <!-- Formulario de Mensaje Rápido -->
-          <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
+          <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs">
             <h3 class="font-bold text-slate-900 text-lg mb-1 font-brand">Envíanos un Mensaje</h3>
             <p class="text-xs text-slate-500 mb-6">Gestionado por correo electrónico. Al enviar, recibirás un ticket formal y copia de tu solicitud directamente en tu correo.</p>
 

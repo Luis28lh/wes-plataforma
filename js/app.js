@@ -8228,3 +8228,71 @@ function checkUrlForAppointmentDeepLink() {
   } catch (e) {}
 }
 window.checkUrlForAppointmentDeepLink = checkUrlForAppointmentDeepLink;
+
+
+// =========================================================================
+// CONTACTO COMPACTO: FILA ÚNICA DE 5 ICONOS Y PANEL ÚNICO DESPLEGABLE
+// =========================================================================
+let activeContactDetailKey = null;
+
+function closeContactDetail() {
+  const panel = document.getElementById('contact-detail-panel');
+  if (panel) panel.classList.add('hidden');
+  document.querySelectorAll('.contact-detail-pane').forEach(p => p.classList.add('hidden'));
+  document.querySelectorAll('.contact-icon-btn').forEach(btn => {
+    btn.setAttribute('aria-expanded', 'false');
+    btn.classList.remove('ring-2', 'ring-wes-blue', 'bg-blue-50/70');
+  });
+  activeContactDetailKey = null;
+}
+
+function toggleContactDetail(key) {
+  const panel = document.getElementById('contact-detail-panel');
+  const titleEl = document.getElementById('contact-detail-title');
+  const pane = document.getElementById('contact-pane-' + key);
+  if (!panel || !pane) return;
+
+  if (activeContactDetailKey === key && !panel.classList.contains('hidden')) {
+    closeContactDetail();
+    return;
+  }
+
+  const titles = {
+    ubicacion: 'Ubicación y mapa WES',
+    whatsapp: 'WhatsApp directo',
+    horario: 'Horario de atención',
+    correo: 'Correo electrónico',
+    redes: 'Redes sociales oficiales'
+  };
+
+  document.querySelectorAll('.contact-detail-pane').forEach(p => p.classList.add('hidden'));
+  document.querySelectorAll('.contact-icon-btn').forEach(btn => {
+    const isSel = btn.getAttribute('data-contact-key') === key;
+    btn.setAttribute('aria-expanded', isSel ? 'true' : 'false');
+    btn.classList.toggle('ring-2', isSel);
+    btn.classList.toggle('ring-wes-blue', isSel);
+    btn.classList.toggle('bg-blue-50/70', isSel);
+  });
+
+  if (titleEl) titleEl.textContent = titles[key] || 'Contacto WES';
+  pane.classList.remove('hidden');
+  panel.classList.remove('hidden');
+  activeContactDetailKey = key;
+
+  if (key === 'ubicacion') {
+    if (!wesMapInstance && typeof initWesInteractiveMap === 'function') {
+      initWesInteractiveMap();
+    }
+    setTimeout(() => {
+      if (typeof wesMapInstance !== 'undefined' && wesMapInstance) {
+        try {
+          wesMapInstance.invalidateSize();
+          wesMapInstance.setView([19.385305, -70.517912], 16);
+        } catch (e) {}
+      }
+    }, 100);
+  }
+}
+
+window.toggleContactDetail = toggleContactDetail;
+window.closeContactDetail = closeContactDetail;
