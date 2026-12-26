@@ -184,20 +184,17 @@ function initInteractiveMap() {
     maxZoom: 19
   }).addTo(wesMapInstance);
 
-  // Marcador Corporativo WES con Isotipo de Rayo
+  // Marcador Corporativo WES con Icono Oficial del Búho (fondo transparente)
   const wesCustomIcon = L.divIcon({
     className: 'wes-marker-icon',
     html: `
-      <div style="position: relative; width: 44px; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));">
-        <div style="width: 40px; height: 40px; border-radius: 12px; background: #071836; border: 2.5px solid #F5B300; display: flex; align-items: center; justify-content: center; color: #F5B300; font-size: 18px; box-shadow: 0 4px 12px rgba(13,42,92,0.5);">
-          <i class="fas fa-bolt"></i>
-        </div>
-        <div style="width: 12px; height: 12px; background: #F5B300; transform: rotate(45deg); margin-top: -6px; border-radius: 2px;"></div>
+      <div style="position: relative; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: transparent;">
+        <img src="assets/buho-wes-marker.png" alt="WES" style="width: 40px; height: 40px; object-fit: contain; display: block; background: transparent; filter: drop-shadow(0 3px 6px rgba(7,24,54,0.45));">
       </div>
     `,
-    iconSize: [44, 50],
-    iconAnchor: [22, 48],
-    popupAnchor: [0, -46]
+    iconSize: [42, 42],
+    iconAnchor: [21, 38],
+    popupAnchor: [0, -36]
   });
 
   const popupHtml = `
@@ -3522,7 +3519,7 @@ function checkUrlForProduct() {
         targetQuery = hash.split('=')[1];
       } else if (hash.startsWith('p-') || hash.startsWith('sku-')) {
         targetQuery = hash.split('-')[1];
-      } else if (!hash.includes('/') && hash.length > 0 && !document.getElementById(hash) && !['store', 'services', 'support', 'contact', 'about', 'catalog', 'inicio', 'nosotros', 'fundadores'].includes(hash)) {
+      } else if (!hash.includes('/') && hash.length > 0 && !document.getElementById(hash) && !['store', 'services', 'support', 'contact', 'about', 'catalog', 'inicio', 'nosotros', 'fundadores', 'proyectos', 'servicios', 'soporte'].includes(hash)) {
         targetQuery = hash;
       }
     }
