@@ -972,33 +972,61 @@ function resetProductFilters() {
   renderProducts();
 }
 
-// Filtrar catálogo por marca desde los accesos del pie de página
+// Abrir vista secundaria del formulario de contacto (#mensaje)
+function openContactMessageView() {
+  if (typeof closeContactDetail === 'function') {
+    closeContactDetail();
+  }
+  window.location.hash = '#mensaje';
+}
+window.openContactMessageView = openContactMessageView;
+
+// Desplazar manualmente la cinta horizontal de marcas en PC
+function scrollBrandsStrip(deltaPx) {
+  const strip = document.getElementById('wes-brands-strip');
+  if (!strip) return;
+  strip.scrollBy({ left: Number(deltaPx) || 260, behavior: 'smooth' });
+}
+window.scrollBrandsStrip = scrollBrandsStrip;
+
+// Filtrar catálogo por marca desde la cinta de marcas del pie de página
 function filterByBrand(brandName) {
   const brandSelect = document.getElementById('brand-filter');
+  const catSelect = document.getElementById('category-filter');
   const searchInput = document.getElementById('search-input');
   const storeSection = document.getElementById('tienda');
 
+  // Salir de vista secundaria si estaba abierta para mostrar el catálogo
+  if (document.documentElement.classList.contains('inst-view')) {
+    window.location.hash = '#tienda';
+  }
+
+  // Limpiar filtro de categoría para mostrar todos los productos de la marca seleccionada
+  AppState.selectedCategory = 'all';
+  if (catSelect) catSelect.value = 'all';
+  if (typeof syncCategoryPillsUI === 'function') syncCategoryPillsUI('all');
+
   if (brandSelect) {
-    const hasOption = Array.from(brandSelect.options).some(
-      o => o.value.toLowerCase() === brandName.toLowerCase()
+    const matchOpt = Array.from(brandSelect.options).find(
+      o => o.value.toLowerCase() === String(brandName || '').toLowerCase()
     );
-    if (hasOption) {
-      AppState.selectedBrand = brandName;
-      brandSelect.value = brandName;
+    if (matchOpt) {
+      AppState.selectedBrand = matchOpt.value;
+      brandSelect.value = matchOpt.value;
       AppState.searchQuery = '';
       if (searchInput) searchInput.value = '';
     } else {
       AppState.selectedBrand = 'all';
       brandSelect.value = 'all';
-      AppState.searchQuery = brandName;
-      if (searchInput) searchInput.value = brandName;
+      AppState.searchQuery = String(brandName || '');
+      if (searchInput) searchInput.value = String(brandName || '');
     }
     AppState.catalogVisibleCount = AppState.catalogPageSize || 24;
     renderProducts();
   }
 
   if (storeSection) {
-    storeSection.scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => storeSection.scrollIntoView({ behavior: 'smooth' }), 30);
   }
 }
 window.filterByBrand = filterByBrand;
@@ -3519,7 +3547,7 @@ function checkUrlForProduct() {
         targetQuery = hash.split('=')[1];
       } else if (hash.startsWith('p-') || hash.startsWith('sku-')) {
         targetQuery = hash.split('-')[1];
-      } else if (!hash.includes('/') && hash.length > 0 && !document.getElementById(hash) && !['store', 'services', 'support', 'contact', 'about', 'catalog', 'inicio', 'nosotros', 'fundadores', 'proyectos', 'servicios', 'soporte'].includes(hash)) {
+      } else if (!hash.includes('/') && hash.length > 0 && !document.getElementById(hash) && !['store', 'services', 'support', 'contact', 'about', 'catalog', 'inicio', 'nosotros', 'fundadores', 'proyectos', 'servicios', 'soporte', 'mensaje'].includes(hash)) {
         targetQuery = hash;
       }
     }
