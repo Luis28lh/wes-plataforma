@@ -108,21 +108,31 @@ const INITIAL_PRODUCTS = [
     ],
     "subcategoria_id": "sub-red-switches",
     "needs_review": false,
-    "descripcion": "Switch empresarial de 16 puertos PoE 10/100 Mbps con 190W totales y 2 puertos combo Gigabit RJ45/SFP. Protección contra sobretensiones de 6kV ideal para grabadores NVR y proyectos de videovigilancia.",
+    "descripcion": "Switch gestionable Layer 2 Dahua DH-CS4218-16ET-190-V2 de 18 puertos (16 puertos PoE+ 10/100 Mbps y 2 puertos Combo Gigabit RJ45/SFP) con presupuesto total de 190W y tecnología Hi-PoE extendida hasta 250 metros. Gestión Web y en la nube (DoLynk Care), PoE Watchdog, protección contra bucles (Loop Protection), 32 VLAN basadas en puerto y protección contra rayos y descargas ESD.",
     "caracteristicas": [
-      "SKU: DH-CS4018-16ET-190",
-      "Puertos: 16 x PoE + 2 x Combo Gigabit RJ45/SFP",
-      "Presupuesto PoE: 190 Watts",
-      "Protección: Descargas electrostáticas 6kV",
-      "Montaje: En rack estándar de 19 pulgadas",
+      "SKU WES: DH-CS4018-16ET-190 · Modelo fabricante: DH-CS4218-16ET-190-V2",
+      "Puertos: 16 × PoE+ 10/100 Mbps + 2 × Combo Gigabit RJ45/SFP (1000 Mbps)",
+      "Potencia PoE: Presupuesto total 190W (Puertos 1–2 Hi-PoE hasta 90W · Puertos 3–16 hasta 30W)",
+      "PoE extendido: Transmisión y alimentación hasta 250 m (10 Mbps)",
+      "Gestión Layer 2: Interfaz Web y Cloud DoLynk Care, hasta 32 VLAN por puerto",
+      "Funciones inteligentes: PoE Watchdog, PoE inteligente, LLDP y Loop Protection",
+      "Rendimiento: Capacidad de conmutación 7.2 Gbps · Tasa de reenvío 5.36 Mpps · Tabla MAC 8K",
+      "Protecciones: ESD 8kV aire / 6kV contacto · Rayos 4kV/2kV",
+      "Construcción y montaje: Chasis metálico 440 × 220 × 44 mm (2.29 kg), sobremesa o rack 19\"",
+      "Alimentación: 100–240 VCA interna · Temp. operación: -10 °C a +55 °C",
       "Garantía WES: 1 año"
     ],
     "features": [
-      "SKU: DH-CS4018-16ET-190",
-      "Puertos: 16 x PoE + 2 x Combo Gigabit RJ45/SFP",
-      "Presupuesto PoE: 190 Watts",
-      "Protección: Descargas electrostáticas 6kV",
-      "Montaje: En rack estándar de 19 pulgadas",
+      "SKU WES: DH-CS4018-16ET-190 · Modelo fabricante: DH-CS4218-16ET-190-V2",
+      "Puertos: 16 × PoE+ 10/100 Mbps + 2 × Combo Gigabit RJ45/SFP (1000 Mbps)",
+      "Potencia PoE: Presupuesto total 190W (Puertos 1–2 Hi-PoE hasta 90W · Puertos 3–16 hasta 30W)",
+      "PoE extendido: Transmisión y alimentación hasta 250 m (10 Mbps)",
+      "Gestión Layer 2: Interfaz Web y Cloud DoLynk Care, hasta 32 VLAN por puerto",
+      "Funciones inteligentes: PoE Watchdog, PoE inteligente, LLDP y Loop Protection",
+      "Rendimiento: Capacidad de conmutación 7.2 Gbps · Tasa de reenvío 5.36 Mpps · Tabla MAC 8K",
+      "Protecciones: ESD 8kV aire / 6kV contacto · Rayos 4kV/2kV",
+      "Construcción y montaje: Chasis metálico 440 × 220 × 44 mm (2.29 kg), sobremesa o rack 19\"",
+      "Alimentación: 100–240 VCA interna · Temp. operación: -10 °C a +55 °C",
       "Garantía WES: 1 año"
     ],
     "precio": 9800,
@@ -132,15 +142,33 @@ const INITIAL_PRODUCTS = [
     "disponibilidad": "Disponible",
     "availability": "Disponible",
     "stock": 5,
-    "imagen_url": "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=600&q=80",
-    "image": "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-dh-cs4218-16et-190-v2.jpg",
+    "image": "assets/products/dahua-dh-cs4218-16et-190-v2.jpg",
     "code": "DH-CS4018-16ET-190",
     "name": "SWITCH 16 PUERTOS POE + 2 PUERTOS COMBO GIGABIT DAHUA (190W)",
     "brand": "Dahua",
     "destacado": true,
     "featured": true,
     "activo": true,
-    "active": true
+    "active": true,
+    "description": "Switch gestionable Layer 2 Dahua DH-CS4218-16ET-190-V2 de 18 puertos (16 puertos PoE+ 10/100 Mbps y 2 puertos Combo Gigabit RJ45/SFP) con presupuesto total de 190W y tecnología Hi-PoE extendida hasta 250 metros. Gestión Web y en la nube (DoLynk Care), PoE Watchdog, protección contra bucles (Loop Protection), 32 VLAN basadas en puerto y protección contra rayos y descargas ESD.",
+    "gallery_images": [
+      {
+        "url": "assets/products/dahua-dh-cs4218-16et-190-v2.jpg",
+        "title": "Dahua DH-CS4218-16ET-190-V2 — Vista Perspectiva",
+        "badge": "Principal",
+        "caption": "Switch gestionable Layer 2 de 18 puertos con 16 PoE+ (190W) y 2 Combo Gigabit RJ45/SFP"
+      },
+      {
+        "url": "assets/products/dahua-dh-cs4218-16et-190-v2-front.jpg",
+        "title": "Panel Frontal — Puertos Hi-PoE 90W y Combo SFP",
+        "badge": "Panel Frontal",
+        "caption": "Puertos 1–2 Hi-PoE hasta 90W (rojo), puertos 3–16 PoE+ 30W, 2× RJ45 Gigabit y 2× SFP"
+      }
+    ],
+    "distributor_name": "CiudadWireless / Dahua Oficial",
+    "distributor_sku": "DH-CS4218-16ET-190-V2",
+    "distributor_url": "https://www.ciudadwireless.com/dahua_dh-cs4218-16et-190-v2_switch_gestionable_layer_puertos_10-100mbps_combo_sfp-ge_1gbps-_budget_190w-_distancia_hi-poe_hasta-p-32426.html?arbol=clasico"
   },
   {
     "id": "wes-net-sw-poe-8",
@@ -12297,14 +12325,14 @@ const INITIAL_PRODUCTS = [
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v38_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v39_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }
