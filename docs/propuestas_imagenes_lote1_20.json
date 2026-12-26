@@ -364,7 +364,7 @@
       "provider": "TVC en Línea (Proveedor registrado WES)",
       "sourceUrl": "https://tvc.mx/products/30419/dahua-pfm920i-5eun-bobina-de-cable-utp-blanco-100-cobre",
       "match": "Coincidencia aproximada: requiere revisión",
-      "approval": "Pendiente",
+      "approval": "Aprobada (P14-F1 + P14-F2)",
       "photos": [
         {
           "code": "P14-F1",
@@ -386,7 +386,14 @@
         }
       ],
       "specs": "UTP Cat5e interior color blanco, 305 m, 100% cobre OFC 99.97%, cubierta PVC blanca CPR Eca (fuente: TVC en Línea / Dahua).",
-      "notes": "Confirmar unidad de venta en WES (stock 1,300 sugiere venta por pie/metro, no caja completa) y si el modelo en almacén es `PFM920I-5EUN` (100% cobre) o `PFM920I-5EUN-C` / CCA."
+      "notes": "Confirmar unidad de venta en WES (stock 1,300 sugiere venta por pie/metro, no caja completa) y si el modelo en almacén es `PFM920I-5EUN` (100% cobre) o `PFM920I-5EUN-C` / CCA.",
+      "approvedBy": "Usuario WES",
+      "approvedAt": "2026-12-26T21:10:54.958Z",
+      "appliedLocalPath": [
+        "assets/products/dahua-utp-cat5e-blanco-pfm920i-5eun.jpg",
+        "assets/products/dahua-utp-cat5e-blanco-rollo.jpg"
+      ],
+      "backupImage": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80"
     },
     {
       "n": "P15",
