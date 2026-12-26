@@ -7841,7 +7841,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 17,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-bullet-2mp-cooper-sdl.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -7852,7 +7852,7 @@ const INITIAL_PRODUCTS = [
     "price": 750,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-bullet-2mp-cooper-sdl.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3722",
@@ -7869,7 +7869,12 @@ const INITIAL_PRODUCTS = [
       "sub-cam-bullet"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-bullet"
+    "subcategoria_id": "sub-cam-bullet",
+    "gallery": [
+      { "url": "assets/products/dahua-bullet-2mp-cooper-sdl.jpg", "label": "Vista Principal Smart Dual Light" },
+      { "url": "assets/products/dahua-bullet-2mp-cooper-sdl-lateral.jpg", "label": "Vista Lateral" },
+      { "url": "assets/products/dahua-bullet-2mp-cooper-sdl-medidas.jpg", "label": "Medidas de Base (Ø70 mm)" }
+    ]
   },
   {
     "id": "odoo-18282",
@@ -12753,14 +12758,14 @@ const INITIAL_PRODUCTS = [
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v48_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v49_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog', 'wes_products_v43_catalog', 'wes_products_v44_catalog', 'wes_products_v45_catalog', 'wes_products_v46_catalog', 'wes_products_v47_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog', 'wes_products_v43_catalog', 'wes_products_v44_catalog', 'wes_products_v45_catalog', 'wes_products_v46_catalog', 'wes_products_v47_catalog', 'wes_products_v48_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }

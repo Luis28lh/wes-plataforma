@@ -420,7 +420,7 @@
       "provider": "TVC en Línea (Proveedor registrado WES)",
       "sourceUrl": "https://tvc.mx/products/76035/dahua-dh-hac-b1a21n-u-il-a-camara-bullet-de-2-megapixeles",
       "match": "Coincidencia aproximada: requiere revisión",
-      "approval": "Pendiente",
+      "approval": "Aprobada (P16-F1 + P16-F2 + P16-F3)",
       "photos": [
         {
           "code": "P16-F1",
@@ -442,7 +442,15 @@
         }
       ],
       "specs": "2MP (1080P @ 30fps), lente fijo 2.8 mm (~100°), Smart Dual Light (IR 30 m + Luz cálida 20 m), 4 en 1 (CVI/TVI/AHD/CVBS), IP67, 12V DC; variante `-A` incluye micrófono (fuente: TVC en Línea / Dahua).",
-      "notes": "SKU WES `3722` no indica número de parte completo ni si es carcasa plástica (`B1A21N-U-IL`) o metálica (`B2A21N-U-IL`) ni si incluye audio (`-A`). Confirmar modelo exacto de la caja."
+      "notes": "SKU WES `3722` no indica número de parte completo ni si es carcasa plástica (`B1A21N-U-IL`) o metálica (`B2A21N-U-IL`) ni si incluye audio (`-A`). Confirmar modelo exacto de la caja.",
+      "approvedBy": "Usuario WES",
+      "approvedAt": "2026-12-26T21:12:36.313Z",
+      "appliedLocalPath": [
+        "assets/products/dahua-bullet-2mp-cooper-sdl.jpg",
+        "assets/products/dahua-bullet-2mp-cooper-sdl-lateral.jpg",
+        "assets/products/dahua-bullet-2mp-cooper-sdl-medidas.jpg"
+      ],
+      "backupImage": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80"
     },
     {
       "n": "P17",
