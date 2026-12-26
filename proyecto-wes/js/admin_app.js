@@ -7787,6 +7787,25 @@ Object.assign(AdminApp, {
             <div class="sm:col-span-2"><span class="text-slate-400 font-bold uppercase text-[10px] block">Observaciones del cliente</span><span>${apt.description || 'Sin observaciones'}</span></div>
           </div>
 
+          ${Array.isArray(apt.clientRequests) && apt.clientRequests.length > 0 ? `
+            <div class="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl space-y-2">
+              <div class="font-extrabold text-amber-900 text-xs flex items-center gap-1.5">
+                <i class="fas fa-inbox text-amber-600"></i>
+                <span>Solicitudes y observaciones enviadas por el cliente (${apt.clientRequests.length})</span>
+              </div>
+              ${apt.clientRequests.map(r => `
+                <div class="p-2.5 bg-white rounded-xl border border-amber-200/80 text-[11px] space-y-0.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-slate-900">${r.type === 'CAMBIO_HORARIO' ? 'Cambio de horario' : (r.type === 'CANCELACION' ? 'Solicitud de cancelación' : 'Observación')}</span>
+                    <span class="font-mono text-[10px] text-slate-400">${r.at || ''}</span>
+                  </div>
+                  ${r.requestedDate ? `<div class="text-wes-blue font-semibold">Propuesta: ${r.requestedDate} ${r.requestedTime || ''}</div>` : ''}
+                  <p class="text-slate-700">${r.note || ''}</p>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
           <input type="hidden" id="adm-apt-id" value="${apt.id}">
           <input type="hidden" id="adm-apt-version" value="${apt.version}">
 

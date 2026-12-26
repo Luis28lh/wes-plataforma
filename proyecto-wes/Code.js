@@ -335,6 +335,10 @@ function doPost(e) {
         response = handleGetAppointmentDetail(payload.data, payload.userEmail, payload.clientId, payload.adminToken);
         break;
 
+      case 'submit_client_appointment_request':
+        response = handleSubmitClientAppointmentRequest(payload.data, payload.userEmail, payload.clientId);
+        break;
+
       case 'setup_appointments_reminder_trigger':
         response = handleSetupAppointmentReminderTrigger(payload.adminToken, payload.userEmail);
         break;
@@ -7389,7 +7393,29 @@ function formatAppointmentDateCell_(val, pattern) {
   return String(val).replace(/^'/, '').trim();
 }
 
+function extractClientAppointmentRequests_(history) {
+  const list = Array.isArray(history) ? history : [];
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    const h = list[i];
+    if (h && String(h.action || '').indexOf('SOLICITUD_CLIENTE_') === 0) {
+      out.push({
+        id: String(h.requestId || ('REQ-CIT-' + (i + 1))),
+        type: String(h.requestType || String(h.action).replace('SOLICITUD_CLIENTE_', '')),
+        requestedDate: String(h.requestedDate || ''),
+        requestedTime: String(h.requestedTime || ''),
+        note: String(h.note || ''),
+        at: String(h.at || ''),
+        by: String(h.by || ''),
+        status: String(h.status || 'PENDIENTE_GESTION_WES')
+      });
+    }
+  }
+  return out;
+}
+
 function formatAppointmentRowForClient_(row) {
+  const history = parseAppointmentHistory_(row[23]);
   return {
     id: String(row[0] || ''),
     clientId: String(row[1] || ''),
@@ -7407,7 +7433,8 @@ function formatAppointmentRowForClient_(row) {
     confirmedStart: formatAppointmentDateCell_(row[15], 'yyyy-MM-dd HH:mm'),
     confirmedEnd: formatAppointmentDateCell_(row[16], 'yyyy-MM-dd HH:mm'),
     calendarSyncStatus: String(row[19] || 'pendiente'),
-    testMode: String(row[22]) === 'true' || row[22] === true
+    testMode: String(row[22]) === 'true' || row[22] === true,
+    clientRequests: extractClientAppointmentRequests_(history)
   };
 }
 
@@ -7699,6 +7726,7 @@ function formatAppointmentRowForAdmin_(row) {
     calendarId: String(row[17] || ''),
     calendarEventId: String(row[18] || ''),
     calendarSyncStatus: String(row[19] || 'pendiente'),
+    clientRequests: extractClientAppointmentRequests_(history),
     emailStatus: String(row[20] || 'pendiente'),
     pushStatus: String(row[21] || 'pendiente'),
     testMode: String(row[22]) === 'true' || row[22] === true,
@@ -9037,6 +9065,101 @@ function dispatchAppointmentInternalNotices_(sheet, rowIdx, rowInput, opts) {
   } catch (err) {
     errors.push(err && err.message ? err.message : String(err));
     return { success: false, created: created, skipped: skipped, errors: errors };
+  }
+}
+
+function handleSubmitClientAppointmentRequest(data, userEmail, fallbackClientId) {
+  const lock = LockService.getScriptLock();
+  let hasLock = false;
+  try {
+    const aptId = String((data && data.appointmentId) || '').trim();
+    const requestType = String((data && data.requestType) || '').toUpperCase().trim();
+    const note = String((data && data.note) || '').trim().slice(0, 600);
+    const requestedDate = String((data && data.requestedDate) || '').trim().slice(0, 20);
+    const requestedTime = String((data && data.requestedTime) || '').trim().slice(0, 10);
+
+    if (!aptId) {
+      return { success: false, message: 'ID de cita requerido.' };
+    }
+    if (['OBSERVACION', 'CAMBIO_HORARIO', 'CANCELACION'].indexOf(requestType) === -1) {
+      return { success: false, message: 'Tipo de solicitud no válido.' };
+    }
+    if (!note || note.length < 3) {
+      return { success: false, message: 'Escribe una observación o motivo para enviar tu solicitud a WES.' };
+    }
+    if (requestType === 'CAMBIO_HORARIO' && (!requestedDate || !requestedTime)) {
+      return { success: false, message: 'Indica la fecha y hora propuestas para solicitar el cambio de horario.' };
+    }
+
+    const client = resolveVerifiedAppointmentClient_(userEmail, fallbackClientId, '', '');
+    if (!client.valid) {
+      return { success: false, unauthorized: true, message: 'Debes iniciar sesión con tu cuenta WES para gestionar tu cita.' };
+    }
+
+    hasLock = lock.tryLock(8000);
+    if (!hasLock) {
+      return { success: false, message: 'El servidor está ocupado procesando otra solicitud. Intenta de nuevo.' };
+    }
+
+    const sheet = getAppointmentsSheet_();
+    const rows = sheet.getDataRange().getValues();
+    let targetRowIndex = -1;
+    let targetRow = null;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim() === aptId) {
+        targetRowIndex = i + 1;
+        targetRow = rows[i].slice();
+        break;
+      }
+    }
+    if (!targetRow) {
+      return { success: false, notFound: true, message: 'No se encontró la cita solicitada.' };
+    }
+
+    const rClientId = String(targetRow[1] || '').trim();
+    const rClientEmail = String(targetRow[3] || '').toLowerCase().trim();
+    const isOwner = (rClientEmail && rClientEmail === client.email) || (client.id && rClientId && rClientId === client.id);
+    if (!isOwner) {
+      return { success: false, unauthorized: true, message: 'No tienes permiso para enviar solicitudes sobre esta cita.' };
+    }
+
+    const nowStr = Utilities.formatDate(new Date(), 'America/Santo_Domingo', 'yyyy-MM-dd HH:mm:ss');
+    const history = parseAppointmentHistory_(targetRow[23]);
+    const nextVersion = history.length > 0 ? Number(history[history.length - 1].version || history.length) + 1 : 2;
+    const requestId = 'REQ-CIT-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(100 + Math.random() * 900);
+
+    const entry = {
+      version: nextVersion,
+      at: nowStr,
+      by: client.email,
+      byName: client.name || client.email,
+      role: 'cliente',
+      action: 'SOLICITUD_CLIENTE_' + requestType,
+      requestId: requestId,
+      requestType: requestType,
+      requestedDate: requestType === 'CAMBIO_HORARIO' ? requestedDate : '',
+      requestedTime: requestType === 'CAMBIO_HORARIO' ? requestedTime : '',
+      note: note,
+      status: 'PENDIENTE_GESTION_WES'
+    };
+
+    history.push(entry);
+    const historyJson = JSON.stringify(history);
+    sheet.getRange(targetRowIndex, 24).setValue(historyJson);
+    targetRow[23] = historyJson;
+
+    return {
+      success: true,
+      request: entry,
+      appointment: formatAppointmentRowForClient_(targetRow),
+      message: 'Solicitud recibida por WES. Nuestro equipo la revisará y te confirmará cualquier cambio.'
+    };
+  } catch (err) {
+    return { success: false, message: 'Error registrando solicitud de cita: ' + err.message };
+  } finally {
+    if (hasLock) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
   }
 }
 

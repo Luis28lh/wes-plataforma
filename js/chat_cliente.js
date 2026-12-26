@@ -1898,6 +1898,15 @@ if (typeof window !== 'undefined') {
     window.viewProductFromChat = viewProductFromChat;
     window.formatSofiaMessageSafely = formatSofiaMessageSafely;
     window.openChatWithMessageContext = function(topicText, promptQuestion) {
+      // Desvinculación estricta: nunca insertar referencias ni avisos de citas en el chat de Sofía
+      const refMatch = String(promptQuestion || '').match(/CITA_REF:(CIT-[A-Z0-9-]+)/i)
+        || String(topicText || '').match(/CITA_REF:(CIT-[A-Z0-9-]+)/i);
+      if (refMatch && refMatch[1]) {
+        if (typeof window.openAppointmentDetailById === 'function') {
+          window.openAppointmentDetailById(refMatch[1]);
+        }
+        return;
+      }
       if (!chatSession.isOpen) {
         toggleClientChat();
       }

@@ -6649,28 +6649,30 @@ const UserMessagesService = (function() {
 
             <div class="flex items-center space-x-2">
               ${(() => {
-                const cm = String(m.suggestedPrompt || '').match(/CITA_REF:(CIT-[A-Z0-9-]+)/i) || String(m.subject || '').match(/(CIT-\d{4}-\d{4,})/i);
+                const cm = String(m.suggestedPrompt || '').match(/CITA_REF:(CIT-[A-Z0-9-]+)/i) || String(m.subject || '').match(/(CIT-\d{4}-\d{4,})/i) || String(m.id || '').match(/MSG-CIT-(CIT-\d{4}-\d{4,})/i);
                 const cid = cm ? cm[1] : '';
-                return cid ? `
-                  <button type="button" onclick="UserMessagesService.jumpToAppointment('${m.id}', '${cid}')" class="px-3 py-1.5 bg-wes-blue hover:bg-wes-dark text-white font-extrabold text-[11px] rounded-xl flex items-center space-x-1.5 shadow-sm transition active:scale-95">
-                    <i class="fas fa-calendar-check text-wes-gold"></i>
-                    <span>Abrir cita ${cid}</span>
+                const isCitaNotice = Boolean(cid || /^MSG-CIT-/i.test(String(m.id || '')));
+                if (isCitaNotice) {
+                  return cid ? `
+                    <button type="button" onclick="UserMessagesService.jumpToAppointment('${m.id}', '${cid}')" class="px-3.5 py-1.5 bg-wes-blue hover:bg-wes-dark text-white font-extrabold text-[11px] rounded-xl flex items-center space-x-1.5 shadow-sm transition active:scale-95" data-cita-primary-btn="${cid}">
+                      <i class="fas fa-calendar-check text-wes-gold"></i>
+                      <span>Ver mi cita</span>
+                    </button>
+                  ` : '';
+                }
+                return `
+                  ${isWelcomeTechnical ? `
+                    <button type="button" onclick="UserMessagesService.jumpToProjects('${m.id}')" class="px-3 py-1.5 bg-gradient-to-r from-wes-blue to-[#071836] hover:brightness-110 text-white font-extrabold text-[11px] rounded-xl flex items-center space-x-1.5 shadow-sm transition active:scale-95">
+                      <i class="fas fa-hard-hat text-amber-300"></i>
+                      <span>Ir a Mis proyectos</span>
+                    </button>
+                  ` : ''}
+                  <button type="button" onclick="UserMessagesService.jumpToChat('${m.id}', '${escapeHtml(m.content || '').replace(/'/g, "\\'")}', '${escapeHtml(m.suggestedPrompt || 'Hola, deseo consultar sobre este mensaje.').replace(/'/g, "\\'")}')" class="px-3 py-1.5 bg-[#0D2A5C] hover:bg-[#071836] text-amber-300 font-extrabold text-[11px] rounded-xl flex items-center space-x-1 shadow-xs transition active:scale-95">
+                    <i class="fas fa-comments"></i>
+                    <span>Interactuar en el Chat</span>
                   </button>
-                ` : '';
+                `;
               })()}
-
-              <!-- Botón directo 'Ir a Mis proyectos' si es mensaje de bienvenida técnica -->
-              ${isWelcomeTechnical ? `
-                <button type="button" onclick="UserMessagesService.jumpToProjects('${m.id}')" class="px-3 py-1.5 bg-gradient-to-r from-wes-blue to-[#071836] hover:brightness-110 text-white font-extrabold text-[11px] rounded-xl flex items-center space-x-1.5 shadow-sm transition active:scale-95">
-                  <i class="fas fa-hard-hat text-amber-300"></i>
-                  <span>Ir a Mis proyectos</span>
-                </button>
-              ` : ''}
-
-              <button type="button" onclick="UserMessagesService.jumpToChat('${m.id}', '${escapeHtml(m.content || '').replace(/'/g, "\\'")}', '${escapeHtml(m.suggestedPrompt || 'Hola, deseo consultar sobre este mensaje.').replace(/'/g, "\\'")}')" class="px-3 py-1.5 bg-[#0D2A5C] hover:bg-[#071836] text-amber-300 font-extrabold text-[11px] rounded-xl flex items-center space-x-1 shadow-xs transition active:scale-95">
-                <i class="fas fa-comments"></i>
-                <span>Interactuar en el Chat</span>
-              </button>
             </div>
           </div>
         </div>
@@ -6679,6 +6681,12 @@ const UserMessagesService = (function() {
   }
 
   function jumpToChat(id, contentText, suggestedPrompt) {
+    const citaMatch = String(suggestedPrompt || '').match(/CITA_REF:(CIT-[A-Z0-9-]+)/i)
+      || String(contentText || '').match(/CITA_REF:(CIT-[A-Z0-9-]+)/i);
+    if (citaMatch && citaMatch[1]) {
+      jumpToAppointment(id, citaMatch[1]);
+      return;
+    }
     markAsRead(id);
     closeUserMessagesModal();
     if (typeof window.openChatWithMessageContext === 'function') {
@@ -8003,29 +8011,87 @@ async function openAppointmentDetailById(aptId) {
     }
 
     const a = res.appointment;
+    const roleScope = res.roleScope || 'cliente';
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const reqList = Array.isArray(a.clientRequests) ? a.clientRequests : [];
+    const reqTypeLabel = (t) => t === 'CAMBIO_HORARIO' ? 'Cambio de horario' : (t === 'CANCELACION' ? 'Solicitud de cancelación' : 'Observación');
+    const reqListHtml = reqList.length > 0 ? `
+      <div class="space-y-1.5" data-cita-requests-list>
+        <span class="text-slate-500 font-bold uppercase text-[10px] block">Observaciones y solicitudes enviadas a WES (${reqList.length})</span>
+        ${reqList.map(r => `
+          <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] space-y-0.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-amber-900">${esc(reqTypeLabel(r.type))}</strong>
+              <span class="text-[10px] text-slate-500 font-mono">${esc(r.at)}</span>
+            </div>
+            ${r.requestedDate ? `<div class="text-wes-blue font-semibold">Propuesta: ${esc(r.requestedDate)} ${esc(r.requestedTime)}</div>` : ''}
+            <p class="text-slate-700 leading-snug">${esc(r.note)}</p>
+            <span class="inline-block text-[10px] font-bold text-amber-800">Estado: Pendiente de gestión por WES</span>
+          </div>
+        `).join('')}
+      </div>` : '';
+
+    const canSubmitClientRequest = roleScope !== 'tecnico' && String(a.clientEmail || '').toLowerCase() === String(user.email || '').toLowerCase();
+    const isFinalStatus = ['REALIZADA', 'CANCELADA', 'RECHAZADA'].includes(String(a.status || '').toUpperCase());
+    const clientActionFormHtml = canSubmitClientRequest ? `
+      <form id="cita-client-request-form" onsubmit="handleSubmitAppointmentClientRequest(event, '${esc(a.id)}')" class="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2.5">
+        <div class="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+          <i class="fas fa-edit text-wes-blue"></i>
+          <span>Gestionar mi cita (sujeto a confirmación WES)</span>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Tipo de gestión</label>
+          <select id="cita-req-type" onchange="toggleCitaChangeScheduleFields()" class="w-full p-2 rounded-xl border border-slate-300 text-xs bg-white">
+            <option value="OBSERVACION">Agregar observación a esta cita</option>
+            ${!isFinalStatus ? '<option value="CAMBIO_HORARIO">Solicitar cambio de fecha u hora</option>' : ''}
+            ${!isFinalStatus ? '<option value="CANCELACION">Solicitar cancelación de la cita</option>' : ''}
+          </select>
+        </div>
+        <div id="cita-req-schedule-fields" class="hidden grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Fecha propuesta</label>
+            <input type="date" id="cita-req-date" class="w-full p-2 rounded-xl border border-slate-300 text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Hora propuesta</label>
+            <input type="time" id="cita-req-time" class="w-full p-2 rounded-xl border border-slate-300 text-xs">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Observación o motivo *</label>
+          <textarea id="cita-req-note" rows="2" maxlength="600" required placeholder="Indica detalles de acceso, motivo del cambio o cancelación..." class="w-full p-2 rounded-xl border border-slate-300 text-xs"></textarea>
+        </div>
+        <div id="cita-req-feedback" class="hidden p-2 rounded-xl text-[11px] font-semibold"></div>
+        <button type="submit" id="cita-req-submit-btn" class="w-full py-2 rounded-xl bg-wes-blue hover:bg-wes-dark text-white font-bold text-xs transition shadow-xs">
+          Enviar solicitud a WES
+        </button>
+      </form>` : '';
+
     modal.innerHTML = `
-      <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-4">
         <div class="bg-wes-blue px-5 py-4 text-white flex items-center justify-between">
           <div>
-            <h3 class="font-bold text-sm font-brand">Detalle de Cita ${a.id}</h3>
+            <h3 class="font-bold text-sm font-brand">Detalle de Cita ${esc(a.id)}</h3>
             <p class="text-[11px] text-slate-300">Estado vigente confirmado en servidor</p>
           </div>
           <button type="button" onclick="closeAppointmentDetailModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"><i class="fas fa-times text-xs"></i></button>
         </div>
-        <div class="p-5 space-y-3 text-xs text-slate-700">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-slate-900 text-sm">${a.service}</span>
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-100 text-wes-blue">${a.status}</span>
+        <div class="p-5 space-y-3 text-xs text-slate-700 max-h-[78vh] overflow-y-auto">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900 text-sm">${esc(a.service)}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-100 text-wes-blue shrink-0">${esc(a.status)}</span>
           </div>
           <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <div><span class="text-slate-400 font-bold uppercase text-[10px] block">Hora solicitada por el cliente</span><strong>${a.preferredDate} ${a.preferredTime}</strong></div>
-            <div><span class="text-slate-400 font-bold uppercase text-[10px] block">Horario confirmado por WES</span><strong class="${a.confirmedStart ? 'text-emerald-700' : 'text-amber-700'}">${a.confirmedStart ? (a.confirmedStart + (a.confirmedEnd ? (' – ' + a.confirmedEnd.slice(11)) : '')) : 'Pendiente de confirmación WES'}</strong></div>
-            <div><span class="text-slate-400 font-bold uppercase text-[10px] block">Dirección</span><span>${a.address}</span></div>
-            ${a.technicianName ? `<div><span class="text-slate-400 font-bold uppercase text-[10px] block">Técnico / Responsable</span><span>${a.technicianName}</span></div>` : ''}
-            ${a.description ? `<div><span class="text-slate-400 font-bold uppercase text-[10px] block">Observaciones</span><span>${a.description}</span></div>` : ''}
+            <div><span class="text-slate-400 font-bold uppercase text-[10px] block">Hora solicitada por el cliente</span><strong>${esc(a.preferredDate)} ${esc(a.preferredTime)}</strong></div>
+            <div><span class="text-slate-400 font-bold uppercase text-[10px] block">Horario confirmado por WES</span><strong class="${a.confirmedStart ? 'text-emerald-700' : 'text-amber-700'}">${a.confirmedStart ? esc(a.confirmedStart + (a.confirmedEnd ? (' – ' + a.confirmedEnd.slice(11)) : '')) : 'Pendiente de confirmación WES'}</strong></div>
+            <div><span class="text-slate-400 font-bold uppercase text-[10px] block">Dirección</span><span>${esc(a.address)}</span></div>
+            ${a.technicianName ? `<div><span class="text-slate-400 font-bold uppercase text-[10px] block">Técnico / Responsable</span><span>${esc(a.technicianName)}</span></div>` : ''}
+            ${a.description ? `<div><span class="text-slate-400 font-bold uppercase text-[10px] block">Observaciones iniciales</span><span>${esc(a.description)}</span></div>` : ''}
           </div>
+          ${reqListHtml}
+          ${clientActionFormHtml}
           <div class="flex justify-end pt-1">
-            <button type="button" onclick="closeAppointmentDetailModal()" class="px-4 py-2 rounded-xl bg-wes-blue text-white font-bold text-xs">Cerrar</button>
+            <button type="button" onclick="closeAppointmentDetailModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cerrar</button>
           </div>
         </div>
       </div>
@@ -8045,6 +8111,98 @@ function closeAppointmentDetailModal() {
   const modal = document.getElementById('client-appointment-detail-modal');
   if (modal) { modal.classList.add('hidden'); modal.style.display = 'none'; }
 }
+
+function toggleCitaChangeScheduleFields() {
+  const typeEl = document.getElementById('cita-req-type');
+  const fields = document.getElementById('cita-req-schedule-fields');
+  if (!typeEl || !fields) return;
+  if (typeEl.value === 'CAMBIO_HORARIO') {
+    fields.classList.remove('hidden');
+  } else {
+    fields.classList.add('hidden');
+  }
+}
+window.toggleCitaChangeScheduleFields = toggleCitaChangeScheduleFields;
+
+async function handleSubmitAppointmentClientRequest(e, aptId) {
+  e.preventDefault();
+  const user = (typeof UserAuth !== 'undefined' && typeof UserAuth.getCurrentUser === 'function')
+    ? UserAuth.getCurrentUser()
+    : null;
+  const feedback = document.getElementById('cita-req-feedback');
+  const submitBtn = document.getElementById('cita-req-submit-btn');
+  const typeEl = document.getElementById('cita-req-type');
+  const noteEl = document.getElementById('cita-req-note');
+  const dateEl = document.getElementById('cita-req-date');
+  const timeEl = document.getElementById('cita-req-time');
+
+  if (!user || !user.email) {
+    if (typeof openAuthModal === 'function') openAuthModal('login');
+    return;
+  }
+
+  const requestType = typeEl ? typeEl.value : 'OBSERVACION';
+  const note = noteEl ? noteEl.value.trim() : '';
+  const requestedDate = dateEl ? dateEl.value.trim() : '';
+  const requestedTime = timeEl ? timeEl.value.trim() : '';
+
+  if (requestType === 'CAMBIO_HORARIO' && (!requestedDate || !requestedTime)) {
+    if (feedback) {
+      feedback.className = 'p-2 rounded-xl text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+      feedback.textContent = 'Indica la fecha y hora propuestas para el cambio de horario.';
+      feedback.classList.remove('hidden');
+    }
+    return;
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Enviando a WES…';
+  }
+  if (feedback) feedback.classList.add('hidden');
+
+  try {
+    const backendUrl = (typeof getWesBackendUrl === 'function')
+      ? getWesBackendUrl()
+      : 'https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec';
+    const resp = await fetch(backendUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'submit_client_appointment_request',
+        userEmail: user.email,
+        clientId: user.id || user.clientId || '',
+        data: { appointmentId: aptId, requestType, requestedDate, requestedTime, note }
+      })
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const res = await resp.json();
+    if (!res || !res.success) {
+      throw new Error((res && res.message) || 'No se pudo registrar tu solicitud.');
+    }
+    if (window.showToast) {
+      window.showToast(res.message || 'Solicitud recibida por WES.', 'success');
+    }
+    await openAppointmentDetailById(aptId);
+    const refreshedFeedback = document.getElementById('cita-req-feedback');
+    if (refreshedFeedback) {
+      refreshedFeedback.className = 'p-2 rounded-xl text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+      refreshedFeedback.textContent = res.message || 'Solicitud recibida por WES. Nuestro equipo la revisará y te confirmará cualquier cambio.';
+      refreshedFeedback.classList.remove('hidden');
+    }
+  } catch (err) {
+    if (feedback) {
+      feedback.className = 'p-2 rounded-xl text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+      feedback.textContent = err && err.message ? err.message : 'Error al enviar la solicitud.';
+      feedback.classList.remove('hidden');
+    }
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Enviar solicitud a WES';
+    }
+  }
+}
+window.handleSubmitAppointmentClientRequest = handleSubmitAppointmentClientRequest;
 
 window.updateAppointmentsModuleVisibility = updateAppointmentsModuleVisibility;
 window.openClientAppointmentModal = openClientAppointmentModal;
