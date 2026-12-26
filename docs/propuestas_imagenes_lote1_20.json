@@ -504,7 +504,7 @@
       "provider": "TVC en Línea (Proveedor registrado WES)",
       "sourceUrl": "https://tvc.mx/products/78365/dahua-dh-ipc-hdbw1230en-0280b-s5-camara-ip-domo-antivandal",
       "match": "Coincidencia aproximada: requiere revisión",
-      "approval": "Pendiente",
+      "approval": "Aprobada (P18-F1 + P18-F2 + P18-F3)",
       "photos": [
         {
           "code": "P18-F1",
@@ -526,7 +526,15 @@
         }
       ],
       "specs": "CMOS 1/2.8\" 2MP (1920×1080 @ 30fps), lente 2.8 mm (~104°), Smart IR 30 m, H.265+, IP67, IK10 antivandálico, 12V DC / PoE 802.3af (fuente: TVC en Línea / Dahua).",
-      "notes": "OJO: P18-F2 y P18-F3 en TVC mencionan serie WizSense en el nombre de archivo; si el producto WES es Entry (`HDBW1230E-S5`) sin WizSense, aprobar únicamente P18-F1 y confirmar modelo exacto."
+      "notes": "OJO: P18-F2 y P18-F3 en TVC mencionan serie WizSense en el nombre de archivo; si el producto WES es Entry (`HDBW1230E-S5`) sin WizSense, aprobar únicamente P18-F1 y confirmar modelo exacto.",
+      "approvedBy": "Usuario WES",
+      "approvedAt": "2026-12-26T22:01:30.635Z",
+      "appliedLocalPath": [
+        "assets/products/dahua-domo-ip-2mp-ik10.jpg",
+        "assets/products/dahua-domo-ip-2mp-ik10-frontal.jpg",
+        "assets/products/dahua-domo-ip-2mp-ik10-medidas.jpg"
+      ],
+      "backupImage": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80"
     },
     {
       "n": "P19",
