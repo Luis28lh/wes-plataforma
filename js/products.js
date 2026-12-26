@@ -12495,18 +12495,118 @@ const INITIAL_PRODUCTS = [
         "caption": "Cerradura eléctrica Yale mano izquierda con botón interior, cilindro de latón y contrachapa"
       }
     ]
+  },
+  {
+    "id": "odoo-29790",
+    "codigo": "328",
+    "code": "328",
+    "barcode": "FT-EM300SLC",
+    "nombre": "CERRADURA MAGNÉTICA 300 LIBRAS 12V DC (FERTEC FT-EM300SLC)",
+    "name": "CERRADURA MAGNÉTICA 300 LIBRAS 12V DC (FERTEC FT-EM300SLC)",
+    "marca": "Fertec",
+    "brand": "Fertec",
+    "categoria_id": "acceso",
+    "category": "Controles de Acceso",
+    "category_ids": [
+      "cat-acceso",
+      "sub-acc-cerraduras"
+    ],
+    "subcategoria_id": "sub-acc-cerraduras",
+    "needs_review": true,
+    "descripcion": "Cerradura electromagnética de superficie de 300 libras (136 kg) de fuerza de retención, alimentación 12V DC, modelo FT-EM300SLC con indicador LED de estado. Ideal para puertas de madera, metal o cristal (requiere bracket ZL o U según el tipo de puerta).",
+    "description": "Cerradura electromagnética de superficie de 300 libras (136 kg) de fuerza de retención, alimentación 12V DC, modelo FT-EM300SLC con indicador LED de estado. Ideal para puertas de madera, metal o cristal (requiere bracket ZL o U según el tipo de puerta).",
+    "caracteristicas": [
+      "SKU WES / Ref. Odoo: 328 (CERRADURA MAGNETICA 300L 12V DC)",
+      "Modelo / Código de barras: FT-EM300SLC",
+      "Fuerza de retención: 300 libras (aprox. 136 kg)",
+      "Alimentación: 12V DC · Indicador LED de estado",
+      "Montaje: Superficie para puertas de madera, metal o vidrio (brackets ZL/U se cotizan según puerta)",
+      "Disponibilidad: 1 unidad en inventario físico WES"
+    ],
+    "features": [
+      "SKU WES / Ref. Odoo: 328 (CERRADURA MAGNETICA 300L 12V DC)",
+      "Modelo / Código de barras: FT-EM300SLC",
+      "Fuerza de retención: 300 libras (aprox. 136 kg)",
+      "Alimentación: 12V DC · Indicador LED de estado",
+      "Montaje: Superficie para puertas de madera, metal o vidrio (brackets ZL/U se cotizan según puerta)",
+      "Disponibilidad: 1 unidad en inventario físico WES"
+    ],
+    "precio": 1462.53,
+    "price": 1462.53,
+    "moneda": "DOP",
+    "currency": "DOP",
+    "disponibilidad": "Disponible",
+    "availability": "Disponible",
+    "stock": 1,
+    "imagen_url": "assets/products/placeholder-pending.svg",
+    "image": "assets/products/placeholder-pending.svg",
+    "destacado": false,
+    "featured": false,
+    "activo": true,
+    "active": true
+  },
+  {
+    "id": "odoo-29766",
+    "codigo": "3832",
+    "code": "3832",
+    "barcode": "800001",
+    "nombre": "CERRADURA MAGNÉTICA 300 LIBRAS 12V DC SIN LED (FERTEC)",
+    "name": "CERRADURA MAGNÉTICA 300 LIBRAS 12V DC SIN LED (FERTEC)",
+    "marca": "Fertec",
+    "brand": "Fertec",
+    "categoria_id": "acceso",
+    "category": "Controles de Acceso",
+    "category_ids": [
+      "cat-acceso",
+      "sub-acc-cerraduras"
+    ],
+    "subcategoria_id": "sub-acc-cerraduras",
+    "needs_review": true,
+    "descripcion": "Cerradura electromagnética de superficie de 300 libras (136 kg) de fuerza de retención, alimentación 12V DC, versión sin bombillo LED marca Fertec. Compatible con sistemas de control de acceso, botones de salida, intercomunicadores y fuentes de 12V.",
+    "description": "Cerradura electromagnética de superficie de 300 libras (136 kg) de fuerza de retención, alimentación 12V DC, versión sin bombillo LED marca Fertec. Compatible con sistemas de control de acceso, botones de salida, intercomunicadores y fuentes de 12V.",
+    "caracteristicas": [
+      "SKU WES / Ref. Odoo: 3832 (CERRADURA MAGNETICA 300L 12V DC SIN BOMBILLO FERTEC)",
+      "Código de barras: 800001",
+      "Marca: Fertec",
+      "Fuerza de retención: 300 libras (aprox. 136 kg)",
+      "Alimentación: 12V DC · Versión sin bombillo LED",
+      "Montaje: Superficie para puertas de madera, metal o vidrio (brackets ZL/U según puerta)",
+      "Disponibilidad: 2 unidades en inventario físico WES"
+    ],
+    "features": [
+      "SKU WES / Ref. Odoo: 3832 (CERRADURA MAGNETICA 300L 12V DC SIN BOMBILLO FERTEC)",
+      "Código de barras: 800001",
+      "Marca: Fertec",
+      "Fuerza de retención: 300 libras (aprox. 136 kg)",
+      "Alimentación: 12V DC · Versión sin bombillo LED",
+      "Montaje: Superficie para puertas de madera, metal o vidrio (brackets ZL/U según puerta)",
+      "Disponibilidad: 2 unidades en inventario físico WES"
+    ],
+    "precio": 1327.5,
+    "price": 1327.5,
+    "moneda": "DOP",
+    "currency": "DOP",
+    "disponibilidad": "Disponible",
+    "availability": "Disponible",
+    "stock": 2,
+    "imagen_url": "assets/products/placeholder-pending.svg",
+    "image": "assets/products/placeholder-pending.svg",
+    "destacado": false,
+    "featured": false,
+    "activo": true,
+    "active": true
   }
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v40_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v41_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }
