@@ -24,17 +24,22 @@
       "provider": "MegaControl (Distribuidor Fertec)",
       "sourceUrl": "https://megacontrol.net/tienda/wp-content/uploads/2025/05/Captura-de-pantalla-2025-05-01-163324.png",
       "match": "Coincidencia aproximada: requiere revisión",
-      "approval": "Pendiente",
+      "approval": "Aprobada",
       "photos": [
         {
           "code": "P01-F1",
           "role": "Principal (electroimán + placa armadura)",
           "file": "C:/Users/User/.gemini/antigravity/brain/ed0acbda-4949-4816-a6fc-3e44a8cbbf24/batch1_thumbs/p01_328_f1.png",
-          "url": "https://megacontrol.net/tienda/wp-content/uploads/2025/05/Captura-de-pantalla-2025-05-01-163324.png"
+          "url": "https://megacontrol.net/tienda/wp-content/uploads/2025/05/Captura-de-pantalla-2025-05-01-163324.png",
+          "status": "Aprobada"
         }
       ],
       "specs": "Fuerza de retención 300 lb (~136 kg), montaje superficial Fail-Safe, alimentación 12/24 VDC, aluminio anodizado, protección MOV; variante SLC incluye LED bicolor y sensor de estado (fuente: MegaControl / Yeo Trading / fichas Fertec 300 lb).",
-      "notes": "La foto corresponde al cuerpo de electroimán 300 lb + placa de armadura (sin soportes ZL/U). Confirmar que la versión física en almacén WES incluya LED y sensor (SLC)."
+      "notes": "La foto corresponde al cuerpo de electroimán 300 lb + placa de armadura (sin soportes ZL/U). Confirmar que la versión física en almacén WES incluya LED y sensor (SLC).",
+      "approvedBy": "Usuario WES",
+      "approvedAt": "2026-12-26T20:28:58.726Z",
+      "appliedLocalPath": "assets/products/fertec-ft-em300slc-300lb.jpg",
+      "backupImage": "assets/products/placeholder-pending.svg"
     },
     {
       "n": "P02",

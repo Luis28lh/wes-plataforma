@@ -12512,7 +12512,7 @@ const INITIAL_PRODUCTS = [
       "sub-acc-cerraduras"
     ],
     "subcategoria_id": "sub-acc-cerraduras",
-    "needs_review": true,
+    "needs_review": false,
     "descripcion": "Cerradura electromagnética de superficie de 300 libras (136 kg) de fuerza de retención, alimentación 12V DC, modelo FT-EM300SLC con indicador LED de estado. Ideal para puertas de madera, metal o cristal (requiere bracket ZL o U según el tipo de puerta).",
     "description": "Cerradura electromagnética de superficie de 300 libras (136 kg) de fuerza de retención, alimentación 12V DC, modelo FT-EM300SLC con indicador LED de estado. Ideal para puertas de madera, metal o cristal (requiere bracket ZL o U según el tipo de puerta).",
     "caracteristicas": [
@@ -12538,8 +12538,8 @@ const INITIAL_PRODUCTS = [
     "disponibilidad": "Disponible",
     "availability": "Disponible",
     "stock": 1,
-    "imagen_url": "assets/products/placeholder-pending.svg",
-    "image": "assets/products/placeholder-pending.svg",
+    "imagen_url": "assets/products/fertec-ft-em300slc-300lb.jpg",
+    "image": "assets/products/fertec-ft-em300slc-300lb.jpg",
     "destacado": false,
     "featured": false,
     "activo": true,
@@ -12606,7 +12606,7 @@ const StorageService = {
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }
