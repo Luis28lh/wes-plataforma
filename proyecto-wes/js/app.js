@@ -8280,14 +8280,14 @@ function toggleContactDetail(key) {
   activeContactDetailKey = key;
 
   if (key === 'ubicacion') {
-    if (!wesMapInstance && typeof initWesInteractiveMap === 'function') {
-      initWesInteractiveMap();
+    if (!wesMapInstance && typeof initInteractiveMap === 'function') {
+      initInteractiveMap();
     }
     setTimeout(() => {
       if (typeof wesMapInstance !== 'undefined' && wesMapInstance) {
         try {
           wesMapInstance.invalidateSize();
-          wesMapInstance.setView([19.385305, -70.517912], 16);
+          wesMapInstance.setView([19.3877255, -70.531041], 16);
         } catch (e) {}
       }
     }, 100);
