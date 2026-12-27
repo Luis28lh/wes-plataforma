@@ -603,8 +603,14 @@ const INITIAL_PRODUCTS = [
     "needs_review": false,
     "subcategoria_id": "sub-red-cables-utp",
     "gallery": [
-      { "url": "assets/products/dahua-utp-cat6-exterior-pfm920-6u.jpg", "label": "Bobina Cat6 Exterior Dahua" },
-      { "url": "assets/products/dahua-utp-cat6-exterior-pfm920-6u-estructura.jpg", "label": "Estructura Interna Cat6" }
+      {
+        "url": "assets/products/dahua-utp-cat6-exterior-pfm920-6u.jpg",
+        "label": "Bobina Cat6 Exterior Dahua"
+      },
+      {
+        "url": "assets/products/dahua-utp-cat6-exterior-pfm920-6u-estructura.jpg",
+        "label": "Estructura Interna Cat6"
+      }
     ]
   },
   {
@@ -655,8 +661,14 @@ const INITIAL_PRODUCTS = [
     "needs_review": false,
     "subcategoria_id": "sub-red-cables-utp",
     "gallery": [
-      { "url": "assets/products/dahua-utp-cat5e-blanco-pfm920i-5eun.jpg", "label": "Caja Bobina Cat5e Blanco Dahua" },
-      { "url": "assets/products/dahua-utp-cat5e-blanco-rollo.jpg", "label": "Rollo Cable UTP Blanco" }
+      {
+        "url": "assets/products/dahua-utp-cat5e-blanco-pfm920i-5eun.jpg",
+        "label": "Caja Bobina Cat5e Blanco Dahua"
+      },
+      {
+        "url": "assets/products/dahua-utp-cat5e-blanco-rollo.jpg",
+        "label": "Rollo Cable UTP Blanco"
+      }
     ]
   },
   {
@@ -7631,7 +7643,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 2,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-bullet-5mp-cooper-sdl-4320-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -7642,7 +7654,7 @@ const INITIAL_PRODUCTS = [
     "price": 2146.86,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-bullet-5mp-cooper-sdl-4320-f1.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 4320",
@@ -7793,7 +7805,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-bullet-2mp-fullcolor-1827-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -7804,7 +7816,7 @@ const INITIAL_PRODUCTS = [
     "price": 1266.72,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-bullet-2mp-fullcolor-1827-f1.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 1827",
@@ -7821,7 +7833,11 @@ const INITIAL_PRODUCTS = [
       "sub-cam-bullet"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-bullet"
+    "subcategoria_id": "sub-cam-bullet",
+    "gallery": [
+      "assets/products/dahua-bullet-2mp-fullcolor-1827-f1.jpg",
+      "assets/products/dahua-bullet-2mp-fullcolor-1827-f2.jpg"
+    ]
   },
   {
     "id": "odoo-18277",
@@ -7871,9 +7887,18 @@ const INITIAL_PRODUCTS = [
     "needs_review": false,
     "subcategoria_id": "sub-cam-bullet",
     "gallery": [
-      { "url": "assets/products/dahua-bullet-2mp-cooper-sdl.jpg", "label": "Vista Principal Smart Dual Light" },
-      { "url": "assets/products/dahua-bullet-2mp-cooper-sdl-lateral.jpg", "label": "Vista Lateral" },
-      { "url": "assets/products/dahua-bullet-2mp-cooper-sdl-medidas.jpg", "label": "Medidas de Base (Ø70 mm)" }
+      {
+        "url": "assets/products/dahua-bullet-2mp-cooper-sdl.jpg",
+        "label": "Vista Principal Smart Dual Light"
+      },
+      {
+        "url": "assets/products/dahua-bullet-2mp-cooper-sdl-lateral.jpg",
+        "label": "Vista Lateral"
+      },
+      {
+        "url": "assets/products/dahua-bullet-2mp-cooper-sdl-medidas.jpg",
+        "label": "Medidas de Base (Ø70 mm)"
+      }
     ]
   },
   {
@@ -8308,7 +8333,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-cube-3mp-wifi-3936-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -8319,7 +8344,7 @@ const INITIAL_PRODUCTS = [
     "price": 2415.84,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-cube-3mp-wifi-3936-f1.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3936",
@@ -8336,7 +8361,12 @@ const INITIAL_PRODUCTS = [
       "sub-cam-wifi"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-wifi"
+    "subcategoria_id": "sub-cam-wifi",
+    "gallery": [
+      "assets/products/dahua-cube-3mp-wifi-3936-f1.jpg",
+      "assets/products/dahua-cube-3mp-wifi-3936-f2.jpg",
+      "assets/products/dahua-cube-3mp-wifi-3936-f3.jpg"
+    ]
   },
   {
     "id": "odoo-18323",
@@ -8463,7 +8493,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 4,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-domo-1080p-mic-1869-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -8474,7 +8504,7 @@ const INITIAL_PRODUCTS = [
     "price": 4059.97,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-domo-1080p-mic-1869-f1.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 1869",
@@ -8491,7 +8521,11 @@ const INITIAL_PRODUCTS = [
       "sub-cam-domos"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-domos"
+    "subcategoria_id": "sub-cam-domos",
+    "gallery": [
+      "assets/products/dahua-domo-1080p-mic-1869-f1.jpg",
+      "assets/products/dahua-domo-1080p-mic-1869-f2.jpg"
+    ]
   },
   {
     "id": "odoo-18326",
@@ -8541,9 +8575,18 @@ const INITIAL_PRODUCTS = [
     "needs_review": false,
     "subcategoria_id": "sub-cam-domos",
     "gallery": [
-      { "url": "assets/products/dahua-domo-1080p-cooper-plast.jpg", "label": "Vista Principal Domo Cooper 1080P" },
-      { "url": "assets/products/dahua-domo-1080p-cooper-plast-frontal.jpg", "label": "Vista Frontal" },
-      { "url": "assets/products/dahua-domo-1080p-cooper-plast-medidas.jpg", "label": "Dimensiones (77.1 mm)" }
+      {
+        "url": "assets/products/dahua-domo-1080p-cooper-plast.jpg",
+        "label": "Vista Principal Domo Cooper 1080P"
+      },
+      {
+        "url": "assets/products/dahua-domo-1080p-cooper-plast-frontal.jpg",
+        "label": "Vista Frontal"
+      },
+      {
+        "url": "assets/products/dahua-domo-1080p-cooper-plast-medidas.jpg",
+        "label": "Dimensiones (77.1 mm)"
+      }
     ]
   },
   {
@@ -8626,7 +8669,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-domo-2mp-fullcolor-1826-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -8637,7 +8680,7 @@ const INITIAL_PRODUCTS = [
     "price": 1654.65,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-domo-2mp-fullcolor-1826-f1.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 1826",
@@ -8654,7 +8697,11 @@ const INITIAL_PRODUCTS = [
       "sub-cam-domos"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-domos"
+    "subcategoria_id": "sub-cam-domos",
+    "gallery": [
+      "assets/products/dahua-domo-2mp-fullcolor-1826-f1.jpg",
+      "assets/products/dahua-domo-2mp-fullcolor-1826-f2.jpg"
+    ]
   },
   {
     "id": "odoo-18333",
@@ -8674,7 +8721,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 6,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-domo-hdcvi-mic-299-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -8685,7 +8732,7 @@ const INITIAL_PRODUCTS = [
     "price": 1230.16,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-domo-hdcvi-mic-299-f1.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 299 - 5H0967APAL41789",
@@ -8722,7 +8769,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 7,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-domo-hdcvi-hdw1200mn-1407-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -8733,7 +8780,7 @@ const INITIAL_PRODUCTS = [
     "price": 2256.01,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-domo-hdcvi-hdw1200mn-1407-f1.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 1407 - DH-HAC-HDW1200MN",
@@ -8770,7 +8817,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-domo-ip-4mp-wizsense-sdl-3589-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -8781,7 +8828,7 @@ const INITIAL_PRODUCTS = [
     "price": 3904.5,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-domo-ip-4mp-wizsense-sdl-3589-f1.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3589",
@@ -8799,7 +8846,12 @@ const INITIAL_PRODUCTS = [
       "sub-cam-ip"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-domos"
+    "subcategoria_id": "sub-cam-domos",
+    "gallery": [
+      "assets/products/dahua-domo-ip-4mp-wizsense-sdl-3589-f1.jpg",
+      "assets/products/dahua-domo-ip-4mp-wizsense-sdl-3589-f2.jpg",
+      "assets/products/dahua-domo-ip-4mp-wizsense-sdl-3589-f3.jpg"
+    ]
   },
   {
     "id": "odoo-18340",
@@ -9162,9 +9214,18 @@ const INITIAL_PRODUCTS = [
     "needs_review": false,
     "subcategoria_id": "sub-cam-domos",
     "gallery": [
-      { "url": "assets/products/dahua-domo-ip-2mp-ik10.jpg", "label": "Vista Principal Domo IP IK10" },
-      { "url": "assets/products/dahua-domo-ip-2mp-ik10-frontal.jpg", "label": "Vista Frontal" },
-      { "url": "assets/products/dahua-domo-ip-2mp-ik10-medidas.jpg", "label": "Dimensiones (Ø109.9 × 81.0 mm)" }
+      {
+        "url": "assets/products/dahua-domo-ip-2mp-ik10.jpg",
+        "label": "Vista Principal Domo IP IK10"
+      },
+      {
+        "url": "assets/products/dahua-domo-ip-2mp-ik10-frontal.jpg",
+        "label": "Vista Frontal"
+      },
+      {
+        "url": "assets/products/dahua-domo-ip-2mp-ik10-medidas.jpg",
+        "label": "Dimensiones (Ø109.9 × 81.0 mm)"
+      }
     ]
   },
   {
@@ -9215,8 +9276,14 @@ const INITIAL_PRODUCTS = [
     "needs_review": false,
     "subcategoria_id": "sub-cam-domos",
     "gallery": [
-      { "url": "assets/products/dahua-dh-hac-t2a11n-720p.jpg", "label": "Vista Frontal y Conectores" },
-      { "url": "assets/products/dahua-dh-hac-t2a11n-720p-perfil.jpg", "label": "Vista Lateral 3/4" }
+      {
+        "url": "assets/products/dahua-dh-hac-t2a11n-720p.jpg",
+        "label": "Vista Frontal y Conectores"
+      },
+      {
+        "url": "assets/products/dahua-dh-hac-t2a11n-720p-perfil.jpg",
+        "label": "Vista Lateral 3/4"
+      }
     ]
   },
   {
@@ -9237,7 +9304,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-fisheye-5mp-starlight-2215-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -9248,7 +9315,7 @@ const INITIAL_PRODUCTS = [
     "price": 6608,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-fisheye-5mp-starlight-2215-f1.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2215",
@@ -9265,7 +9332,11 @@ const INITIAL_PRODUCTS = [
       "sub-cam-domos"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-domos"
+    "subcategoria_id": "sub-cam-domos",
+    "gallery": [
+      "assets/products/dahua-fisheye-5mp-starlight-2215-f1.jpg",
+      "assets/products/dahua-fisheye-5mp-starlight-2215-f2.jpg"
+    ]
   },
   {
     "id": "odoo-18380",
@@ -9361,9 +9432,18 @@ const INITIAL_PRODUCTS = [
     "needs_review": false,
     "subcategoria_id": "sub-cam-bullet",
     "gallery": [
-      { "url": "assets/products/dahua-bullet-ip-4mp-entry-fc.jpg", "label": "Vista Principal Bullet IP 4MP" },
-      { "url": "assets/products/dahua-bullet-ip-4mp-entry-fc-lateral.jpg", "label": "Vista Lateral" },
-      { "url": "assets/products/dahua-bullet-ip-4mp-entry-fc-frontal.jpg", "label": "Vista Frontal Lente y LED" }
+      {
+        "url": "assets/products/dahua-bullet-ip-4mp-entry-fc.jpg",
+        "label": "Vista Principal Bullet IP 4MP"
+      },
+      {
+        "url": "assets/products/dahua-bullet-ip-4mp-entry-fc-lateral.jpg",
+        "label": "Vista Lateral"
+      },
+      {
+        "url": "assets/products/dahua-bullet-ip-4mp-entry-fc-frontal.jpg",
+        "label": "Vista Frontal Lente y LED"
+      }
     ]
   },
   {
@@ -9384,7 +9464,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 3,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-domo-ip-2mp-ir30-4635-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -9395,7 +9475,7 @@ const INITIAL_PRODUCTS = [
     "price": 2929.02,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-domo-ip-2mp-ir30-4635-f1.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 4635",
@@ -9413,7 +9493,11 @@ const INITIAL_PRODUCTS = [
       "sub-cam-ip"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-domos"
+    "subcategoria_id": "sub-cam-domos",
+    "gallery": [
+      "assets/products/dahua-domo-ip-2mp-ir30-4635-f1.jpg",
+      "assets/products/dahua-domo-ip-2mp-ir30-4635-f2.jpg"
+    ]
   },
   {
     "id": "odoo-18384",
@@ -12046,8 +12130,14 @@ const INITIAL_PRODUCTS = [
     "needs_review": false,
     "subcategoria_id": "sub-acc-repuestos",
     "gallery": [
-      { "url": "assets/products/came-cremallera-nylon-m4-1m.jpg", "label": "Tramo 1 Metro (CAME 009CGZP)" },
-      { "url": "assets/products/came-cremallera-nylon-m4-1m-detalle.jpg", "label": "Detalle de Dentado y Soportes" }
+      {
+        "url": "assets/products/came-cremallera-nylon-m4-1m.jpg",
+        "label": "Tramo 1 Metro (CAME 009CGZP)"
+      },
+      {
+        "url": "assets/products/came-cremallera-nylon-m4-1m-detalle.jpg",
+        "label": "Detalle de Dentado y Soportes"
+      }
     ]
   },
   {
@@ -12133,8 +12223,14 @@ const INITIAL_PRODUCTS = [
     "needs_review": false,
     "subcategoria_id": "sub-acc-repuestos",
     "gallery": [
-      { "url": "assets/products/came-krx-led-amarilla.jpg", "label": "Cúpula Amarilla (806LA-0030)" },
-      { "url": "assets/products/came-krx-led-blanca.jpg", "label": "Cúpula Blanca (806LA-0020)" }
+      {
+        "url": "assets/products/came-krx-led-amarilla.jpg",
+        "label": "Cúpula Amarilla (806LA-0030)"
+      },
+      {
+        "url": "assets/products/came-krx-led-blanca.jpg",
+        "label": "Cúpula Blanca (806LA-0020)"
+      }
     ]
   },
   {
@@ -12787,14 +12883,14 @@ const INITIAL_PRODUCTS = [
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v56_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v57_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog', 'wes_products_v43_catalog', 'wes_products_v44_catalog', 'wes_products_v45_catalog', 'wes_products_v46_catalog', 'wes_products_v47_catalog', 'wes_products_v48_catalog', 'wes_products_v49_catalog', 'wes_products_v50_catalog', 'wes_products_v51_catalog', 'wes_products_v52_catalog', 'wes_products_v53_catalog', 'wes_products_v54_catalog', 'wes_products_v55_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog', 'wes_products_v43_catalog', 'wes_products_v44_catalog', 'wes_products_v45_catalog', 'wes_products_v46_catalog', 'wes_products_v47_catalog', 'wes_products_v48_catalog', 'wes_products_v49_catalog', 'wes_products_v50_catalog', 'wes_products_v51_catalog', 'wes_products_v52_catalog', 'wes_products_v53_catalog', 'wes_products_v54_catalog', 'wes_products_v55_catalog', 'wes_products_v56_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }
