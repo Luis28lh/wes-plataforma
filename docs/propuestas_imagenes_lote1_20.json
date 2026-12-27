@@ -588,7 +588,7 @@
       "provider": "By Demes (Distribuidor oficial Dahua) / Dahua Oficial",
       "sourceUrl": "https://bydemes.com/en/products/cctv/storage-systems/sd-cards/DAHUA-2858N",
       "match": "Coincidencia aproximada: requiere revisión",
-      "approval": "Pendiente",
+      "approval": "Aprobada (P20-F1)",
       "photos": [
         {
           "code": "P20-F1",
@@ -598,7 +598,13 @@
         }
       ],
       "specs": "Capacidad 32 GB, lectura hasta 90 MB/s, escritura hasta 15 MB/s, Clase 10 / U1 / V10, UHS-I, FAT32, TBW 16 TB, 4 protecciones (agua, temperatura, antimagnética, rayos X) (fuente: Dahua oficial / By Demes).",
-      "notes": "Confirmar si la tarjeta en stock WES es Serie C100 (`DHI-TF-C100/32GB`) o Serie S100/P100 de videovigilancia."
+      "notes": "Confirmar si la tarjeta en stock WES es Serie C100 (`DHI-TF-C100/32GB`) o Serie S100/P100 de videovigilancia.",
+      "approvedBy": "Usuario WES",
+      "approvedAt": "2026-12-27T00:10:48.955Z",
+      "appliedLocalPath": [
+        "assets/products/dahua-microsd-32gb-c10.jpg"
+      ],
+      "backupImage": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80"
     }
   ]
 }
