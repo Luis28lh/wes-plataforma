@@ -8819,7 +8819,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 5,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-domo-ip-4mp-pro-wizcolor-2319-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -8830,7 +8830,11 @@ const INITIAL_PRODUCTS = [
     "price": 6555.4,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-domo-ip-4mp-pro-wizcolor-2319-f1.jpg",
+    "gallery": [
+      "assets/products/dahua-domo-ip-4mp-pro-wizcolor-2319-f1.jpg",
+      "assets/products/dahua-domo-ip-4mp-pro-wizcolor-2319-f2.jpg"
+    ],
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2319",
@@ -12773,14 +12777,14 @@ const INITIAL_PRODUCTS = [
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v53_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v54_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog', 'wes_products_v43_catalog', 'wes_products_v44_catalog', 'wes_products_v45_catalog', 'wes_products_v46_catalog', 'wes_products_v47_catalog', 'wes_products_v48_catalog', 'wes_products_v49_catalog', 'wes_products_v50_catalog', 'wes_products_v51_catalog', 'wes_products_v52_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog', 'wes_products_v43_catalog', 'wes_products_v44_catalog', 'wes_products_v45_catalog', 'wes_products_v46_catalog', 'wes_products_v47_catalog', 'wes_products_v48_catalog', 'wes_products_v49_catalog', 'wes_products_v50_catalog', 'wes_products_v51_catalog', 'wes_products_v52_catalog', 'wes_products_v53_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }
