@@ -479,7 +479,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 144,
-    "imagen_url": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/terminal-ojo-cobre-bateria.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -490,7 +490,7 @@ const INITIAL_PRODUCTS = [
     "price": 35.14,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/terminal-ojo-cobre-bateria.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 1667",
@@ -523,7 +523,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 10,
-    "imagen_url": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/bticino-nobile-negro-rj45-2983.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -534,7 +534,7 @@ const INITIAL_PRODUCTS = [
     "price": 601.5,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/bticino-nobile-negro-rj45-2983.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2983",
@@ -1064,7 +1064,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 108,
-    "imagen_url": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/leviton-utp-cat6-gris-1839.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -1075,7 +1075,7 @@ const INITIAL_PRODUCTS = [
     "price": 13.06,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/leviton-utp-cat6-gris-1839.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 1839",
@@ -1108,7 +1108,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 158,
-    "imagen_url": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/panduit-pannet-cat6-azul-2051.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -1119,7 +1119,7 @@ const INITIAL_PRODUCTS = [
     "price": 53.56,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/panduit-pannet-cat6-azul-2051.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2051",
@@ -1152,7 +1152,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 14,
-    "imagen_url": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/patch-cord-utp-cat6-azul.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -1163,7 +1163,7 @@ const INITIAL_PRODUCTS = [
     "price": 135.57,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/patch-cord-utp-cat6-azul.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2811",
@@ -1196,7 +1196,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 7,
-    "imagen_url": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/patch-cord-utp-cat6-azul.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -1207,7 +1207,7 @@ const INITIAL_PRODUCTS = [
     "price": 197.62,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/patch-cord-utp-cat6-azul.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2813",
@@ -1242,7 +1242,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 27,
-    "imagen_url": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/patch-cord-utp-cat6-azul.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -1253,7 +1253,7 @@ const INITIAL_PRODUCTS = [
     "price": 152.38,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/patch-cord-utp-cat6-azul.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3108",
@@ -1419,7 +1419,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 12,
-    "imagen_url": "https://images.unsplash.com/photo-1584438784894-089d6a62b8fa?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/base-regleta-tubo-led-t8-4509.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -1430,7 +1430,7 @@ const INITIAL_PRODUCTS = [
     "price": 20.83,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1584438784894-089d6a62b8fa?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/base-regleta-tubo-led-t8-4509.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 4509",
@@ -1444,7 +1444,7 @@ const INITIAL_PRODUCTS = [
       "cat-iluminacion",
       "sub-ilum-tubos"
     ],
-    "needs_review": true,
+    "needs_review": false,
     "subcategoria_id": "sub-ilum-tubos"
   },
   {
@@ -1727,7 +1727,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 33,
-    "imagen_url": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/cable-bateria-calibre-grueso.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -1738,7 +1738,7 @@ const INITIAL_PRODUCTS = [
     "price": 228.94,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/cable-bateria-calibre-grueso.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 196",
@@ -1771,7 +1771,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 5,
-    "imagen_url": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/cable-bateria-calibre-grueso.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -1782,7 +1782,7 @@ const INITIAL_PRODUCTS = [
     "price": 427.2,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/cable-bateria-calibre-grueso.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2150",
@@ -1815,7 +1815,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 14,
-    "imagen_url": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/cable-bateria-calibre-grueso.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -1826,7 +1826,7 @@ const INITIAL_PRODUCTS = [
     "price": 139.3,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/cable-bateria-calibre-grueso.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 197",
@@ -3971,7 +3971,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 18,
-    "imagen_url": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/percha-tensor-acometida-643.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -3982,7 +3982,7 @@ const INITIAL_PRODUCTS = [
     "price": 97.21,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/percha-tensor-acometida-643.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 643",
@@ -4191,7 +4191,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 160,
-    "imagen_url": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/tarugo-sheetrock-autoperforante-40mm-2428.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -4202,7 +4202,7 @@ const INITIAL_PRODUCTS = [
     "price": 5.13,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/tarugo-sheetrock-autoperforante-40mm-2428.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2428",
@@ -4216,7 +4216,7 @@ const INITIAL_PRODUCTS = [
       "cat-accesorios",
       "sub-acc-herramientas"
     ],
-    "needs_review": true,
+    "needs_review": false,
     "subcategoria_id": "sub-acc-herramientas"
   },
   {
@@ -4499,7 +4499,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 15,
-    "imagen_url": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/tubo-led-t8-sylvania.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -4510,7 +4510,7 @@ const INITIAL_PRODUCTS = [
     "price": 409,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/tubo-led-t8-sylvania.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 909",
@@ -4524,7 +4524,7 @@ const INITIAL_PRODUCTS = [
       "cat-iluminacion",
       "sub-ilum-tubos"
     ],
-    "needs_review": true,
+    "needs_review": false,
     "subcategoria_id": "sub-ilum-tubos"
   },
   {
@@ -4543,7 +4543,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/tubo-led-t8-sylvania.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -4554,7 +4554,7 @@ const INITIAL_PRODUCTS = [
     "price": 300.16,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/tubo-led-t8-sylvania.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 1761",
@@ -4568,7 +4568,7 @@ const INITIAL_PRODUCTS = [
       "cat-iluminacion",
       "sub-ilum-tubos"
     ],
-    "needs_review": true,
+    "needs_review": false,
     "subcategoria_id": "sub-ilum-tubos"
   },
   {
@@ -4587,7 +4587,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 3,
-    "imagen_url": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/tubo-led-t8-sylvania.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -4598,7 +4598,7 @@ const INITIAL_PRODUCTS = [
     "price": 313.5,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/tubo-led-t8-sylvania.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3189",
@@ -4612,7 +4612,7 @@ const INITIAL_PRODUCTS = [
       "cat-iluminacion",
       "sub-ilum-tubos"
     ],
-    "needs_review": true,
+    "needs_review": false,
     "subcategoria_id": "sub-ilum-tubos"
   },
   {
@@ -4631,7 +4631,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 6,
-    "imagen_url": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/tubo-led-t8-sylvania.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -4642,7 +4642,7 @@ const INITIAL_PRODUCTS = [
     "price": 332.05,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/tubo-led-t8-sylvania.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 1364",
@@ -4656,7 +4656,7 @@ const INITIAL_PRODUCTS = [
       "cat-iluminacion",
       "sub-ilum-tubos"
     ],
-    "needs_review": true,
+    "needs_review": false,
     "subcategoria_id": "sub-ilum-tubos"
   },
   {
@@ -4675,7 +4675,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 14,
-    "imagen_url": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/tubo-led-t8-sylvania.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -4686,7 +4686,7 @@ const INITIAL_PRODUCTS = [
     "price": 399.6,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/tubo-led-t8-sylvania.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 910",
@@ -4700,7 +4700,7 @@ const INITIAL_PRODUCTS = [
       "cat-iluminacion",
       "sub-ilum-tubos"
     ],
-    "needs_review": true,
+    "needs_review": false,
     "subcategoria_id": "sub-ilum-tubos"
   },
   {
@@ -4719,7 +4719,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 2,
-    "imagen_url": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/tubo-led-t8-sylvania.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -4730,7 +4730,7 @@ const INITIAL_PRODUCTS = [
     "price": 164.7,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/tubo-led-t8-sylvania.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2334",
@@ -4744,7 +4744,7 @@ const INITIAL_PRODUCTS = [
       "cat-iluminacion",
       "sub-ilum-tubos"
     ],
-    "needs_review": true,
+    "needs_review": false,
     "subcategoria_id": "sub-ilum-tubos"
   },
   {
@@ -4763,7 +4763,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 3,
-    "imagen_url": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/lampara-lineal-led-120cm-45w-3461.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -4774,7 +4774,7 @@ const INITIAL_PRODUCTS = [
     "price": 1580.5,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/lampara-lineal-led-120cm-45w-3461.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3461",
@@ -6875,7 +6875,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 92,
-    "imagen_url": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/conector-rj11-telefono-3167.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -6886,7 +6886,7 @@ const INITIAL_PRODUCTS = [
     "price": 2.46,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/conector-rj11-telefono-3167.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3167",
@@ -6919,7 +6919,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 666,
-    "imagen_url": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/conector-rj45-modular.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -6930,7 +6930,7 @@ const INITIAL_PRODUCTS = [
     "price": 13.71,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/conector-rj45-modular.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 400",
@@ -6963,7 +6963,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 189,
-    "imagen_url": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/conector-rj45-modular.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -6974,7 +6974,7 @@ const INITIAL_PRODUCTS = [
     "price": 4.92,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/conector-rj45-modular.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2778",
@@ -10176,7 +10176,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 4,
-    "imagen_url": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/mini-ups-12v-respaldo.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -10187,7 +10187,7 @@ const INITIAL_PRODUCTS = [
     "price": 1,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/mini-ups-12v-respaldo.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: ODOO-34064",
@@ -10222,7 +10222,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 30,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/patch-cord-utp-cat6-azul.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_dahua_wes.pdf",
@@ -10233,7 +10233,7 @@ const INITIAL_PRODUCTS = [
     "price": 1,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/patch-cord-utp-cat6-azul.jpg",
     "description": "Equipo profesional Dahua distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: ODOO-34077",
@@ -10312,7 +10312,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 19,
-    "imagen_url": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/terminal-ojo-cobre-bateria.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -10323,7 +10323,7 @@ const INITIAL_PRODUCTS = [
     "price": 125,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/terminal-ojo-cobre-bateria.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: ODOO-34095",
@@ -10444,7 +10444,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 2,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/bracket-u-puerta-cristal-600lb.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -10455,7 +10455,7 @@ const INITIAL_PRODUCTS = [
     "price": 900,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/bracket-u-puerta-cristal-600lb.jpg",
     "description": "Equipo profesional Fertec distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: FTL-BR600U",
@@ -10490,7 +10490,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Agotado",
     "stock": 0,
-    "imagen_url": "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/came-base-anclaje-motor-bx-2399.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "assets/manuals/manual-came-bx-800kg.pdf",
@@ -10501,7 +10501,7 @@ const INITIAL_PRODUCTS = [
     "price": 1275,
     "currency": "DOP",
     "availability": "Agotado",
-    "image": "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/came-base-anclaje-motor-bx-2399.jpg",
     "description": "Equipo profesional CAME distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2399",
@@ -10538,7 +10538,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Agotado",
     "stock": 0,
-    "imagen_url": "https://images.unsplash.com/photo-1563770660941-20978e870e26?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/came-control-top432ee.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://www.came.com/global/sites/default/files/2021-04/FA01358M04.pdf",
@@ -10549,7 +10549,7 @@ const INITIAL_PRODUCTS = [
     "price": 1765.65,
     "currency": "DOP",
     "availability": "Agotado",
-    "image": "https://images.unsplash.com/photo-1563770660941-20978e870e26?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/came-control-top432ee.jpg",
     "description": "Equipo profesional CAME distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 415",
@@ -10765,7 +10765,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Agotado",
     "stock": 0,
-    "imagen_url": "https://images.unsplash.com/photo-1563770660941-20978e870e26?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/came-control-top432ee.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://www.came.com/global/sites/default/files/2021-04/FA01358M04.pdf",
@@ -10776,7 +10776,7 @@ const INITIAL_PRODUCTS = [
     "price": 1395,
     "currency": "DOP",
     "availability": "Agotado",
-    "image": "https://images.unsplash.com/photo-1563770660941-20978e870e26?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/came-control-top432ee.jpg",
     "description": "Equipo profesional CAME distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 1757",
@@ -10898,7 +10898,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Agotado",
     "stock": 0,
-    "imagen_url": "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/came-final-carrera-bx-4303.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "assets/manuals/manual-came-bx-800kg.pdf",
@@ -10909,7 +10909,7 @@ const INITIAL_PRODUCTS = [
     "price": 2100,
     "currency": "DOP",
     "availability": "Agotado",
-    "image": "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/came-final-carrera-bx-4303.jpg",
     "description": "Equipo profesional CAME distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 4303",
@@ -11779,7 +11779,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Agotado",
     "stock": 0,
-    "imagen_url": "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/relay-12vdc-10a-pcb-1919.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "assets/manuals/manual-came-bx-800kg.pdf",
@@ -11790,7 +11790,7 @@ const INITIAL_PRODUCTS = [
     "price": 270,
     "currency": "DOP",
     "availability": "Agotado",
-    "image": "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/relay-12vdc-10a-pcb-1919.jpg",
     "description": "Equipo profesional CAME distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 1919",
@@ -11827,7 +11827,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Agotado",
     "stock": 0,
-    "imagen_url": "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/relay-24vdc-5a-8pin-1884.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "assets/manuals/manual-came-bx-800kg.pdf",
@@ -11838,7 +11838,7 @@ const INITIAL_PRODUCTS = [
     "price": 504.74,
     "currency": "DOP",
     "availability": "Agotado",
-    "image": "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/relay-24vdc-5a-8pin-1884.jpg",
     "description": "Equipo profesional CAME distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 1884",
@@ -12896,14 +12896,14 @@ const INITIAL_PRODUCTS = [
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v58_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v59_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog', 'wes_products_v43_catalog', 'wes_products_v44_catalog', 'wes_products_v45_catalog', 'wes_products_v46_catalog', 'wes_products_v47_catalog', 'wes_products_v48_catalog', 'wes_products_v49_catalog', 'wes_products_v50_catalog', 'wes_products_v51_catalog', 'wes_products_v52_catalog', 'wes_products_v53_catalog', 'wes_products_v54_catalog', 'wes_products_v55_catalog', 'wes_products_v56_catalog', 'wes_products_v57_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog', 'wes_products_v43_catalog', 'wes_products_v44_catalog', 'wes_products_v45_catalog', 'wes_products_v46_catalog', 'wes_products_v47_catalog', 'wes_products_v48_catalog', 'wes_products_v49_catalog', 'wes_products_v50_catalog', 'wes_products_v51_catalog', 'wes_products_v52_catalog', 'wes_products_v53_catalog', 'wes_products_v54_catalog', 'wes_products_v55_catalog', 'wes_products_v56_catalog', 'wes_products_v57_catalog', 'wes_products_v58_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }
