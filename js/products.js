@@ -7501,7 +7501,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 2,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/unv-base-pared-ipc32x-tr-wm03-4245-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -7512,7 +7512,7 @@ const INITIAL_PRODUCTS = [
     "price": 1478.54,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/unv-base-pared-ipc32x-tr-wm03-4245-f1.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 4245",
@@ -7545,7 +7545,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/imou-cruiser-2mp-pt-3076-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -7556,7 +7556,7 @@ const INITIAL_PRODUCTS = [
     "price": 5090.04,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/imou-cruiser-2mp-pt-3076-f1.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3076",
@@ -8143,7 +8143,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/hikvision-bullet-4mp-colorvu-sdl-3943-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_hikvision_wes.pdf",
@@ -8154,7 +8154,7 @@ const INITIAL_PRODUCTS = [
     "price": 5930.68,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/hikvision-bullet-4mp-colorvu-sdl-3943-f1.jpg",
     "description": "Equipo profesional Hikvision distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3943",
@@ -8287,7 +8287,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/imou-ranger-dual-8mp-3225-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -8298,7 +8298,7 @@ const INITIAL_PRODUCTS = [
     "price": 4115.71,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/imou-ranger-dual-8mp-3225-f1.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3225",
@@ -8384,7 +8384,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 5,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-domo-ip-2mp-sdl-audio-4561-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -8395,7 +8395,7 @@ const INITIAL_PRODUCTS = [
     "price": 3134.55,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-domo-ip-2mp-sdl-audio-4561-f1.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 4561",
@@ -8411,7 +8411,11 @@ const INITIAL_PRODUCTS = [
       "sub-cam-ip"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-domos"
+    "subcategoria_id": "sub-cam-domos",
+    "gallery": [
+      "assets/products/dahua-domo-ip-2mp-sdl-audio-4561-f1.jpg",
+      "assets/products/dahua-domo-ip-2mp-sdl-audio-4561-f2.jpg"
+    ]
   },
   {
     "id": "odoo-18324",
@@ -8978,7 +8982,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 3,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/hikvision-domo-5mp-mic-2036-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_hikvision_wes.pdf",
@@ -8989,7 +8993,7 @@ const INITIAL_PRODUCTS = [
     "price": 4200,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/hikvision-domo-5mp-mic-2036-f1.jpg",
     "description": "Equipo profesional Hikvision distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2036",
@@ -9026,7 +9030,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/hikvision-domo-ip-4mp-300-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_hikvision_wes.pdf",
@@ -9037,7 +9041,7 @@ const INITIAL_PRODUCTS = [
     "price": 5171.4,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/hikvision-domo-ip-4mp-300-f1.jpg",
     "description": "Equipo profesional Hikvision distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 300",
@@ -9136,7 +9140,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 2,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-domo-ip-2mp-pro-wizcolor-4211-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -9147,7 +9151,7 @@ const INITIAL_PRODUCTS = [
     "price": 5740,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-domo-ip-2mp-pro-wizcolor-4211-f1.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 4211",
@@ -9163,7 +9167,11 @@ const INITIAL_PRODUCTS = [
       "sub-cam-ip"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-domos"
+    "subcategoria_id": "sub-cam-domos",
+    "gallery": [
+      "assets/products/dahua-domo-ip-2mp-pro-wizcolor-4211-f1.jpg",
+      "assets/products/dahua-domo-ip-2mp-pro-wizcolor-4211-f2.jpg"
+    ]
   },
   {
     "id": "odoo-18369",
@@ -9354,7 +9362,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 12,
-    "imagen_url": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dahua-domo-ip-4mp-ik10-serie1-4691-f1.jpg",
     "destacado": true,
     "activo": true,
     "manual_url": null,
@@ -9365,7 +9373,7 @@ const INITIAL_PRODUCTS = [
     "price": 4968.35,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dahua-domo-ip-4mp-ik10-serie1-4691-f1.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 4691",
@@ -9381,7 +9389,12 @@ const INITIAL_PRODUCTS = [
       "sub-cam-ip"
     ],
     "needs_review": false,
-    "subcategoria_id": "sub-cam-domos"
+    "subcategoria_id": "sub-cam-domos",
+    "gallery": [
+      "assets/products/dahua-domo-ip-4mp-ik10-serie1-4691-f1.jpg",
+      "assets/products/dahua-domo-ip-4mp-ik10-serie1-4691-f2.jpg",
+      "assets/products/dahua-domo-ip-4mp-ik10-serie1-4691-f3.jpg"
+    ]
   },
   {
     "id": "odoo-18381",
@@ -9569,7 +9582,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 2,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/imou-cruiser-2-5mp-3077-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -9580,7 +9593,7 @@ const INITIAL_PRODUCTS = [
     "price": 5040.15,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/imou-cruiser-2-5mp-3077-f1.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3077",
@@ -9671,7 +9684,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 2,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/imou-bulb-cam-wifi-e27-2169-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -9682,7 +9695,7 @@ const INITIAL_PRODUCTS = [
     "price": 2814,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/imou-bulb-cam-wifi-e27-2169-f1.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2169",
@@ -9717,7 +9730,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 4,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/hikvision-turret-2mp-colorvu-mic-3945-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": "https://warnelectricalservices.com/docs/manual_hikvision_wes.pdf",
@@ -9728,7 +9741,7 @@ const INITIAL_PRODUCTS = [
     "price": 6624.58,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/hikvision-turret-2mp-colorvu-mic-3945-f1.jpg",
     "description": "Equipo profesional Hikvision distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3945",
@@ -9763,7 +9776,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/hikvision-turret-4mp-colorvu-hybrid-3947-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -9774,7 +9787,7 @@ const INITIAL_PRODUCTS = [
     "price": 4725.85,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/hikvision-turret-4mp-colorvu-hybrid-3947-f1.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 3947",
@@ -9807,7 +9820,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/ezviz-wifi-1080p-c1c-2216-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -9818,7 +9831,7 @@ const INITIAL_PRODUCTS = [
     "price": 2310,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/ezviz-wifi-1080p-c1c-2216-f1.jpg",
     "description": "Equipo profesional EZVIZ distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2216",
@@ -9851,7 +9864,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 2,
-    "imagen_url": "https://images.unsplash.com/photo-1580894732444-8ecded7900cd?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/ezviz-wifi-ptz-c6n-2217-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -9862,7 +9875,7 @@ const INITIAL_PRODUCTS = [
     "price": 2380,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1580894732444-8ecded7900cd?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/ezviz-wifi-ptz-c6n-2217-f1.jpg",
     "description": "Equipo profesional EZVIZ distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2217",
@@ -10027,7 +10040,7 @@ const INITIAL_PRODUCTS = [
     "moneda": "DOP",
     "disponibilidad": "Disponible",
     "stock": 1,
-    "imagen_url": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "imagen_url": "assets/products/dsc-pg9934pi-sensor-camara-2268-f1.jpg",
     "destacado": false,
     "activo": true,
     "manual_url": null,
@@ -10038,7 +10051,7 @@ const INITIAL_PRODUCTS = [
     "price": 8815.72,
     "currency": "DOP",
     "availability": "Disponible",
-    "image": "https://images.unsplash.com/photo-1549100156-427908b98e1f?auto=format&fit=crop&w=600&q=80",
+    "image": "assets/products/dsc-pg9934pi-sensor-camara-2268-f1.jpg",
     "description": "Equipo profesional WES distribuido por Warn Electrical Services. Modelo certificado para alta durabilidad.",
     "features": [
       "SKU: 2268",
@@ -12883,14 +12896,14 @@ const INITIAL_PRODUCTS = [
 ];
 
 const StorageService = {
-  CATALOG_VERSION_KEY: 'wes_products_v57_catalog',
+  CATALOG_VERSION_KEY: 'wes_products_v58_catalog',
   getProducts: function() {
     const versionKey = this.CATALOG_VERSION_KEY;
     let products = null;
     try {
       if (typeof localStorage !== 'undefined') {
         // Purgar versiones antiguas para garantizar actualización instantánea en el navegador
-        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog', 'wes_products_v43_catalog', 'wes_products_v44_catalog', 'wes_products_v45_catalog', 'wes_products_v46_catalog', 'wes_products_v47_catalog', 'wes_products_v48_catalog', 'wes_products_v49_catalog', 'wes_products_v50_catalog', 'wes_products_v51_catalog', 'wes_products_v52_catalog', 'wes_products_v53_catalog', 'wes_products_v54_catalog', 'wes_products_v55_catalog', 'wes_products_v56_catalog'].forEach(k => {
+        ['wes_products_v16_catalog', 'wes_products_v17_catalog', 'wes_products_v18_catalog', 'wes_products_v19_catalog', 'wes_products_v20_catalog', 'wes_products_v25_catalog', 'wes_products_v26_catalog', 'wes_products_v27_catalog', 'wes_products_v28_catalog', 'wes_products_v29_catalog', 'wes_products_v32_catalog', 'wes_products_v33_catalog', 'wes_products_v34_catalog', 'wes_products_v35_catalog', 'wes_products_v36_catalog', 'wes_products_v37_catalog', 'wes_products_v38_catalog', 'wes_products_v39_catalog', 'wes_products_v40_catalog', 'wes_products_v41_catalog', 'wes_products_v42_catalog', 'wes_products_v43_catalog', 'wes_products_v44_catalog', 'wes_products_v45_catalog', 'wes_products_v46_catalog', 'wes_products_v47_catalog', 'wes_products_v48_catalog', 'wes_products_v49_catalog', 'wes_products_v50_catalog', 'wes_products_v51_catalog', 'wes_products_v52_catalog', 'wes_products_v53_catalog', 'wes_products_v54_catalog', 'wes_products_v55_catalog', 'wes_products_v56_catalog', 'wes_products_v57_catalog'].forEach(k => {
           try { localStorage.removeItem(k); } catch(e) {}
         });
       }
