@@ -6160,17 +6160,78 @@ const UserMessagesService = (function() {
     return isIos && !isStandalone;
   }
 
+  const PUSH_STATE_CACHE_PREFIX = 'wes_push_state_cache_v1_';
+  let lastPushUserKey = '';
+
+  function getPushUserKey(user) {
+    if (!user) return '';
+    const raw = (user.id || user.clientId || user.email || '').toString().trim().toLowerCase();
+    return raw ? raw.replace(/[^a-z0-9@._-]/g, '_') : '';
+  }
+
+  function readPushStateCache(user) {
+    const userKey = getPushUserKey(user);
+    if (!userKey) return null;
+    try {
+      const raw = localStorage.getItem(PUSH_STATE_CACHE_PREFIX + userKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.userKey !== userKey) return null;
+      if (!['active', 'inactive', 'blocked'].includes(parsed.status)) return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writePushStateCache(user, payload) {
+    const userKey = getPushUserKey(user);
+    if (!userKey) return;
+    lastPushUserKey = userKey;
+    const record = {
+      userKey,
+      email: (user.email || '').toString().trim().toLowerCase(),
+      endpoint: (payload && payload.endpoint) ? String(payload.endpoint) : '',
+      status: (payload && payload.status) ? String(payload.status) : 'inactive',
+      verifiedAt: (payload && payload.verifiedAt) ? String(payload.verifiedAt) : new Date().toISOString()
+    };
+    try {
+      localStorage.setItem(PUSH_STATE_CACHE_PREFIX + userKey, JSON.stringify(record));
+      if (record.status === 'active') {
+        localStorage.setItem(PUSH_LOCAL_KEY, 'true');
+      } else {
+        localStorage.removeItem(PUSH_LOCAL_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function clearPushStateCache(userOrKey) {
+    const userKey = typeof userOrKey === 'string' ? userOrKey : getPushUserKey(userOrKey);
+    try {
+      if (userKey) localStorage.removeItem(PUSH_STATE_CACHE_PREFIX + userKey);
+      if (lastPushUserKey && lastPushUserKey !== userKey) {
+        localStorage.removeItem(PUSH_STATE_CACHE_PREFIX + lastPushUserKey);
+      }
+      localStorage.removeItem(PUSH_LOCAL_KEY);
+      localStorage.removeItem('wes_push_vapid_pub');
+    } catch (_) {}
+  }
+
   const pushState = {
     phase: 'idle', // 'verifying' | 'activating' | 'deactivating' | 'idle'
     status: 'verifying', // 'verifying' | 'active' | 'inactive' | 'blocked' | 'error'
     verified: false,
     active: false,
     error: '',
+    expiredNotice: false,
     lastCheckedEmail: '',
     lastCheckedAt: 0,
+    lastVerifiedAt: '',
+    lastEndpoint: '',
     appointmentsAllowed: false
   };
   let pushRefreshPromise = null;
+  let pushRefreshToken = 0;
 
   async function getReadyServiceWorkerReg(timeoutMs = 4000) {
     if (!('serviceWorker' in navigator)) return null;
@@ -6221,6 +6282,9 @@ const UserMessagesService = (function() {
     const supported = checkPushSupport();
     const perm = supported ? Notification.permission : 'denied';
     const isBusy = pushState.phase !== 'idle';
+    const cached = readPushStateCache(user);
+    const hasPrior = Boolean(cached && (cached.status === 'active' || cached.status === 'inactive'));
+    const priorWasActive = Boolean(cached && cached.status === 'active');
 
     let effectiveStatus = pushState.status;
     if (!isBusy) {
@@ -6238,26 +6302,73 @@ const UserMessagesService = (function() {
 
     let statusIcon = '🔕';
     let statusTitle = 'Notificaciones desactivadas';
+    let statusSub = 'En este dispositivo';
     let titleColorClass = 'text-slate-800';
     let cardBgClass = 'bg-white border-slate-200';
     let switchBg = '#cbd5e1';
     let knobShift = 'translateX(0px)';
+    let ariaChecked = 'false';
+    let visualPosition = 'off'; // 'on' | 'off' | 'neutral'
 
     if (pushState.phase === 'activating') {
       statusIcon = '⏳';
       statusTitle = 'Activando…';
       titleColorClass = 'text-wes-blue';
       cardBgClass = 'bg-sky-50 border-sky-200';
+      if (hasPrior && priorWasActive) {
+        switchBg = '#10b981';
+        knobShift = 'translateX(20px)';
+        ariaChecked = 'true';
+        visualPosition = 'on';
+      } else {
+        switchBg = '#94a3b8';
+        knobShift = 'translateX(10px)';
+        ariaChecked = 'mixed';
+        visualPosition = 'neutral';
+      }
     } else if (pushState.phase === 'deactivating') {
       statusIcon = '⏳';
       statusTitle = 'Desactivando…';
       titleColorClass = 'text-slate-700';
       cardBgClass = 'bg-slate-50 border-slate-200';
+      switchBg = '#10b981';
+      knobShift = 'translateX(20px)';
+      ariaChecked = 'true';
+      visualPosition = 'on';
     } else if (isVerifying) {
-      statusIcon = '⏳';
-      statusTitle = 'Verificando…';
-      titleColorClass = 'text-slate-700';
-      cardBgClass = 'bg-slate-50 border-slate-200';
+      if (hasPrior) {
+        if (priorWasActive) {
+          statusIcon = '🔔';
+          statusTitle = 'Notificaciones activadas';
+          statusSub = 'Comprobando estado…';
+          titleColorClass = 'text-emerald-800';
+          cardBgClass = 'bg-emerald-50/50 border-emerald-200';
+          switchBg = '#10b981';
+          knobShift = 'translateX(20px)';
+          ariaChecked = 'true';
+          visualPosition = 'on';
+        } else {
+          statusIcon = '🔕';
+          statusTitle = 'Notificaciones desactivadas';
+          statusSub = 'Comprobando estado…';
+          titleColorClass = 'text-slate-700';
+          cardBgClass = 'bg-slate-50 border-slate-200';
+          switchBg = '#cbd5e1';
+          knobShift = 'translateX(0px)';
+          ariaChecked = 'false';
+          visualPosition = 'off';
+        }
+      } else {
+        statusIcon = '⏳';
+        statusTitle = 'Comprobando estado…';
+        statusSub = 'En este dispositivo';
+        titleColorClass = 'text-slate-700';
+        cardBgClass = 'bg-slate-50 border-slate-200';
+        switchBg = '#94a3b8';
+        knobShift = 'translateX(10px)';
+        ariaChecked = 'mixed';
+        visualPosition = 'neutral';
+      }
     } else if (isActive) {
       statusIcon = '🔔';
       statusTitle = 'Notificaciones activadas';
@@ -6265,6 +6376,8 @@ const UserMessagesService = (function() {
       cardBgClass = 'bg-emerald-50/70 border-emerald-200';
       switchBg = '#10b981';
       knobShift = 'translateX(20px)';
+      ariaChecked = 'true';
+      visualPosition = 'on';
     } else if (isBlocked) {
       statusIcon = '🚫';
       statusTitle = 'Permiso bloqueado';
@@ -6272,19 +6385,37 @@ const UserMessagesService = (function() {
       cardBgClass = 'bg-rose-50/70 border-rose-200';
       switchBg = '#fecdd3';
       knobShift = 'translateX(0px)';
+      ariaChecked = 'false';
+      visualPosition = 'off';
     } else if (isVerifyError) {
       statusIcon = '⚠️';
-      statusTitle = 'No pudimos verificar';
+      statusTitle = 'Sin verificar · Reintentar';
+      statusSub = hasPrior
+        ? 'En este dispositivo · Estado previo en caché'
+        : 'En este dispositivo · Sin confirmación actual';
       titleColorClass = 'text-amber-900';
       cardBgClass = 'bg-amber-50/80 border-amber-200';
-      const hadPref = localStorage.getItem(PUSH_LOCAL_KEY) === 'true';
-      switchBg = hadPref ? '#f59e0b' : '#cbd5e1';
-      knobShift = hadPref ? 'translateX(20px)' : 'translateX(0px)';
+      if (hasPrior && priorWasActive) {
+        switchBg = '#10b981';
+        knobShift = 'translateX(20px)';
+        ariaChecked = 'true';
+        visualPosition = 'on';
+      } else if (hasPrior) {
+        switchBg = '#cbd5e1';
+        knobShift = 'translateX(0px)';
+        ariaChecked = 'false';
+        visualPosition = 'off';
+      } else {
+        switchBg = '#94a3b8';
+        knobShift = 'translateX(10px)';
+        ariaChecked = 'mixed';
+        visualPosition = 'neutral';
+      }
     }
 
     let detailMsg = '';
     let detailColor = 'text-rose-700 bg-rose-50 border-rose-200';
-    let disabledSwitch = isBusy || isVerifying || isBlocked;
+    let disabledSwitch = isBusy || isVerifying || isBlocked || isVerifyError;
 
     if (iosNeedsInstall) {
       disabledSwitch = true;
@@ -6296,10 +6427,13 @@ const UserMessagesService = (function() {
       detailMsg = 'Este navegador no admite notificaciones Web Push.';
     } else if (isBlocked) {
       detailColor = 'text-rose-700 bg-rose-50 border-rose-200';
-      detailMsg = 'Permiso bloqueado en el navegador. Habilítalo en el ícono de candado/ajustes → Notificaciones → Permitir y recarga.';
+      detailMsg = 'Permiso revocado o bloqueado en el navegador. Habilítalo en el ícono de candado/ajustes → Notificaciones → Permitir y recarga para reactivarlas.';
     } else if (isVerifyError) {
       detailColor = 'text-amber-900 bg-amber-50 border-amber-200';
-      detailMsg = pushState.error || 'No pudimos verificar el estado en el servidor. Conservamos tu preferencia.';
+      detailMsg = pushState.error || 'Sin verificar · Reintentar. No pudimos confirmar el estado actual con el servidor.';
+    } else if (pushState.expiredNotice && !isActive && !isVerifying) {
+      detailColor = 'text-amber-900 bg-amber-50 border-amber-200';
+      detailMsg = 'La suscripción de este dispositivo expiró o fue desvinculada en el servidor. Activa el interruptor para reactivarlas.';
     } else if (pushState.error) {
       detailMsg = pushState.error;
     }
@@ -6308,23 +6442,18 @@ const UserMessagesService = (function() {
       ? `rounded-xl border p-2.5 ${cardBgClass} transition`
       : `rounded-2xl border p-3.5 shadow-xs ${cardBgClass} transition`;
 
-    const rightControlHtml = isVerifyError
-      ? `<button
-            type="button"
-            onclick="UserMessagesService.refreshPushStatusFromServer(true)"
-            class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] transition shrink-0 shadow-xs"
-            data-push-retry-btn
-          >Reintentar</button>`
-      : `<button
+    const switchButtonHtml = `<button
             type="button"
             role="switch"
-            aria-checked="${isActive ? 'true' : 'false'}"
+            aria-checked="${ariaChecked}"
+            aria-busy="${isVerifying || isBusy ? 'true' : 'false'}"
             aria-label="${statusTitle} en este dispositivo"
             ${disabledSwitch ? 'disabled' : ''}
             onclick="UserMessagesService.togglePushSubscriptionFromProfile()"
-            class="relative inline-flex shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-wes-blue ${disabledSwitch ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}"
+            class="relative inline-flex shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-wes-blue ${disabledSwitch ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer'}"
             style="width:46px;height:26px;background:${switchBg};padding:2px;"
             data-push-switch-btn
+            data-push-visual-position="${visualPosition}"
           >
             <span
               class="inline-block rounded-full bg-white shadow transition-transform"
@@ -6332,14 +6461,26 @@ const UserMessagesService = (function() {
             ></span>
           </button>`;
 
+    const rightControlHtml = isVerifyError
+      ? `<div class="flex items-center gap-2 shrink-0">
+          ${switchButtonHtml}
+          <button
+            type="button"
+            onclick="UserMessagesService.refreshPushStatusFromServer(true)"
+            class="px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] transition shrink-0 shadow-xs"
+            data-push-retry-btn
+          >Reintentar</button>
+        </div>`
+      : switchButtonHtml;
+
     return `
-      <div class="${wrapperClass}" data-push-switch-widget="true" data-push-status="${effectiveStatus}">
+      <div class="${wrapperClass}" data-push-switch-widget="true" data-push-status="${effectiveStatus}" data-push-phase="${pushState.phase}" data-push-has-cache="${hasPrior ? 'true' : 'false'}">
         <div class="flex items-center justify-between gap-3">
           <div class="min-w-0 flex-1">
             <div class="text-xs font-extrabold ${titleColorClass} leading-snug break-words" data-push-status-title>
               <span aria-hidden="true" class="mr-1">${statusIcon}</span><span>${statusTitle}</span>
             </div>
-            <div class="text-[11px] text-slate-600 font-medium leading-snug mt-0.5 break-words" data-push-status-sub>En este dispositivo</div>
+            <div class="text-[11px] text-slate-600 font-medium leading-snug mt-0.5 break-words" data-push-status-sub>${statusSub}</div>
           </div>
           ${rightControlHtml}
         </div>
@@ -6376,6 +6517,7 @@ const UserMessagesService = (function() {
       pushState.verified = true;
       pushState.active = false;
       pushState.error = '';
+      pushState.expiredNotice = false;
       pushState.lastCheckedEmail = '';
       updatePushUI();
       return { active: false, status: 'inactive' };
@@ -6389,14 +6531,22 @@ const UserMessagesService = (function() {
       return pushRefreshPromise;
     }
 
+    const reqUserKey = getPushUserKey(user);
+    lastPushUserKey = reqUserKey;
+    const reqToken = ++pushRefreshToken;
+    const priorCache = readPushStateCache(user);
+
     pushRefreshPromise = (async () => {
       pushState.phase = 'verifying';
       pushState.status = 'verifying';
+      pushState.verified = false;
       pushState.error = '';
+      pushState.expiredNotice = false;
       updatePushUI();
 
       try {
         if (isIosNeedsPwaInstall() || !checkPushSupport()) {
+          if (reqToken !== pushRefreshToken) return { active: false, status: 'stale' };
           pushState.status = 'inactive';
           pushState.active = false;
           pushState.verified = true;
@@ -6405,33 +6555,43 @@ const UserMessagesService = (function() {
 
         const perm = Notification.permission;
         if (perm === 'denied') {
+          if (reqToken !== pushRefreshToken) return { active: false, status: 'stale' };
+          const nowIso = new Date().toISOString();
           pushState.status = 'blocked';
           pushState.active = false;
           pushState.verified = true;
-          localStorage.removeItem(PUSH_LOCAL_KEY);
+          pushState.lastVerifiedAt = nowIso;
+          writePushStateCache(user, { status: 'blocked', endpoint: '', verifiedAt: nowIso });
           return { active: false, status: 'blocked' };
         }
         if (perm !== 'granted') {
+          if (reqToken !== pushRefreshToken) return { active: false, status: 'stale' };
+          const nowIso = new Date().toISOString();
           pushState.status = 'inactive';
           pushState.active = false;
           pushState.verified = true;
-          localStorage.removeItem(PUSH_LOCAL_KEY);
+          pushState.lastVerifiedAt = nowIso;
+          writePushStateCache(user, { status: 'inactive', endpoint: '', verifiedAt: nowIso });
           return { active: false, status: 'inactive' };
         }
 
-        // Esperar Service Worker listo (evita falsos "Desactivadas" al reabrir la PWA en frío o durante actualización del SW)
+        // Consulta estrictamente de solo lectura: nunca suscribe ni desuscribe al consultar estado
         const reg = await getReadyServiceWorkerReg(4000);
+        if (reqToken !== pushRefreshToken) return { active: false, status: 'stale' };
         if (!reg || !reg.pushManager) {
-          if (localStorage.getItem(PUSH_LOCAL_KEY) === 'true') {
+          if (priorCache && priorCache.status === 'active') {
             pushState.status = 'error';
             pushState.active = false;
             pushState.verified = false;
-            pushState.error = 'No pudimos verificar el Service Worker en este momento. Pulsa Reintentar.';
+            pushState.error = 'Sin verificar · Reintentar. No pudimos consultar el Service Worker.';
             return { active: false, status: 'error' };
           }
+          const nowIso = new Date().toISOString();
           pushState.status = 'inactive';
           pushState.active = false;
           pushState.verified = true;
+          pushState.lastVerifiedAt = nowIso;
+          writePushStateCache(user, { status: 'inactive', endpoint: '', verifiedAt: nowIso });
           return { active: false, status: 'inactive' };
         }
 
@@ -6441,18 +6601,27 @@ const UserMessagesService = (function() {
         } catch (swErr) {
           throw new Error('No se pudo leer la suscripción del navegador.');
         }
+        if (reqToken !== pushRefreshToken) return { active: false, status: 'stale' };
 
         const endpoint = sub && sub.endpoint ? sub.endpoint : '';
         if (!endpoint) {
+          const nowIso = new Date().toISOString();
           pushState.status = 'inactive';
           pushState.active = false;
           pushState.verified = true;
-          localStorage.removeItem(PUSH_LOCAL_KEY);
+          pushState.expiredNotice = Boolean(priorCache && priorCache.status === 'active');
+          pushState.lastVerifiedAt = nowIso;
+          pushState.lastEndpoint = '';
+          writePushStateCache(user, { status: 'inactive', endpoint: '', verifiedAt: nowIso });
           return { active: false, status: 'inactive' };
         }
 
-        // Comprobar vinculación real y vigente en servidor para ESTE usuario y ESTE endpoint (sin duplicar suscripciones)
         const cfg = await fetchPushPublicConfig(user.email, endpoint);
+        if (reqToken !== pushRefreshToken) return { active: false, status: 'stale' };
+        const currentUserNow = typeof UserAuth !== 'undefined' ? UserAuth.getCurrentUser() : null;
+        if (!currentUserNow || getPushUserKey(currentUserNow) !== reqUserKey) {
+          return { active: false, status: 'stale' };
+        }
         if (!cfg || !cfg.success) {
           throw new Error((cfg && cfg.message) || 'No se pudo comprobar el estado en el servidor.');
         }
@@ -6461,33 +6630,42 @@ const UserMessagesService = (function() {
           cfg.configured &&
           (typeof cfg.deviceBoundOnServer === 'boolean' ? cfg.deviceBoundOnServer : (cfg.activeDevicesCount > 0))
         );
+        const nowIso = new Date().toISOString();
 
         pushState.status = isBoundOnServer ? 'active' : 'inactive';
         pushState.active = isBoundOnServer;
         pushState.verified = true;
+        pushState.expiredNotice = Boolean(!isBoundOnServer && priorCache && priorCache.status === 'active');
         pushState.appointmentsAllowed = Boolean(cfg.appointmentsPushAllowedForUser);
         pushState.lastCheckedEmail = user.email;
         pushState.lastCheckedAt = Date.now();
+        pushState.lastVerifiedAt = nowIso;
+        pushState.lastEndpoint = isBoundOnServer ? endpoint : '';
         pushState.error = '';
 
-        if (isBoundOnServer) {
-          localStorage.setItem(PUSH_LOCAL_KEY, 'true');
-          if (cfg.vapidPublicKey) localStorage.setItem('wes_push_vapid_pub', cfg.vapidPublicKey);
-        } else {
-          localStorage.removeItem(PUSH_LOCAL_KEY);
+        writePushStateCache(user, {
+          status: isBoundOnServer ? 'active' : 'inactive',
+          endpoint: isBoundOnServer ? endpoint : '',
+          verifiedAt: nowIso
+        });
+        if (isBoundOnServer && cfg.vapidPublicKey) {
+          localStorage.setItem('wes_push_vapid_pub', cfg.vapidPublicKey);
         }
         return { active: isBoundOnServer, status: pushState.status };
       } catch (err) {
-        // NUNCA mostrar "Desactivadas" ni borrar preferencia local cuando falla la consulta de verificación
+        if (reqToken !== pushRefreshToken) return { active: false, status: 'stale' };
+        // Conservar posición anterior en caché sin presentarla como confirmación actual del servidor
         pushState.status = 'error';
         pushState.active = false;
         pushState.verified = false;
-        pushState.error = 'No pudimos verificar. Reintentar.';
+        pushState.error = 'Sin verificar · Reintentar. No pudimos confirmar el estado actual con el servidor.';
         return { active: false, status: 'error', error: err && err.message };
       } finally {
-        if (pushState.phase === 'verifying') pushState.phase = 'idle';
-        pushRefreshPromise = null;
-        updatePushUI();
+        if (reqToken === pushRefreshToken) {
+          if (pushState.phase === 'verifying') pushState.phase = 'idle';
+          pushRefreshPromise = null;
+          updatePushUI();
+        }
       }
     })();
 
@@ -6552,11 +6730,15 @@ const UserMessagesService = (function() {
           }
           try { await sub.unsubscribe(); } catch (uErr) {}
         }
-        localStorage.removeItem(PUSH_LOCAL_KEY);
+        const nowIso = new Date().toISOString();
         localStorage.removeItem('wes_push_vapid_pub');
+        writePushStateCache(user, { status: 'inactive', endpoint: '', verifiedAt: nowIso });
         pushState.status = 'inactive';
         pushState.active = false;
         pushState.verified = true;
+        pushState.expiredNotice = false;
+        pushState.lastVerifiedAt = nowIso;
+        pushState.lastEndpoint = '';
         pushState.error = '';
         if (window.showToast) window.showToast('Notificaciones desactivadas en este dispositivo.', 'info');
       } catch (err) {
@@ -6578,13 +6760,15 @@ const UserMessagesService = (function() {
     try {
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
+        const nowIso = new Date().toISOString();
         pushState.status = permission === 'denied' ? 'blocked' : 'inactive';
         pushState.active = false;
         pushState.verified = true;
+        pushState.lastVerifiedAt = nowIso;
         pushState.error = permission === 'denied'
           ? 'Permiso bloqueado en el navegador. Habilítalo en los ajustes del sitio → Notificaciones → Permitir.'
           : 'No se concedió el permiso de notificaciones en este dispositivo.';
-        localStorage.removeItem(PUSH_LOCAL_KEY);
+        writePushStateCache(user, { status: pushState.status, endpoint: '', verifiedAt: nowIso });
         return;
       }
 
@@ -6643,11 +6827,15 @@ const UserMessagesService = (function() {
         throw new Error((saveJson && saveJson.message) || 'El servidor no confirmó el guardado de la suscripción.');
       }
 
-      localStorage.setItem(PUSH_LOCAL_KEY, 'true');
+      const nowIso = new Date().toISOString();
+      writePushStateCache(user, { status: 'active', endpoint: sub.endpoint, verifiedAt: nowIso });
       localStorage.setItem('wes_push_vapid_pub', pushCfg.vapidPublicKey);
       pushState.status = 'active';
       pushState.active = true;
       pushState.verified = true;
+      pushState.expiredNotice = false;
+      pushState.lastVerifiedAt = nowIso;
+      pushState.lastEndpoint = sub.endpoint;
       pushState.error = '';
       if (window.showToast) {
         window.showToast('Notificaciones activadas en este dispositivo.', 'success');
@@ -6864,11 +7052,21 @@ const UserMessagesService = (function() {
       }
     });
     window.addEventListener('wes_user_login', () => {
+      pushRefreshToken++;
+      pushRefreshPromise = null;
+      pushState.phase = 'idle';
+      pushState.status = 'verifying';
+      pushState.verified = false;
+      pushState.active = false;
+      pushState.error = '';
+      pushState.expiredNotice = false;
       fetchMessagesForUser();
       refreshPushStatusFromServer(true);
     });
     window.addEventListener('wes_user_logout', () => {
-      // Al cerrar sesión, desvincular recepción privada y cancelar suscripción local para que no lleguen avisos de la cuenta anterior
+      // Al cerrar sesión, desvincular recepción privada, cancelar suscripción local y eliminar caché visual de esa cuenta
+      pushRefreshToken++;
+      pushRefreshPromise = null;
       try {
         if ('serviceWorker' in navigator) {
           navigator.serviceWorker.getRegistration().then(reg => {
@@ -6890,14 +7088,18 @@ const UserMessagesService = (function() {
           });
         }
       } catch(e) {}
+      clearPushStateCache(lastPushUserKey);
+      lastPushUserKey = '';
       cachedMessages = [];
       pushState.phase = 'idle';
       pushState.status = 'inactive';
       pushState.active = false;
       pushState.verified = true;
+      pushState.expiredNotice = false;
+      pushState.lastCheckedEmail = '';
+      pushState.lastVerifiedAt = '';
+      pushState.lastEndpoint = '';
       pushState.error = '';
-      localStorage.removeItem(PUSH_LOCAL_KEY);
-      localStorage.removeItem('wes_push_vapid_pub');
       updateBadge();
       updatePushUI();
     });
