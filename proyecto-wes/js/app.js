@@ -5559,6 +5559,9 @@ async function handleLogout() {
   closeMyAccountDropdown();
   if (typeof UserAuth !== 'undefined') {
     const prevUser = typeof UserAuth.getCurrentUser === 'function' ? UserAuth.getCurrentUser() : null;
+    if (typeof showToast === 'function') {
+      showToast('Cerrando sesión y desvinculando dispositivo…', 'info');
+    }
     if (typeof UserMessagesService !== 'undefined' && typeof UserMessagesService.unbindDeviceOnLogout === 'function') {
       try {
         await UserMessagesService.unbindDeviceOnLogout(prevUser);
@@ -6834,6 +6837,12 @@ const UserMessagesService = (function() {
       }
 
       const nowIso = new Date().toISOString();
+      try {
+        const swW = (reg && reg.active) || (navigator.serviceWorker && navigator.serviceWorker.controller);
+        if (swW && typeof swW.postMessage === 'function') {
+          swW.postMessage({ action: 'wes_login_active' });
+        }
+      } catch (_) {}
       writePushStateCache(user, { status: 'active', endpoint: sub.endpoint, verifiedAt: nowIso });
       localStorage.setItem('wes_push_vapid_pub', pushCfg.vapidPublicKey);
       pushState.status = 'active';
@@ -7056,16 +7065,29 @@ const UserMessagesService = (function() {
       const targetUser = userObj || (typeof UserAuth !== 'undefined' ? UserAuth.getCurrentUser() : null);
       const cachedBefore = readPushStateCache(targetUser);
       let ep = (cachedBefore && cachedBefore.endpoint) || pushState.lastEndpoint || '';
+      let swReg = null;
       try {
-        const reg = await getReadyServiceWorkerReg(4000);
-        if (reg && reg.pushManager) {
-          const sub = await reg.pushManager.getSubscription();
+        swReg = await getReadyServiceWorkerReg(4000);
+        if (swReg && swReg.pushManager) {
+          const sub = await swReg.pushManager.getSubscription();
           if (sub) {
             if (sub.endpoint) ep = sub.endpoint;
             try { await sub.unsubscribe(); } catch (uErr) {}
           }
         }
       } catch (e) {}
+      // Notificar también al Service Worker para blindaje en segundo plano aunque se cierre la app
+      try {
+        const swWorker = (swReg && swReg.active) || (navigator.serviceWorker && navigator.serviceWorker.controller);
+        if (swWorker && typeof swWorker.postMessage === 'function') {
+          swWorker.postMessage({
+            action: 'wes_logout_unbind_push',
+            endpoint: ep,
+            userEmail: (targetUser && targetUser.email) || '',
+            userId: (targetUser && (targetUser.id || targetUser.clientId)) || ''
+          });
+        }
+      } catch (_) {}
       if (ep) {
         try {
           await fetch(BACKEND_URL, {
@@ -7115,6 +7137,15 @@ const UserMessagesService = (function() {
       }
     });
     window.addEventListener('wes_user_login', () => {
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({ action: 'wes_login_active' });
+        } else if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+          navigator.serviceWorker.ready.then(r => {
+            if (r && r.active) r.active.postMessage({ action: 'wes_login_active' });
+          }).catch(() => {});
+        }
+      } catch (_) {}
       pushRefreshToken++;
       pushRefreshPromise = null;
       pushState.phase = 'idle';

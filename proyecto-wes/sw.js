@@ -1,5 +1,7 @@
 // Service Worker Oficial de Warn Electrical Services (WES) PWA
-const CACHE_NAME = 'wes-pwa-v20261229_push_logout_unbind_fix';
+const CACHE_NAME = 'wes-pwa-v20261229_push_logout_sw_guard';
+const PUSH_AUTH_CACHE = 'wes-push-auth-state-v1';
+const PUSH_LOGGED_OUT_KEY = '/__wes_push_logged_out__';
 const WES_PUSH_BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyoN8TnzeN9Cg2X44YEt6KeQULahvG0DrEXP5m4HyLvJFs475maMjVrwjW8t-IRVIQ_OQ/exec';
 const CORE_ASSETS = [
   './',
@@ -34,7 +36,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys => {
       return Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+        keys.filter(key => key !== CACHE_NAME && key !== PUSH_AUTH_CACHE).map(key => caches.delete(key))
       );
     }).then(() => self.clients.claim())
   );
@@ -71,10 +73,68 @@ self.addEventListener('fetch', event => {
       })
   );
 });
-// Escuchar mensajes del cliente para forzar actualización inmediata
+async function setPushAuthLoggedOut_(isLoggedOut) {
+  try {
+    const c = await caches.open(PUSH_AUTH_CACHE);
+    if (isLoggedOut) {
+      await c.put(PUSH_LOGGED_OUT_KEY, new Response('1', { headers: { 'Content-Type': 'text/plain' } }));
+    } else {
+      await c.delete(PUSH_LOGGED_OUT_KEY);
+    }
+  } catch (_) {}
+}
+
+async function isPushAuthLoggedOut_() {
+  try {
+    const c = await caches.open(PUSH_AUTH_CACHE);
+    const m = await c.match(PUSH_LOGGED_OUT_KEY);
+    return Boolean(m);
+  } catch (_) {
+    return false;
+  }
+}
+
+// Escuchar mensajes del cliente para forzar actualización inmediata y blindar cierre/cambio de sesión Push
 self.addEventListener('message', event => {
-  if (event.data && event.data.action === 'skipWaiting') {
+  const msg = event.data || {};
+  if (msg.action === 'skipWaiting') {
     self.skipWaiting();
+    return;
+  }
+  if (msg.action === 'wes_login_active') {
+    event.waitUntil(setPushAuthLoggedOut_(false));
+    return;
+  }
+  if (msg.action === 'wes_logout_unbind_push') {
+    event.waitUntil((async () => {
+      await setPushAuthLoggedOut_(true);
+      let ep = String(msg.endpoint || '').trim();
+      try {
+        const sub = await self.registration.pushManager.getSubscription();
+        if (sub) {
+          if (sub.endpoint) ep = sub.endpoint;
+          try { await sub.unsubscribe(); } catch (_) {}
+        }
+      } catch (_) {}
+      if (ep) {
+        try {
+          await fetch(WES_PUSH_BACKEND_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            redirect: 'follow',
+            body: JSON.stringify({
+              action: 'remove_push_subscription',
+              userEmail: String(msg.userEmail || '').trim(),
+              data: {
+                endpoint: ep,
+                email: String(msg.userEmail || '').trim(),
+                userId: String(msg.userId || '').trim()
+              }
+            })
+          });
+        } catch (_) {}
+      }
+    })());
   }
 });
 
@@ -85,6 +145,29 @@ self.addEventListener('message', event => {
 
 self.addEventListener('push', event => {
   event.waitUntil((async () => {
+    // Blindaje estricto: si la sesión fue cerrada en este dispositivo, suprimir aviso y desuscribir
+    if (await isPushAuthLoggedOut_()) {
+      try {
+        const subOut = await self.registration.pushManager.getSubscription();
+        if (subOut) {
+          const epOut = subOut.endpoint || '';
+          try { await subOut.unsubscribe(); } catch (_) {}
+          if (epOut) {
+            await fetch(WES_PUSH_BACKEND_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              redirect: 'follow',
+              body: JSON.stringify({
+                action: 'remove_push_subscription',
+                data: { endpoint: epOut }
+              })
+            }).catch(() => {});
+          }
+        }
+      } catch (_) {}
+      return;
+    }
+
     let data = {};
     if (event.data) {
       try {
