@@ -5558,6 +5558,12 @@ function updateAuthHeaderUI() {
 async function handleLogout() {
   closeMyAccountDropdown();
   if (typeof UserAuth !== 'undefined') {
+    const prevUser = typeof UserAuth.getCurrentUser === 'function' ? UserAuth.getCurrentUser() : null;
+    if (typeof UserMessagesService !== 'undefined' && typeof UserMessagesService.unbindDeviceOnLogout === 'function') {
+      try {
+        await UserMessagesService.unbindDeviceOnLogout(prevUser);
+      } catch (_) {}
+    }
     await UserAuth.logout();
     showToast('Sesión cerrada correctamente.', 'info');
   }
@@ -7041,6 +7047,63 @@ const UserMessagesService = (function() {
     document.body.classList.remove('overflow-hidden');
   }
 
+  let logoutUnbindInFlight = null;
+  async function unbindDeviceOnLogout(userObj) {
+    if (logoutUnbindInFlight) return logoutUnbindInFlight;
+    logoutUnbindInFlight = (async () => {
+      pushRefreshToken++;
+      pushRefreshPromise = null;
+      const targetUser = userObj || (typeof UserAuth !== 'undefined' ? UserAuth.getCurrentUser() : null);
+      const cachedBefore = readPushStateCache(targetUser);
+      let ep = (cachedBefore && cachedBefore.endpoint) || pushState.lastEndpoint || '';
+      try {
+        const reg = await getReadyServiceWorkerReg(4000);
+        if (reg && reg.pushManager) {
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) {
+            if (sub.endpoint) ep = sub.endpoint;
+            try { await sub.unsubscribe(); } catch (uErr) {}
+          }
+        }
+      } catch (e) {}
+      if (ep) {
+        try {
+          await fetch(BACKEND_URL, {
+            method: 'POST',
+            keepalive: true,
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'remove_push_subscription',
+              userEmail: (targetUser && targetUser.email) || '',
+              data: {
+                endpoint: ep,
+                email: (targetUser && targetUser.email) || '',
+                userId: (targetUser && (targetUser.id || targetUser.clientId)) || ''
+              }
+            })
+          });
+        } catch (_) {}
+      }
+      clearPushStateCache(targetUser || lastPushUserKey);
+      lastPushUserKey = '';
+      cachedMessages = [];
+      pushState.phase = 'idle';
+      pushState.status = 'inactive';
+      pushState.active = false;
+      pushState.verified = true;
+      pushState.expiredNotice = false;
+      pushState.lastCheckedEmail = '';
+      pushState.lastVerifiedAt = '';
+      pushState.lastEndpoint = '';
+      pushState.error = '';
+      updateBadge();
+      updatePushUI();
+    })().finally(() => {
+      setTimeout(() => { logoutUnbindInFlight = null; }, 500);
+    });
+    return logoutUnbindInFlight;
+  }
+
   function init() {
     setTimeout(fetchMessagesForUser, 3000);
     setInterval(fetchMessagesForUser, 30000);
@@ -7063,45 +7126,8 @@ const UserMessagesService = (function() {
       fetchMessagesForUser();
       refreshPushStatusFromServer(true);
     });
-    window.addEventListener('wes_user_logout', () => {
-      // Al cerrar sesión, desvincular recepción privada, cancelar suscripción local y eliminar caché visual de esa cuenta
-      pushRefreshToken++;
-      pushRefreshPromise = null;
-      try {
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.getRegistration().then(reg => {
-            if (!reg || !reg.pushManager) return;
-            reg.pushManager.getSubscription().then(async sub => {
-              if (sub) {
-                const ep = sub.endpoint;
-                try { await sub.unsubscribe(); } catch (uErr) {}
-                fetch(BACKEND_URL, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                  body: JSON.stringify({
-                    action: 'remove_push_subscription',
-                    data: { endpoint: ep }
-                  })
-                }).catch(() => {});
-              }
-            });
-          });
-        }
-      } catch(e) {}
-      clearPushStateCache(lastPushUserKey);
-      lastPushUserKey = '';
-      cachedMessages = [];
-      pushState.phase = 'idle';
-      pushState.status = 'inactive';
-      pushState.active = false;
-      pushState.verified = true;
-      pushState.expiredNotice = false;
-      pushState.lastCheckedEmail = '';
-      pushState.lastVerifiedAt = '';
-      pushState.lastEndpoint = '';
-      pushState.error = '';
-      updateBadge();
-      updatePushUI();
+    window.addEventListener('wes_user_logout', (ev) => {
+      unbindDeviceOnLogout((ev && ev.detail) || null);
     });
 
     // Detectar si la URL solicita abrir mensajes (?openMessages=true)
@@ -7130,6 +7156,7 @@ const UserMessagesService = (function() {
     switchTab: setActiveTab,
     toggleAutoArchiveConfig,
     togglePushSubscriptionFromProfile,
+    unbindDeviceOnLogout,
     updatePushUI
   };
 })();
